@@ -6,6 +6,7 @@ const { creditWallet } = require('./walletLedgerService');
 const { sendReceiptForPayment } = require('../config/utils/paymentReceipt');
 const { sendEmail } = require('../config/utils/mailer');
 const { buildReference } = require('../config/utils/referenceGenerator');
+const { createNotification } = require('../config/utils/notificationService');
 
 const PROOF_DIR = path.join(__dirname, '..', 'uploads', 'bank-transfer-proofs');
 fs.mkdirSync(PROOF_DIR, { recursive: true });
@@ -465,6 +466,95 @@ const submitWalletProof = async (req, res) => {
   }
 };
 
+const submitAgentAccessProof = async (req, res) => {
+  try {
+    await ensureSchema();
+    const userId = req.user.id;
+    const { reference, bank_account_id, payer_name, payer_bank, proof_image } = req.body;
+
+    const paymentResult = await db.query(
+      `SELECT p.id, p.amount, p.payment_status, p.payment_method
+       FROM payments p
+       JOIN landlord_listing_assistance_requests r ON r.payment_id = p.id
+       WHERE p.transaction_reference = $1 AND p.user_id = $2
+         AND p.payment_type = 'agent_access_fee'
+         AND r.status = 'awaiting_payment'`,
+      [reference, userId]
+    );
+    const payment = paymentResult.rows[0];
+    if (!payment || payment.payment_status !== 'pending') {
+      return res.status(404).json({ success: false, message: 'Pending listing-assistance payment not found' });
+    }
+    if (payment.payment_method !== 'bank_transfer') {
+      return res.status(400).json({ success: false, message: 'This payment was not started as a bank transfer' });
+    }
+
+    const account = await db.query(
+      `SELECT id FROM bank_accounts WHERE id = $1 AND is_active = TRUE`,
+      [bank_account_id]
+    );
+    if (!account.rows.length) {
+      return res.status(400).json({ success: false, message: 'Choose a valid bank account to pay into' });
+    }
+
+    const existing = await db.query(
+      'SELECT status FROM bank_transfer_payments WHERE reference = $1 LIMIT 1',
+      [reference]
+    );
+    if (existing.rows[0]?.status === 'approved') {
+      return res.status(409).json({ success: false, message: 'This transfer has already been approved' });
+    }
+
+    const proofPath = saveProofImage(proof_image, reference);
+    const transfer = await db.query(
+      `INSERT INTO bank_transfer_payments
+         (user_id, reference, payment_type, amount, bank_account_id, payer_name, payer_bank,
+          proof_path, proof_captured_at, status, payment_id, metadata)
+       VALUES ($1, $2, 'agent_access_fee', $3, $4, $5, $6, $7, CURRENT_TIMESTAMP,
+               'awaiting_approval', $8, $9)
+       ON CONFLICT (reference) DO UPDATE
+         SET bank_account_id = EXCLUDED.bank_account_id,
+             payer_name = EXCLUDED.payer_name,
+             payer_bank = EXCLUDED.payer_bank,
+             proof_path = EXCLUDED.proof_path,
+             proof_captured_at = EXCLUDED.proof_captured_at,
+             status = 'awaiting_approval',
+             reviewed_by = NULL,
+             reviewed_at = NULL,
+             review_note = NULL,
+             updated_at = CURRENT_TIMESTAMP
+       WHERE bank_transfer_payments.status IN ('awaiting_approval', 'rejected', 'expired')
+       RETURNING id, reference, status, amount, created_at`,
+      [
+        userId,
+        reference,
+        Number(payment.amount),
+        bank_account_id,
+        payer_name ? String(payer_name).trim() : null,
+        payer_bank ? String(payer_bank).trim() : null,
+        proofPath,
+        payment.id,
+        JSON.stringify({ payment_type: 'agent_access_fee' }),
+      ]
+    );
+    if (!transfer.rows[0]) {
+      return res.status(409).json({ success: false, message: 'This transfer is already being reviewed' });
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: 'Transfer submitted. A super admin will confirm it shortly.',
+      data: { ...transfer.rows[0], payment_id: payment.id },
+    });
+  } catch (error) {
+    req.logger.error('Submit agent access bank transfer error:', error.message);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode ? error.message : 'Failed to submit the transfer',
+    });
+  }
+};
+
 // ─── Admin: review ──────────────────────────────────────────────────────────
 
 const listTransfers = async (req, res) => {
@@ -580,7 +670,10 @@ const approveTransfer = async (req, res) => {
 
     const transfer = transferResult.rows[0];
 
-    if (transfer.status !== 'awaiting_approval') {
+    if (
+      transfer.status !== 'awaiting_approval' &&
+      !(transfer.payment_type === 'agent_access_fee' && transfer.status === 'approved')
+    ) {
       return res.status(400).json({ success: false, message: `This transfer is already ${transfer.status}` });
     }
 
@@ -629,6 +722,51 @@ const approveTransfer = async (req, res) => {
         );
         throw finalizeError;
       }
+    }
+
+    if (transfer.payment_type === 'agent_access_fee') {
+      const completed = await db.query(
+        `UPDATE payments
+         SET payment_status = 'completed',
+             completed_at = COALESCE(completed_at, CURRENT_TIMESTAMP),
+             gateway_response = $1,
+             payment_channel = 'bank_transfer'
+         WHERE id = $2 AND payment_status = 'pending'
+         RETURNING id`,
+        [
+          JSON.stringify({ gateway: 'bank_transfer', transfer_id: Number(id), amount_confirmed: amountReceived, approved_by: req.user?.id || null }),
+          transfer.payment_id,
+        ]
+      );
+      if (!completed.rows[0]) {
+        const alreadyCompleted = await db.query(
+          `SELECT id FROM payments WHERE id = $1 AND payment_status = 'completed'`,
+          [transfer.payment_id]
+        );
+        if (!alreadyCompleted.rows[0]) {
+          await db.query(
+            `UPDATE bank_transfer_payments SET status = 'awaiting_approval', reviewed_by = NULL,
+             reviewed_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = $1`,
+            [id]
+          );
+          return res.status(409).json({ success: false, message: 'The agent-access payment is no longer pending' });
+        }
+      }
+
+      if (!transfer.payment_id) {
+        return res.status(400).json({ success: false, message: 'The agent-access payment record is missing' });
+      }
+      const assistanceService = require('./listingAssistanceService').createListingAssistanceService({
+        db,
+        notify: createNotification,
+      });
+      await assistanceService.activatePaidRequest(transfer.payment_id);
+      sendReceiptForPayment(transfer.payment_id).catch(() => {});
+      return res.json({
+        success: true,
+        message: 'Bank transfer approved. Listing assistance is awaiting assignment.',
+        data: { transfer_id: Number(id), payment_id: transfer.payment_id },
+      });
     }
 
     // Wallet funding: mirror verifyWalletFunding exactly so the ledger,
@@ -761,6 +899,7 @@ module.exports = {
   deleteAccount,
   submitRegistrationProof,
   submitWalletProof,
+  submitAgentAccessProof,
   listTransfers,
   getTransferProof,
   approveTransfer,

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
+import AuthenticatedPhotoPreview from '../common/AuthenticatedPhotoPreview';
 
 const fieldLabels = {
   nin: 'NIN',
@@ -14,6 +15,7 @@ const CredentialRevalidationAdminPanel = ({ onReviewed }) => {
   const [reviewing, setReviewing] = useState(null);
   const [reviewNote, setReviewNote] = useState('');
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [previewPhoto, setPreviewPhoto] = useState(null);
 
   const loadRequests = useCallback(async () => {
     setLoading(true);
@@ -52,24 +54,6 @@ const CredentialRevalidationAdminPanel = ({ onReviewed }) => {
       toast.error(error.response?.data?.message || 'Failed to review credentials');
     } finally {
       setReviewSubmitting(false);
-    }
-  };
-
-  const viewLivePhoto = async (rawUrl) => {
-    const filename = String(rawUrl || '').replace(/\\/g, '/').split('/').pop();
-    if (!filename) return;
-    const preview = window.open('', '_blank', 'noopener,noreferrer');
-    try {
-      const response = await api.get(`/users/passport-photo/${encodeURIComponent(filename)}`, {
-        responseType: 'blob',
-      });
-      const url = URL.createObjectURL(response.data);
-      if (preview) preview.location = url;
-      else window.open(url, '_blank', 'noopener,noreferrer');
-      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-    } catch (error) {
-      if (preview) preview.close();
-      toast.error(error.response?.data?.message || 'Failed to open live photo');
     }
   };
 
@@ -135,7 +119,7 @@ const CredentialRevalidationAdminPanel = ({ onReviewed }) => {
                   request.passport_photo_url && (
                   <button
                     type="button"
-                    onClick={() => viewLivePhoto(request.passport_photo_url)}
+                    onClick={() => setPreviewPhoto(request.passport_photo_url)}
                     className="mt-2 inline-block text-xs font-semibold text-indigo-700 hover:underline"
                   >
                     View submitted live photo
@@ -186,7 +170,7 @@ const CredentialRevalidationAdminPanel = ({ onReviewed }) => {
               {(reviewing.requested_fields || []).includes('live_photo') && reviewing.passport_photo_url && (
                 <button
                   type="button"
-                  onClick={() => viewLivePhoto(reviewing.passport_photo_url)}
+                  onClick={() => setPreviewPhoto(reviewing.passport_photo_url)}
                   className="btn btn-secondary"
                 >
                   Open Submitted Live Photo
@@ -214,6 +198,11 @@ const CredentialRevalidationAdminPanel = ({ onReviewed }) => {
           </div>
         </div>
       )}
+      <AuthenticatedPhotoPreview
+        photo={previewPhoto}
+        title="Submitted live photo"
+        onClose={() => setPreviewPhoto(null)}
+      />
     </section>
   );
 };

@@ -1,5 +1,6 @@
 import {getReviewStatus as resolveReviewStatus, getReviewStatusLabel} from '../../utils/verificationStatus';
 import { createPortal } from 'react-dom';
+import AuthenticatedPhotoPreview from '../common/AuthenticatedPhotoPreview';
 import { useAuth } from '../../hooks/useAuth';
 import React, { useState } from "react";
 import api from "../../services/api";
@@ -11,24 +12,6 @@ const IdentityFlags = ({userId,flags=[]}) => {
  const save=async()=>{if(note.trim().length<10)return toast.error('Write a review note of at least 10 characters.');setBusy(true);try{await api.patch('/admin/users/'+userId+'/identity-flags/'+reviewing+'/review',{note});setDone(previous=>[...previous,reviewing]);setReviewing(null);setNote('');toast.success('Review recorded. Account approval is a separate action.');}catch(error){toast.error(error?.response?.data?.message || 'Review failed');}finally{setBusy(false);}};
  return <div className="mt-2 space-y-2">{flags.filter(flag=>!done.includes(flag.id)).map(flag=><div key={flag.id} className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900"><p>{flag.reason.replace(/_/g,' ')}</p>{user?.user_type==='super_admin' && <button type="button" className="mt-1 font-semibold underline" onClick={()=>setReviewing(flag.id)}>Record investigation</button>}</div>)}{reviewing && <div className="space-y-2"><textarea aria-label="Identity investigation note" value={note} onChange={event=>setNote(event.target.value)} maxLength={2000} className="w-full rounded border p-2" /><button type="button" disabled={busy} onClick={save} className="rounded bg-blue-900 p-2 text-white">Save review</button><button type="button" onClick={()=>setReviewing(null)} className="p-2">Cancel</button></div>}</div>;
 };
-const viewPassport = async (rawUrl) => {
-  const filename = String(rawUrl || "").replace(/\\/g, "/").split("/").pop();
-  if (!filename) return;
-  const preview = window.open("", "_blank", "noopener,noreferrer");
-  try {
-    const response = await api.get(`/users/passport-photo/${encodeURIComponent(filename)}`, {
-      responseType: "blob",
-    });
-    const url = URL.createObjectURL(response.data);
-    if (preview) preview.location = url;
-    else window.open(url, "_blank", "noopener,noreferrer");
-    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-  } catch (error) {
-    if (preview) preview.close();
-    toast.error(error.response?.data?.message || "Failed to open passport photo");
-  }
-};
-
 const VerificationsTab = ({
   verifications,
   verificationSearch,
@@ -46,6 +29,7 @@ const VerificationsTab = ({
   deleteRejectedVerification,
   adminPerformance,
 }) => {
+  const [previewPhoto, setPreviewPhoto] = useState(null);
   const [reviewDialog, setReviewDialog] = useState({
     open: false,
     verification: null,
@@ -276,7 +260,7 @@ const VerificationsTab = ({
                       {v.passport_photo_url ? (
                         <button
                           type="button"
-                          onClick={() => viewPassport(v.passport_photo_url)}
+                          onClick={() => setPreviewPhoto(v.passport_photo_url)}
                           className="text-blue-600 hover:underline text-sm"
                         >
                           View
@@ -576,6 +560,11 @@ const VerificationsTab = ({
 
       </div>
 
+      <AuthenticatedPhotoPreview
+        photo={previewPhoto}
+        title="Passport photo"
+        onClose={() => setPreviewPhoto(null)}
+      />
     </div>
   );
 };

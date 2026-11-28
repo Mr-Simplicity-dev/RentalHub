@@ -16,12 +16,20 @@ router.post(
     body('stateId').isInt({ min: 1 }),
     body('lgaName').isString().trim().isLength({ min: 2, max: 120 }),
     body('propertyId').optional({ checkFalsy: true }).isInt({ min: 1 }),
+    body('paymentMethod').optional({ checkFalsy: true }).isIn(['paystack', 'bank_transfer']),
   ],
   validateRequest,
   controller.createRequest
 );
 
 router.get('/requests/mine', isLandlord, controller.getLandlordStatus);
+router.get(
+  '/requests/payment/verify/:reference',
+  isLandlord,
+  [param('reference').isString().trim().isLength({ min: 5, max: 120 })],
+  validateRequest,
+  controller.verifyRequestPayment
+);
 
 router.get('/staff/requests', requireAdminOrSuperAdmin, controller.listStaffRequests);
 

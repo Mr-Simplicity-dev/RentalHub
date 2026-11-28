@@ -46,4 +46,19 @@ router.post(
   bankTransferController.submitWalletProof
 );
 
+router.post(
+  '/agent-access/proof',
+  authenticate,
+  criticalFinanceOpsLimiter,
+  [
+    body('reference').isString().trim().isLength({ min: 5, max: 120 }),
+    body('bank_account_id').isInt({ min: 1 }),
+    body('payer_name').optional({ nullable: true }).isString().trim().isLength({ max: 150 }),
+    body('payer_bank').optional({ nullable: true }).isString().trim().isLength({ max: 100 }),
+    body('proof_image').isString().isLength({ min: 40, max: 950000 }),
+  ],
+  validateRequest,
+  bankTransferController.submitAgentAccessProof
+);
+
 module.exports = router;

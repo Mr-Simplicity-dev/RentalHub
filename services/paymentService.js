@@ -49,6 +49,7 @@ const { buildReference, matchesPrefix } = require('../config/utils/referenceGene
 const logger = require('../config/utils/logger');
 const { sendSMS } = require('../config/utils/smsService');
 const { sendEmail } = require('../config/utils/mailer');
+const { createNotification } = require('../config/utils/notificationService');
 
 // ====================== PAYSTACK CONFIG ======================
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY;
@@ -4328,6 +4329,13 @@ async function handleSuccessfulPayment(data, webhookLogger) {
 
     const completedPayment = updateResult.rows[0] || null;
     if (!completedPayment) {
+      if (
+        storedPayment.payment_status === 'completed' &&
+        storedPayment.payment_type === 'agent_access_fee'
+      ) {
+        await activateListingAssistancePayment(storedPayment.id);
+        return;
+      }
       webhookLogger.info('Ignoring Paystack success event for a payment that became refunded', {
         reference,
         paymentId: storedPayment.id,
@@ -4335,6 +4343,9 @@ async function handleSuccessfulPayment(data, webhookLogger) {
       return;
     }
     const paymentId = completedPayment.id;
+    if (completedPayment.payment_type === 'agent_access_fee') {
+      await activateListingAssistancePayment(paymentId);
+    }
 
     // On-behalf rent receipts (idempotent) — never fail the webhook.
     try {
@@ -4484,6 +4495,20 @@ async function handleSuccessfulPayment(data, webhookLogger) {
     webhookLogger.error("Webhook success handler error:", error);
     throw error;
   }
+}
+
+async function activateListingAssistancePayment(paymentId) {
+  const assistanceRequest = await db.query(
+    `SELECT id FROM landlord_listing_assistance_requests
+     WHERE payment_id = $1 AND status = 'awaiting_payment'
+     LIMIT 1`,
+    [paymentId]
+  );
+  if (!assistanceRequest.rows[0]) return;
+
+  const { createListingAssistanceService } = require('./listingAssistanceService');
+  const service = createListingAssistanceService({ db, notify: createNotification });
+  await service.activatePaidRequest(paymentId);
 }
 
 async function handleTransferWebhook(eventName, data, webhookLogger) {

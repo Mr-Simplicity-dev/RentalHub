@@ -34,12 +34,17 @@ test('duplicate pending request returns the existing request without notifying a
     query: async (sql) => {
       if (sql.includes('FROM states')) return { rows: [{ id: 8, state_name: 'Lagos' }] };
       if (sql.includes('FROM landlord_agents')) return { rows: [] };
+      if (sql.includes('FROM payments') && sql.includes("payment_status = 'completed'")) return { rows: [{ id: 12 }] };
       if (sql.includes('INSERT INTO landlord_listing_assistance_requests')) return { rows: [] };
-      if (sql.includes("status = 'awaiting_assignment'")) return { rows: [requestRow()] };
+      if (sql.includes('SELECT * FROM landlord_listing_assistance_requests')) return { rows: [requestRow()] };
       throw new Error(`Unexpected query: ${sql}`);
     },
   };
-  const service = createListingAssistanceService({ db, notify: async (...args) => notifications.push(args) });
+  const service = createListingAssistanceService({
+    db,
+    notify: async (...args) => notifications.push(args),
+    getAgentAccessFee: async () => 5000,
+  });
 
   const result = await service.createRequest(7, { stateId: 8, lgaName: 'ikeja' });
 
@@ -47,6 +52,126 @@ test('duplicate pending request returns the existing request without notifying a
   assert.equal(result.request.id, 21);
   assert.equal(result.request.status, 'awaiting_assignment');
   assert.deepEqual(notifications, []);
+});
+
+test('landlords who already paid at sign-up request assistance without another payment', async () => {
+  const statements = [];
+  const db = {
+    query: async (sql) => {
+      statements.push(sql);
+      if (sql.includes('FROM states')) return { rows: [{ id: 8, state_name: 'Lagos' }] };
+      if (sql.includes('FROM landlord_agents')) return { rows: [] };
+      if (sql.includes('FROM payments') && sql.includes("payment_status = 'completed'")) return { rows: [{ id: 12 }] };
+      if (sql.includes('INSERT INTO landlord_listing_assistance_requests')) {
+        return { rows: [requestRow({ status: 'awaiting_assignment' })] };
+      }
+      if (sql.includes("user_type IN ('admin', 'super_admin')")) return { rows: [] };
+      throw new Error(`Unexpected query: ${sql}`);
+    },
+  };
+  const service = createListingAssistanceService({ db, getAgentAccessFee: async () => 5000 });
+
+  const result = await service.createRequest(7, { stateId: 8, lgaName: 'Ikeja' });
+
+  assert.equal(result.payment_required, false);
+  assert.equal(result.request.status, 'awaiting_assignment');
+  assert.equal(statements.some((sql) => sql.includes('INSERT INTO payments')), false);
+});
+
+test('unpaid assistance requests use the current fee and reuse one pending payment on retries', async () => {
+  let insertedPaymentCount = 0;
+  let requestInserted = false;
+  let paymentLinked = false;
+  let paymentReference = null;
+  const pendingRequest = requestRow({
+    status: 'awaiting_payment',
+    payment_id: 44,
+    payment_method: 'paystack',
+  });
+  const payment = {
+    id: 44,
+    amount: 6500,
+    currency: 'NGN',
+    transaction_reference: 'AGENT_ACCESS_ONCE',
+    payment_method: 'paystack',
+    payment_status: 'pending',
+  };
+  const client = {
+    query: async (sql, params = []) => {
+      if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [] };
+      if (sql.includes('SELECT * FROM landlord_listing_assistance_requests')) return { rows: [pendingRequest] };
+      if (sql.includes('FROM payments WHERE id = $1')) {
+        return { rows: paymentLinked ? [{ ...payment, transaction_reference: paymentReference }] : [] };
+      }
+      if (sql.includes('INSERT INTO payments')) {
+        insertedPaymentCount += 1;
+        paymentLinked = true;
+        return { rows: [{ ...payment, id: 44 }] };
+      }
+      if (sql.includes('UPDATE payments SET transaction_reference')) {
+        paymentReference = params[0];
+        return { rows: [] };
+      }
+      if (sql.includes('UPDATE landlord_listing_assistance_requests')) return { rows: [pendingRequest] };
+      throw new Error(`Unexpected transaction query: ${sql}`);
+    },
+    release: () => {},
+  };
+  const db = {
+    query: async (sql) => {
+      if (sql.includes('FROM states')) return { rows: [{ id: 8, state_name: 'Lagos' }] };
+      if (sql.includes('FROM landlord_agents')) return { rows: [] };
+      if (sql.includes('FROM payments') && sql.includes("payment_status = 'completed'")) return { rows: [] };
+      if (sql.includes('INSERT INTO landlord_listing_assistance_requests')) {
+        if (requestInserted) return { rows: [] };
+        requestInserted = true;
+        return { rows: [requestRow({ status: 'awaiting_payment' })] };
+      }
+      if (sql.includes("status IN ('awaiting_assignment', 'awaiting_payment')")) {
+        return { rows: [pendingRequest] };
+      }
+      throw new Error(`Unexpected query: ${sql}`);
+    },
+    connect: async () => client,
+  };
+  const service = createListingAssistanceService({ db, getAgentAccessFee: async () => 6500 });
+
+  const first = await service.createRequest(7, {
+    stateId: 8,
+    lgaName: 'Ikeja',
+    paymentMethod: 'paystack',
+  });
+  const retry = await service.createRequest(7, {
+    stateId: 8,
+    lgaName: 'Ikeja',
+    paymentMethod: 'paystack',
+  });
+
+  assert.equal(first.payment_required, true);
+  assert.equal(first.payment.amount, 6500);
+  assert.equal(retry.payment.reference, first.payment.reference);
+  assert.equal(insertedPaymentCount, 1);
+});
+
+test('unpaid landlords cannot submit an assistance request without fee consent and payment method', async () => {
+  const db = {
+    query: async (sql) => {
+      if (sql.includes('FROM states')) return { rows: [{ id: 8, state_name: 'Lagos' }] };
+      if (sql.includes('FROM landlord_agents')) return { rows: [] };
+      if (sql.includes('FROM payments') && sql.includes("payment_status = 'completed'")) return { rows: [] };
+      throw new Error(`Unexpected query: ${sql}`);
+    },
+  };
+  const service = createListingAssistanceService({ db, getAgentAccessFee: async () => 6500 });
+
+  await assert.rejects(
+    service.createRequest(7, { stateId: 8, lgaName: 'Ikeja' }),
+    {
+      statusCode: 402,
+      message: 'Payment is required before requesting listing assistance.',
+      details: { amount: 6500, currency: 'NGN', payment_methods: ['paystack', 'bank_transfer'] },
+    }
+  );
 });
 
 test('landlords with an active assignment cannot create a duplicate assistance request', async () => {
@@ -71,6 +196,7 @@ test('a request with no eligible agent remains in the staff queue', async () => 
     query: async (sql) => {
       if (sql.includes('FROM states')) return { rows: [{ id: 8, state_name: 'Lagos' }] };
       if (sql.includes('FROM landlord_agents')) return { rows: [] };
+      if (sql.includes('FROM payments') && sql.includes("payment_status = 'completed'")) return { rows: [{ id: 12 }] };
       if (sql.includes('INSERT INTO landlord_listing_assistance_requests')) return { rows: [requestRow()] };
       if (sql.includes("user_type IN ('admin', 'super_admin')")) return { rows: [{ id: 2 }] };
       if (sql.includes('FROM landlord_listing_assistance_requests r')) return { rows: [requestRow()] };
@@ -78,7 +204,11 @@ test('a request with no eligible agent remains in the staff queue', async () => 
       throw new Error(`Unexpected query: ${sql}`);
     },
   };
-  const service = createListingAssistanceService({ db, notify: async (...args) => notifications.push(args) });
+  const service = createListingAssistanceService({
+    db,
+    notify: async (...args) => notifications.push(args),
+    getAgentAccessFee: async () => 5000,
+  });
 
   const created = await service.createRequest(7, { stateId: 8, lgaName: 'Ikeja' });
   const queue = await service.listStaffRequests(staff);

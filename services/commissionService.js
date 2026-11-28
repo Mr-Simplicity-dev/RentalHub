@@ -871,6 +871,29 @@ exports.distributeAgentAccessFee = async ({ paymentId, userId, assignedAgentId, 
   try {
     await client.query('BEGIN');
 
+    const paymentLock = await client.query(
+      'SELECT id FROM payments WHERE id = $1 FOR UPDATE',
+      [paymentId]
+    );
+    if (!paymentLock.rows[0]) {
+      throw new Error('Agent access fee payment was not found.');
+    }
+    const existingDistribution = await client.query(
+      `SELECT id, distribution FROM agent_access_fee_distributions
+       WHERE payment_id = $1 LIMIT 1`,
+      [paymentId]
+    );
+    if (existingDistribution.rows[0]) {
+      await client.query('COMMIT');
+      const distribution = existingDistribution.rows[0].distribution || {};
+      return {
+        distribution_id: existingDistribution.rows[0].id,
+        commission_ids: [],
+        distribution,
+        total_distributed: Object.values(distribution).reduce((sum, amount) => sum + Number(amount || 0), 0),
+      };
+    }
+
     const stateNameResult = await client.query('SELECT state_name FROM states WHERE id = $1 LIMIT 1', [stateId]);
     const stateName = stateNameResult.rows[0]?.state_name || null;
     if (!stateName) {

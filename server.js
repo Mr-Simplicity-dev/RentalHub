@@ -470,7 +470,7 @@ app.use(helmet({
         "wss://*.twilio.com",
       ],
       fontSrc: ["'self'", "fonts.googleapis.com", "fonts.gstatic.com", "data:"],
-      styleSrc: ["'self'", "'unsafe-inline'", "fonts.googleapis.com", "https://challenges.cloudflare.com"],
+      styleSrc: ["'self'", "'unsafe-inline'", "fonts.googleapis.com", "https://challenges.cloudflare.com", "https://accounts.google.com"],
       mediaSrc: ["'self'", "res.cloudinary.com", "blob:"],
       frameSrc: ["'self'", "app.hubspot.com", "https://challenges.cloudflare.com", "https://accounts.google.com"],
     },

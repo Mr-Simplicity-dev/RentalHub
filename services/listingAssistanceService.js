@@ -1,6 +1,8 @@
 const locations = require('../data/nigeriaLocations');
 const { normalizeRole } = require('../config/utils/roleHierarchy');
 const AdminAgentService = require('./adminAgentService');
+const commissionConfig = require('../config/utils/commissionConfig');
+const { buildReference } = require('../config/utils/referenceGenerator');
 const logger = require('../config/utils/logger');
 
 const normalize = (value) => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -20,7 +22,8 @@ const findLga = (state, value) => {
   return state?.lgas.find((name) => normalize(name) === key) || null;
 };
 
-const fail = (statusCode, message) => Object.assign(new Error(message), { statusCode });
+const fail = (statusCode, message, details = null) =>
+  Object.assign(new Error(message), { statusCode, details });
 
 const isAgentEligibleForLocation = (agent, state, lga) => {
   const agentState = findState(agent.assigned_state);
@@ -59,6 +62,7 @@ const createListingAssistanceService = ({
   db,
   notify = async () => {},
   adminAgentService = AdminAgentService,
+  getAgentAccessFee = async () => commissionConfig.get('agent_access_fee_total', 5000),
 }) => {
   const notifySafely = async (...args) => {
     try {
@@ -110,7 +114,109 @@ const createListingAssistanceService = ({
     return result.rows.filter((agent) => isAgentEligibleForLocation(agent, state, request.lga_name));
   };
 
-  const createRequest = async (landlordUserId, { stateId, lgaName, propertyId = null }) => {
+  const getPaidAgentAccess = async (landlordUserId) => {
+    const result = await db.query(
+      `SELECT id FROM payments
+       WHERE user_id = $1 AND payment_type = 'agent_access_fee'
+         AND payment_status = 'completed'
+       LIMIT 1`,
+      [landlordUserId]
+    );
+    return result.rows.length > 0;
+  };
+
+  const ensureAssistancePayment = async (request, landlordUserId, amount, paymentMethod) => {
+    const client = await db.connect();
+    try {
+      await client.query('BEGIN');
+      const lockedRequest = await client.query(
+        `SELECT * FROM landlord_listing_assistance_requests
+         WHERE id = $1 AND landlord_user_id = $2
+         FOR UPDATE`,
+        [request.id, landlordUserId]
+      );
+      const currentRequest = lockedRequest.rows[0];
+      if (!currentRequest || currentRequest.status !== 'awaiting_payment') {
+        throw fail(409, 'This assistance request is no longer waiting for payment.');
+      }
+
+      let payment = null;
+      if (currentRequest.payment_id) {
+        const existingPayment = await client.query(
+          `SELECT id, amount, currency, transaction_reference, payment_method, payment_status
+           FROM payments WHERE id = $1 AND user_id = $2
+             AND payment_type = 'agent_access_fee'
+           FOR UPDATE`,
+          [currentRequest.payment_id, landlordUserId]
+        );
+        payment = existingPayment.rows[0] || null;
+      }
+
+      if (payment?.payment_status === 'pending') {
+        if (payment.payment_method !== paymentMethod) {
+          throw fail(409, 'A payment attempt is already open. Continue with its selected payment method.');
+        }
+        await client.query('COMMIT');
+        return { request: currentRequest, payment };
+      }
+
+      if (!payment || ['failed', 'cancelled'].includes(payment.payment_status)) {
+        const paymentResult = await client.query(
+          `INSERT INTO payments
+             (user_id, payment_type, amount, currency, payment_method, payment_status)
+           VALUES ($1, 'agent_access_fee', $2, 'NGN', $3, 'pending')
+           RETURNING id, amount, currency, payment_method, payment_status`,
+          [landlordUserId, amount, paymentMethod]
+        );
+        payment = paymentResult.rows[0];
+        const reference = buildReference(
+          'AGENT_ACCESS',
+          landlordUserId,
+          request.id,
+          payment.id,
+          Date.now()
+        );
+        await client.query(
+          'UPDATE payments SET transaction_reference = $1 WHERE id = $2',
+          [reference, payment.id]
+        );
+        const updatedRequest = await client.query(
+          `UPDATE landlord_listing_assistance_requests
+           SET payment_id = $2, payment_method = $3, updated_at = CURRENT_TIMESTAMP
+           WHERE id = $1 AND status = 'awaiting_payment'
+           RETURNING *`,
+          [request.id, payment.id, paymentMethod]
+        );
+        if (!updatedRequest.rows[0]) {
+          throw fail(409, 'This assistance request is no longer waiting for payment.');
+        }
+        payment.transaction_reference = reference;
+        await client.query('COMMIT');
+        return { request: updatedRequest.rows[0], payment };
+      }
+
+      if (payment.payment_status === 'completed') {
+        await client.query('COMMIT');
+        return { request: currentRequest, payment };
+      }
+
+      throw fail(409, 'The previous payment attempt is not available. Please contact support.');
+    } catch (error) {
+      try {
+        await client.query('ROLLBACK');
+      } catch (rollbackError) {
+        logger.error('Listing-assistance payment rollback failed:', rollbackError);
+      }
+      throw error;
+    } finally {
+      client.release();
+    }
+  };
+
+  const createRequest = async (
+    landlordUserId,
+    { stateId, lgaName, propertyId = null, paymentMethod = null }
+  ) => {
     const location = await resolveLocation(stateId, lgaName);
     let property = null;
     if (propertyId !== null && propertyId !== undefined && propertyId !== '') {
@@ -144,13 +250,40 @@ const createListingAssistanceService = ({
       throw fail(409, 'A property agent is already assigned to your account.');
     }
 
+    if (paymentMethod && !['paystack', 'bank_transfer'].includes(paymentMethod)) {
+      throw fail(400, 'Choose Paystack or bank transfer.');
+    }
+
+    const paidAccess = await getPaidAgentAccess(landlordUserId);
+    const amount = Number(await getAgentAccessFee());
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new Error('The current agent-access fee is not configured correctly.');
+    }
+    if (!paidAccess && !paymentMethod) {
+      throw fail(402, 'Payment is required before requesting listing assistance.', {
+        amount,
+        currency: 'NGN',
+        payment_methods: ['paystack', 'bank_transfer'],
+      });
+    }
+
+    const requestStatus = paidAccess ? 'awaiting_assignment' : 'awaiting_payment';
     const result = await db.query(
       `INSERT INTO landlord_listing_assistance_requests
-         (landlord_user_id, property_id, state_id, state_name, lga_name)
-       VALUES ($1, $2, $3, $4, $5)
+         (landlord_user_id, property_id, state_id, state_name, lga_name,
+          status, payment_method)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        ON CONFLICT DO NOTHING
        RETURNING *`,
-      [landlordUserId, property?.id || null, location.stateId, location.state.displayName, location.lga]
+      [
+        landlordUserId,
+        property?.id || null,
+        location.stateId,
+        location.state.displayName,
+        location.lga,
+        requestStatus,
+        paidAccess ? null : paymentMethod,
+      ]
     );
 
     let request = result.rows[0];
@@ -161,7 +294,7 @@ const createListingAssistanceService = ({
          WHERE landlord_user_id = $1 AND state_id = $2
            AND lower(lga_name) = lower($3)
            AND property_id IS NOT DISTINCT FROM $4
-           AND status = 'awaiting_assignment'
+           AND status IN ('awaiting_assignment', 'awaiting_payment')
          ORDER BY created_at DESC LIMIT 1`,
         [landlordUserId, location.stateId, location.lga, property?.id || null]
       );
@@ -169,7 +302,30 @@ const createListingAssistanceService = ({
       if (!request) throw fail(409, 'A request could not be created. Please try again.');
     }
 
-    if (created) {
+    if (request.status === 'awaiting_payment') {
+      const ensured = await ensureAssistancePayment(request, landlordUserId, amount, paymentMethod);
+      request = ensured.request;
+      const payment = ensured.payment;
+      if (payment.payment_status === 'completed') {
+        await activatePaidRequest(payment.id);
+        return { request: { ...request, status: 'awaiting_assignment' }, created, payment_required: false };
+      }
+      return {
+        request,
+        created,
+        payment_required: true,
+        payment: {
+          id: payment.id,
+          amount: Number(payment.amount),
+          currency: payment.currency || 'NGN',
+          payment_method: payment.payment_method,
+          reference: payment.transaction_reference,
+          payment_status: payment.payment_status,
+        },
+      };
+    }
+
+    if (created && request.status === 'awaiting_assignment') {
       const staff = await db.query(
         `SELECT id FROM users
          WHERE user_type IN ('admin', 'super_admin')
@@ -179,17 +335,17 @@ const createListingAssistanceService = ({
         row.id,
         'listing_assistance_request',
         'Landlord listing help requested',
-        `A landlord requested free listing assistance in ${location.lga}, ${location.state.displayName}.`,
+        `A landlord requested listing assistance in ${location.lga}, ${location.state.displayName}.`,
         '/admin/agents?tab=listing-assistance',
         `listing-assistance-request-${request.id}`
       )));
     }
 
-    return { request, created };
+    return { request, created, payment_required: false };
   };
 
   const getLandlordStatus = async (landlordUserId) => {
-    const [assignments, requests] = await Promise.all([
+    const [assignments, requests, paidAccess, amount] = await Promise.all([
       db.query(
         `SELECT la.*, u.full_name AS agent_name
          FROM landlord_agents la
@@ -199,16 +355,86 @@ const createListingAssistanceService = ({
         [landlordUserId]
       ),
       db.query(
-        `SELECT r.*, p.title AS property_title
+        `SELECT r.*, p.title AS property_title,
+                pay.transaction_reference, pay.amount AS payment_amount,
+                pay.payment_status, pay.payment_method AS recorded_payment_method,
+                transfer.status AS transfer_status, transfer.review_note AS transfer_review_note
          FROM landlord_listing_assistance_requests r
          LEFT JOIN properties p ON p.id = r.property_id
+         LEFT JOIN payments pay ON pay.id = r.payment_id
+         LEFT JOIN bank_transfer_payments transfer ON transfer.reference = pay.transaction_reference
          WHERE r.landlord_user_id = $1
          ORDER BY r.created_at DESC
          LIMIT 50`,
         [landlordUserId]
       ),
+      getPaidAgentAccess(landlordUserId),
+      getAgentAccessFee(),
     ]);
-    return { assignments: assignments.rows, requests: requests.rows };
+    return {
+      assignments: assignments.rows,
+      requests: requests.rows,
+      agent_access_paid: paidAccess,
+      agent_access_fee: { amount: Number(amount), currency: 'NGN' },
+    };
+  };
+
+  const activatePaidRequest = async (paymentId) => {
+    const requestResult = await db.query(
+      `SELECT r.*, p.user_id, p.payment_status
+       FROM landlord_listing_assistance_requests r
+       JOIN payments p ON p.id = r.payment_id
+       WHERE r.payment_id = $1 AND r.status = 'awaiting_payment'
+         AND p.payment_type = 'agent_access_fee'
+         AND p.payment_status = 'completed'
+       LIMIT 1`,
+      [paymentId]
+    );
+    const pendingRequest = requestResult.rows[0];
+    if (!pendingRequest) return { activated: false };
+
+    const { distributeAgentAccessFee } = require('./commissionService');
+    await distributeAgentAccessFee({
+      paymentId,
+      userId: pendingRequest.user_id,
+      assignedAgentId: null,
+      assignedLawyerId: null,
+      stateId: pendingRequest.state_id,
+      lgaName: pendingRequest.lga_name,
+    });
+
+    const updated = await db.query(
+      `UPDATE landlord_listing_assistance_requests
+       SET status = 'awaiting_assignment', updated_at = CURRENT_TIMESTAMP
+       WHERE payment_id = $1 AND status = 'awaiting_payment'
+       RETURNING *`,
+      [paymentId]
+    );
+    const request = updated.rows[0];
+    if (!request) return { activated: false };
+
+    const staff = await db.query(
+      `SELECT id FROM users
+       WHERE user_type IN ('admin', 'super_admin')
+         AND is_active IS DISTINCT FROM FALSE AND deleted_at IS NULL`
+    );
+    await Promise.all(staff.rows.map((row) => notifySafely(
+      row.id,
+      'listing_assistance_request',
+      'Landlord listing help requested',
+      `A landlord paid for listing assistance in ${request.lga_name}, ${request.state_name}.`,
+      '/admin/agents?tab=listing-assistance',
+      `listing-assistance-request-${request.id}`
+    )));
+    await notifySafely(
+      request.landlord_user_id,
+      'listing_assistance_payment_confirmed',
+      'Listing assistance payment confirmed',
+      'Your payment is confirmed. Your request is saved and awaiting assignment.',
+      '/dashboard/properties',
+      `listing-assistance-payment-${request.id}`
+    );
+    return { activated: true, request };
   };
 
   const listStaffRequests = async (actor) => {
@@ -310,6 +536,7 @@ const createListingAssistanceService = ({
     listStaffRequests,
     assignRequest,
     getEligibleAgents,
+    activatePaidRequest,
   };
 };
 
