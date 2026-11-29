@@ -25,6 +25,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_listing_assistance_payment_pending
   )
   WHERE status = 'awaiting_payment';
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_listing_assistance_one_open_request_per_landlord
+  ON landlord_listing_assistance_requests (landlord_user_id)
+  WHERE status IN ('awaiting_payment', 'awaiting_assignment');
+
 DO $$
 DECLARE
   existing_check_name TEXT;

@@ -62,6 +62,8 @@ test('landlords who already paid at sign-up request assistance without another p
       if (sql.includes('FROM states')) return { rows: [{ id: 8, state_name: 'Lagos' }] };
       if (sql.includes('FROM landlord_agents')) return { rows: [] };
       if (sql.includes('FROM payments') && sql.includes("payment_status = 'completed'")) return { rows: [{ id: 12 }] };
+      if (sql.includes('SELECT * FROM landlord_listing_assistance_requests')) return { rows: [] };
+      if (sql.includes("r.status IN ('awaiting_assignment', 'awaiting_payment')")) return { rows: [] };
       if (sql.includes('INSERT INTO landlord_listing_assistance_requests')) {
         return { rows: [requestRow({ status: 'awaiting_assignment' })] };
       }
@@ -122,13 +124,14 @@ test('unpaid assistance requests use the current fee and reuse one pending payme
       if (sql.includes('FROM states')) return { rows: [{ id: 8, state_name: 'Lagos' }] };
       if (sql.includes('FROM landlord_agents')) return { rows: [] };
       if (sql.includes('FROM payments') && sql.includes("payment_status = 'completed'")) return { rows: [] };
+      if (sql.includes('SELECT * FROM landlord_listing_assistance_requests')) {
+        return { rows: requestInserted ? [pendingRequest] : [] };
+      }
+      if (sql.includes("r.status IN ('awaiting_assignment', 'awaiting_payment')")) return { rows: [] };
       if (sql.includes('INSERT INTO landlord_listing_assistance_requests')) {
         if (requestInserted) return { rows: [] };
         requestInserted = true;
         return { rows: [requestRow({ status: 'awaiting_payment' })] };
-      }
-      if (sql.includes("status IN ('awaiting_assignment', 'awaiting_payment')")) {
-        return { rows: [pendingRequest] };
       }
       throw new Error(`Unexpected query: ${sql}`);
     },
@@ -140,11 +143,14 @@ test('unpaid assistance requests use the current fee and reuse one pending payme
     stateId: 8,
     lgaName: 'Ikeja',
     paymentMethod: 'paystack',
+    paymentConsent: true,
+    consentedAmount: 6500,
   });
   const retry = await service.createRequest(7, {
     stateId: 8,
     lgaName: 'Ikeja',
     paymentMethod: 'paystack',
+    paymentConsent: false,
   });
 
   assert.equal(first.payment_required, true);
@@ -153,23 +159,109 @@ test('unpaid assistance requests use the current fee and reuse one pending payme
   assert.equal(insertedPaymentCount, 1);
 });
 
-test('unpaid landlords cannot submit an assistance request without fee consent and payment method', async () => {
+test('unpaid landlords cannot submit without explicit consent to the current fee', async () => {
   const db = {
     query: async (sql) => {
       if (sql.includes('FROM states')) return { rows: [{ id: 8, state_name: 'Lagos' }] };
       if (sql.includes('FROM landlord_agents')) return { rows: [] };
       if (sql.includes('FROM payments') && sql.includes("payment_status = 'completed'")) return { rows: [] };
+      if (sql.includes('SELECT * FROM landlord_listing_assistance_requests')) return { rows: [] };
+      if (sql.includes("r.status IN ('awaiting_assignment', 'awaiting_payment')")) return { rows: [] };
       throw new Error(`Unexpected query: ${sql}`);
     },
   };
   const service = createListingAssistanceService({ db, getAgentAccessFee: async () => 6500 });
 
   await assert.rejects(
-    service.createRequest(7, { stateId: 8, lgaName: 'Ikeja' }),
+    service.createRequest(7, {
+      stateId: 8,
+      lgaName: 'Ikeja',
+      paymentMethod: 'paystack',
+      consentedAmount: 6500,
+    }),
     {
-      statusCode: 402,
-      message: 'Payment is required before requesting listing assistance.',
-      details: { amount: 6500, currency: 'NGN', payment_methods: ['paystack', 'bank_transfer'] },
+      statusCode: 400,
+      message: 'Confirm the current agent-access fee before continuing.',
+      details: { amount: 6500, currency: 'NGN' },
+    }
+  );
+});
+
+test('a stale fee quote cannot be used to create a payable assistance request', async () => {
+  const db = {
+    query: async (sql) => {
+      if (sql.includes('FROM states')) return { rows: [{ id: 8, state_name: 'Lagos' }] };
+      if (sql.includes('FROM landlord_agents')) return { rows: [] };
+      if (sql.includes('FROM payments') && sql.includes("payment_status = 'completed'")) return { rows: [] };
+      if (sql.includes('SELECT * FROM landlord_listing_assistance_requests')) return { rows: [] };
+      if (sql.includes("r.status IN ('awaiting_assignment', 'awaiting_payment')")) return { rows: [] };
+      throw new Error(`Unexpected query: ${sql}`);
+    },
+  };
+  const service = createListingAssistanceService({ db, getAgentAccessFee: async () => 7000 });
+
+  await assert.rejects(
+    service.createRequest(7, {
+      stateId: 8,
+      lgaName: 'Ikeja',
+      paymentMethod: 'paystack',
+      paymentConsent: true,
+      consentedAmount: 6500,
+    }),
+    {
+      statusCode: 409,
+      message: 'The agent-access fee changed. Review the current fee and confirm again.',
+      details: { agent_access_fee: { amount: 7000, currency: 'NGN' } },
+    }
+  );
+});
+
+test('a landlord cannot create a second unpaid request while another payment is pending', async () => {
+  const pendingRequest = requestRow({
+    id: 33,
+    status: 'awaiting_payment',
+    state_id: 8,
+    state_name: 'Lagos',
+    lga_name: 'Ikeja',
+    property_id: null,
+    payment_method: 'bank_transfer',
+    payment_status: 'pending',
+  });
+  const db = {
+    query: async (sql) => {
+      if (sql.includes('FROM states')) return { rows: [{ id: 8, state_name: 'Lagos' }] };
+      if (sql.includes('FROM landlord_agents')) return { rows: [] };
+      if (sql.includes('FROM payments') && sql.includes("payment_status = 'completed'")) return { rows: [] };
+      if (sql.includes('SELECT * FROM landlord_listing_assistance_requests')) return { rows: [] };
+      if (sql.includes("r.status IN ('awaiting_assignment', 'awaiting_payment')")) return { rows: [pendingRequest] };
+      throw new Error(`Unexpected query: ${sql}`);
+    },
+  };
+  const service = createListingAssistanceService({ db, getAgentAccessFee: async () => 6500 });
+
+  await assert.rejects(
+    service.createRequest(7, {
+      stateId: 8,
+      lgaName: 'Epe',
+      paymentMethod: 'paystack',
+      paymentConsent: true,
+      consentedAmount: 6500,
+    }),
+    {
+      statusCode: 409,
+      message: 'Finish your existing listing-assistance request before starting another.',
+      details: {
+        pending_request: {
+          id: 33,
+          state_id: 8,
+          state_name: 'Lagos',
+          lga_name: 'Ikeja',
+          property_id: null,
+          status: 'awaiting_payment',
+          payment_method: 'bank_transfer',
+          payment_status: 'pending',
+        },
+      },
     }
   );
 });
@@ -197,6 +289,8 @@ test('a request with no eligible agent remains in the staff queue', async () => 
       if (sql.includes('FROM states')) return { rows: [{ id: 8, state_name: 'Lagos' }] };
       if (sql.includes('FROM landlord_agents')) return { rows: [] };
       if (sql.includes('FROM payments') && sql.includes("payment_status = 'completed'")) return { rows: [{ id: 12 }] };
+      if (sql.includes('SELECT * FROM landlord_listing_assistance_requests')) return { rows: [] };
+      if (sql.includes("r.status IN ('awaiting_assignment', 'awaiting_payment')")) return { rows: [] };
       if (sql.includes('INSERT INTO landlord_listing_assistance_requests')) return { rows: [requestRow()] };
       if (sql.includes("user_type IN ('admin', 'super_admin')")) return { rows: [{ id: 2 }] };
       if (sql.includes('FROM landlord_listing_assistance_requests r')) return { rows: [requestRow()] };
@@ -219,6 +313,39 @@ test('a request with no eligible agent remains in the staff queue', async () => 
   assert.equal(notifications.length, 1);
 });
 
+test('state-scoped queue applies location filtering before its 200-request limit', async () => {
+  const otherStateRequests = Array.from({ length: 200 }, (_, index) =>
+    requestRow({ id: index + 1, state_name: 'Oyo', lga_name: 'Ibadan North' })
+  );
+  const olderLagosRequest = requestRow({ id: 500, created_at: '2026-01-01T10:00:00Z' });
+  let listQuery;
+  const db = {
+    query: async (sql, params = []) => {
+      if (sql.includes('FROM landlord_listing_assistance_requests r')) {
+        listQuery = { sql, params };
+        const stateFilters = params[0] || [];
+        const rows = [...otherStateRequests, olderLagosRequest]
+          .filter((request) => stateFilters.includes(request.state_name.toLowerCase()))
+          .slice(0, 200);
+        return { rows };
+      }
+      if (sql.includes('FROM platform_agents pa')) return { rows: [] };
+      throw new Error(`Unexpected query: ${sql}`);
+    },
+  };
+  const service = createListingAssistanceService({ db });
+
+  const queue = await service.listStaffRequests({
+    id: 8,
+    user_type: 'state_admin',
+    assigned_state: 'Lagos',
+  });
+
+  assert.ok(listQuery.sql.indexOf('LOWER(BTRIM(r.state_name)) = ANY($1::text[])') < listQuery.sql.indexOf('ORDER BY'));
+  assert.match(listQuery.sql, /LIMIT 200/);
+  assert.deepEqual(queue.map((request) => request.id), [olderLagosRequest.id]);
+});
+
 test('agent eligibility requires matching state and either matching LGA or state-wide scope', () => {
   const lagos = { state: 'Lagos', displayName: 'Lagos', lgas: ['Ikeja', 'Epe'] };
   assert.equal(isAgentEligibleForLocation(agentRow(), lagos, 'Ikeja'), true);
@@ -231,12 +358,17 @@ test('staff request access enforces state and LGA scope', () => {
   const request = requestRow();
   assert.doesNotThrow(() => assertStaffScope({ user_type: 'state_admin', assigned_state: 'Lagos' }, request));
   assert.doesNotThrow(() => assertStaffScope({ user_type: 'lga_admin', assigned_state: 'Lagos', assigned_lga: 'Ikeja' }, request));
+  assert.doesNotThrow(() => assertStaffScope({ user_type: 'admin', assigned_state: 'Lagos', assigned_lga: 'Ikeja' }, request));
   assert.throws(
     () => assertStaffScope({ user_type: 'lga_admin', assigned_state: 'Lagos', assigned_lga: 'Epe' }, request),
     { statusCode: 403 }
   );
   assert.throws(
     () => assertStaffScope({ user_type: 'state_admin', assigned_state: 'Oyo' }, request),
+    { statusCode: 403 }
+  );
+  assert.throws(
+    () => assertStaffScope({ user_type: 'admin', assigned_state: 'Oyo', assigned_lga: 'Ibadan North' }, request),
     { statusCode: 403 }
   );
   assert.throws(() => assertStaffScope({ user_type: 'tenant' }, request), { statusCode: 403 });
@@ -274,6 +406,7 @@ test('assignment is transactional, duplicate requests are rejected and permissio
   assert.match(insertion.sql, /TRUE, FALSE, FALSE, FALSE, FALSE/);
   assert.deepEqual(insertion.params, [7, 51, staff.id]);
   assert.equal(notifications.length, 1);
+  assert.equal(notifications[0][4], '/my-properties');
 
   const duplicateClient = {
     ...client,

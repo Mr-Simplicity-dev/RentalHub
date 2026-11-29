@@ -758,6 +758,35 @@ function createStaffIdentityService(deps = {}) {
 
   // ---------------- AUTHENTICATED STAFF ENDPOINTS ----------------
 
+  const listPendingChallengesForIdentity = async (staffIdentityId) => {
+    await db.query(
+      `UPDATE staff_verification_challenges
+       SET status = 'expired'
+       WHERE staff_identity_id = $1 AND status = 'pending' AND expires_at <= NOW()`,
+      [staffIdentityId]
+    );
+
+    const pendingRes = await db.query(
+      `SELECT challenge_reference, purpose, status, expires_at, created_at
+       FROM staff_verification_challenges
+       WHERE staff_identity_id = $1 AND status = 'pending' AND expires_at > NOW()
+       ORDER BY created_at DESC
+       LIMIT 20`,
+      [staffIdentityId]
+    );
+    return pendingRes.rows;
+  };
+
+  const getMyPendingChallenges = async (userId) => {
+    const identityRes = await db.query(
+      'SELECT id FROM staff_identities WHERE user_id = $1 LIMIT 1',
+      [userId]
+    );
+    const identity = identityRes.rows[0];
+    if (!identity) return [];
+    return listPendingChallengesForIdentity(identity.id);
+  };
+
   const getMyStaffIdentity = async (userId) => {
     const res = await db.query(
       `SELECT si.*, u.email AS account_email, u.user_type AS account_user_type, u.full_name AS account_full_name
@@ -778,23 +807,8 @@ function createStaffIdentityService(deps = {}) {
       };
     }
 
-    // Expire stale pending challenges for this staff identity
-    await db.query(
-      `UPDATE staff_verification_challenges
-       SET status = 'expired'
-       WHERE staff_identity_id = $1 AND status = 'pending' AND expires_at <= NOW()`,
-      [row.id]
-    );
-
-    const [pendingRes, historyRes] = await Promise.all([
-      db.query(
-        `SELECT challenge_reference, purpose, status, expires_at, created_at
-         FROM staff_verification_challenges
-         WHERE staff_identity_id = $1 AND status = 'pending' AND expires_at > NOW()
-         ORDER BY created_at DESC
-         LIMIT 20`,
-        [row.id]
-      ),
+    const [pendingChallenges, historyRes] = await Promise.all([
+      listPendingChallengesForIdentity(row.id),
       db.query(
         `SELECT challenge_reference, purpose, status, expires_at, responded_at, created_at
          FROM staff_verification_challenges
@@ -815,7 +829,7 @@ function createStaffIdentityService(deps = {}) {
         verify_url: verifyUrl,
         qr_data_url: qrDataUrl,
       },
-      pending_challenges: pendingRes.rows,
+      pending_challenges: pendingChallenges,
       history: historyRes.rows,
     };
   };
@@ -1794,6 +1808,7 @@ function createStaffIdentityService(deps = {}) {
     createLiveChallenge,
     getPublicChallengeStatus,
     getMyStaffIdentity,
+    getMyPendingChallenges,
     lookupMyChallengeByCode,
     respondToChallenge,
     createImpersonationReport,

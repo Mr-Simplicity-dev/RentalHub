@@ -240,6 +240,21 @@ function createStaffVerificationRouter(deps = {}) {
     }
   });
 
+  router.get(
+    '/me/challenges/pending',
+    authMiddleware,
+    notImpersonatingMiddleware,
+    challengePollLimiter,
+    async (req, res) => {
+      try {
+        const data = await service.getMyPendingChallenges(req.user.id);
+        return res.json({ success: true, data });
+      } catch (err) {
+        return handleRouteError(res, err);
+      }
+    }
+  );
+
   router.post(
     '/me/challenges/lookup',
     authMiddleware,

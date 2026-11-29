@@ -17,6 +17,8 @@ router.post(
     body('lgaName').isString().trim().isLength({ min: 2, max: 120 }),
     body('propertyId').optional({ checkFalsy: true }).isInt({ min: 1 }),
     body('paymentMethod').optional({ checkFalsy: true }).isIn(['paystack', 'bank_transfer']),
+    body('paymentConsent').optional().isBoolean(),
+    body('consentedAmount').optional().isFloat({ min: 0 }),
   ],
   validateRequest,
   controller.createRequest

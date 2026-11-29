@@ -359,6 +359,29 @@ test('Staff Identity Verification Portal end-to-end security, lifecycle, live co
     assert.ok(ch.qr_payload.startsWith('amana-staff-challenge:'));
     assert.ok(ch.visitor_poll_token.length >= 20);
 
+    const pendingForOwner = await env.request(
+      'GET',
+      '/api/staff-verification/me/challenges/pending',
+      { headers: staffAHeaders }
+    );
+    assert.equal(pendingForOwner.status, 200);
+    assert.ok(pendingForOwner.json.data.some((item) => item.challenge_reference === ch.challenge_reference));
+
+    const pendingForOtherStaff = await env.request(
+      'GET',
+      '/api/staff-verification/me/challenges/pending',
+      { headers: staffBHeaders }
+    );
+    assert.equal(pendingForOtherStaff.status, 200);
+    assert.deepEqual(pendingForOtherStaff.json.data, []);
+
+    const pendingDuringImpersonation = await env.request(
+      'GET',
+      '/api/staff-verification/me/challenges/pending',
+      { headers: { ...staffAHeaders, 'x-test-impersonating': 'true' } }
+    );
+    assert.equal(pendingDuringImpersonation.status, 403);
+
     // Unauthenticated person cannot approve
     const unauthRespond = await env.request(
       'POST',

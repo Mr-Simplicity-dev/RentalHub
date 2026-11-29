@@ -34,7 +34,7 @@ const isAgentEligibleForLocation = (agent, state, lga) => {
 
 const assertStaffScope = (actor, request) => {
   const role = normalizeRole(actor?.user_type);
-  if (role === 'super_admin' || actor?.user_type === 'admin') return;
+  if (role === 'super_admin') return;
 
   const requestState = findState(request.state_name);
   const actorState = findState(actor?.assigned_state);
@@ -153,9 +153,6 @@ const createListingAssistanceService = ({
       }
 
       if (payment?.payment_status === 'pending') {
-        if (payment.payment_method !== paymentMethod) {
-          throw fail(409, 'A payment attempt is already open. Continue with its selected payment method.');
-        }
         await client.query('COMMIT');
         return { request: currentRequest, payment };
       }
@@ -215,7 +212,14 @@ const createListingAssistanceService = ({
 
   const createRequest = async (
     landlordUserId,
-    { stateId, lgaName, propertyId = null, paymentMethod = null }
+    {
+      stateId,
+      lgaName,
+      propertyId = null,
+      paymentMethod = null,
+      paymentConsent = false,
+      consentedAmount = null,
+    }
   ) => {
     const location = await resolveLocation(stateId, lgaName);
     let property = null;
@@ -259,7 +263,66 @@ const createListingAssistanceService = ({
     if (!Number.isFinite(amount) || amount <= 0) {
       throw new Error('The current agent-access fee is not configured correctly.');
     }
-    if (!paidAccess && !paymentMethod) {
+    const requestConditions = [
+      landlordUserId,
+      location.stateId,
+      location.lga,
+      property?.id || null,
+    ];
+    let existingRequest = await db.query(
+      `SELECT * FROM landlord_listing_assistance_requests
+       WHERE landlord_user_id = $1 AND state_id = $2
+         AND lower(lga_name) = lower($3)
+         AND property_id IS NOT DISTINCT FROM $4
+         AND status IN ('awaiting_assignment', 'awaiting_payment')
+       ORDER BY created_at DESC LIMIT 1`,
+      requestConditions
+    );
+    let request = existingRequest.rows[0] || null;
+    let created = false;
+
+    if (!request) {
+      const otherOpenRequest = await db.query(
+        `SELECT r.id, r.state_id, r.lga_name, r.property_id, r.state_name,
+                r.status, pay.payment_method, pay.payment_status
+         FROM landlord_listing_assistance_requests r
+         LEFT JOIN payments pay ON pay.id = r.payment_id
+         WHERE r.landlord_user_id = $1
+           AND r.status IN ('awaiting_assignment', 'awaiting_payment')
+         ORDER BY r.updated_at DESC LIMIT 1`,
+        [landlordUserId]
+      );
+      if (otherOpenRequest.rows[0]) {
+        const pending = otherOpenRequest.rows[0];
+        throw fail(409, 'Finish your existing listing-assistance request before starting another.', {
+          pending_request: {
+            id: pending.id,
+            state_id: pending.state_id,
+            state_name: pending.state_name,
+            lga_name: pending.lga_name,
+            property_id: pending.property_id,
+            status: pending.status,
+            payment_method: pending.payment_method,
+            payment_status: pending.payment_status,
+          },
+        });
+      }
+    }
+
+    if (!request && !paidAccess) {
+      if (paymentConsent !== true) {
+        throw fail(400, 'Confirm the current agent-access fee before continuing.', {
+          amount,
+          currency: 'NGN',
+        });
+      }
+      if (!Number.isFinite(Number(consentedAmount)) || Number(consentedAmount) !== amount) {
+        throw fail(409, 'The agent-access fee changed. Review the current fee and confirm again.', {
+          agent_access_fee: { amount, currency: 'NGN' },
+        });
+      }
+    }
+    if (!paidAccess && !request && !paymentMethod) {
       throw fail(402, 'Payment is required before requesting listing assistance.', {
         amount,
         currency: 'NGN',
@@ -267,38 +330,40 @@ const createListingAssistanceService = ({
       });
     }
 
-    const requestStatus = paidAccess ? 'awaiting_assignment' : 'awaiting_payment';
-    const result = await db.query(
-      `INSERT INTO landlord_listing_assistance_requests
-         (landlord_user_id, property_id, state_id, state_name, lga_name,
-          status, payment_method)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       ON CONFLICT DO NOTHING
-       RETURNING *`,
-      [
-        landlordUserId,
-        property?.id || null,
-        location.stateId,
-        location.state.displayName,
-        location.lga,
-        requestStatus,
-        paidAccess ? null : paymentMethod,
-      ]
-    );
-
-    let request = result.rows[0];
-    const created = Boolean(request);
     if (!request) {
-      const existing = await db.query(
+      const requestStatus = paidAccess ? 'awaiting_assignment' : 'awaiting_payment';
+      const result = await db.query(
+        `INSERT INTO landlord_listing_assistance_requests
+           (landlord_user_id, property_id, state_id, state_name, lga_name,
+            status, payment_method)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT DO NOTHING
+         RETURNING *`,
+        [
+          landlordUserId,
+          property?.id || null,
+          location.stateId,
+          location.state.displayName,
+          location.lga,
+          requestStatus,
+          paidAccess ? null : paymentMethod,
+        ]
+      );
+      request = result.rows[0] || null;
+      created = Boolean(request);
+    }
+
+    if (!request) {
+      existingRequest = await db.query(
         `SELECT * FROM landlord_listing_assistance_requests
          WHERE landlord_user_id = $1 AND state_id = $2
            AND lower(lga_name) = lower($3)
            AND property_id IS NOT DISTINCT FROM $4
            AND status IN ('awaiting_assignment', 'awaiting_payment')
          ORDER BY created_at DESC LIMIT 1`,
-        [landlordUserId, location.stateId, location.lga, property?.id || null]
+        requestConditions
       );
-      request = existing.rows[0];
+      request = existingRequest.rows[0];
       if (!request) throw fail(409, 'A request could not be created. Please try again.');
     }
 
@@ -431,13 +496,43 @@ const createListingAssistanceService = ({
       'listing_assistance_payment_confirmed',
       'Listing assistance payment confirmed',
       'Your payment is confirmed. Your request is saved and awaiting assignment.',
-      '/dashboard/properties',
+      '/my-properties',
       `listing-assistance-payment-${request.id}`
     );
     return { activated: true, request };
   };
 
   const listStaffRequests = async (actor) => {
+    const role = normalizeRole(actor?.user_type);
+    let scopeSql = '';
+    const scopeParams = [];
+
+    if (role !== 'super_admin') {
+      const state = findState(actor?.assigned_state);
+      if (!state) throw fail(403, 'You are not authorized to manage listing-assistance requests.');
+
+      const stateNames = [
+        state.state,
+        state.displayName,
+        state.slug,
+        ...(state.state === 'FCT' ? ['abuja', 'fct abuja', 'federal capital territory'] : []),
+      ].map(normalize);
+      scopeSql = ' AND LOWER(BTRIM(r.state_name)) = ANY($1::text[])';
+      scopeParams.push(stateNames);
+
+      if (role === 'lga_admin') {
+        const assignedLga = findLga(
+          state,
+          String(actor.assigned_lga || '').trim() || actor.assigned_city
+        );
+        if (!assignedLga) throw fail(403, 'You are not authorized to manage listing-assistance requests.');
+        scopeSql += ' AND LOWER(BTRIM(r.lga_name)) = $2';
+        scopeParams.push(normalize(assignedLga));
+      } else if (role !== 'state_admin') {
+        throw fail(403, 'You are not authorized to manage listing-assistance requests.');
+      }
+    }
+
     const result = await db.query(
       `SELECT r.*, u.full_name AS landlord_name,
               p.title AS property_title
@@ -445,19 +540,13 @@ const createListingAssistanceService = ({
        JOIN users u ON u.id = r.landlord_user_id
        LEFT JOIN properties p ON p.id = r.property_id
        WHERE r.status = 'awaiting_assignment'
+       ${scopeSql}
        ORDER BY r.created_at ASC
-       LIMIT 200`
+       LIMIT 200`,
+      scopeParams
     );
-    const requests = result.rows.filter((request) => {
-      try {
-        assertStaffScope(actor, request);
-        return true;
-      } catch {
-        return false;
-      }
-    });
 
-    return Promise.all(requests.map(async (request) => ({
+    return Promise.all(result.rows.map(async (request) => ({
       ...request,
       eligible_agents: await getEligibleAgents(request),
     })));
@@ -524,7 +613,7 @@ const createListingAssistanceService = ({
       'listing_assistance_assigned',
       'Listing assistance assigned',
       'A platform agent has been assigned to help with your property listing. This service is free.',
-      '/dashboard/properties',
+      '/my-properties',
       `listing-assistance-assigned-${request.id}`
     );
     return { request, assignment };
