@@ -4242,6 +4242,11 @@
     "close_camera": "关闭摄像头"
   },
   "audio_call": {
+    "call_window": "通话窗口",
+    "maximize_window": "最大化通话窗口",
+    "restore_window": "还原通话窗口",
+    "maximize": "最大化",
+    "restore": "还原",
     "on_hold": "通话暂停",
     "requesting_microphone": "正在请求麦克风权限...",
     "requesting_camera": "正在请求摄像头权限...",
@@ -4270,6 +4275,7 @@
     "end_call": "结束通话"
   },
   "call_notification": {
+    "call_window": "通话通知",
     "call": "通话",
     "virtual_tour_request": "虚拟看房请求",
     "video_call": "视频通话",

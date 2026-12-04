@@ -4242,6 +4242,11 @@
     "close_camera": "Закрыть камеру"
   },
   "audio_call": {
+    "call_window": "Окно звонка",
+    "maximize_window": "Развернуть окно звонка",
+    "restore_window": "Восстановить окно звонка",
+    "maximize": "Развернуть",
+    "restore": "Восстановить",
     "on_hold": "Вызов на удержании",
     "requesting_microphone": "Запрос доступа к микрофону...",
     "requesting_camera": "Запрос доступа к камере...",
@@ -4270,6 +4275,7 @@
     "end_call": "Завершить звонок"
   },
   "call_notification": {
+    "call_window": "Уведомление о звонке",
     "call": "Звонок",
     "virtual_tour_request": "Запрос виртуального тура",
     "video_call": "Видеозвонок",

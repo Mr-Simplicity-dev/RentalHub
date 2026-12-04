@@ -4242,6 +4242,11 @@
     "close_camera": "إغلاق الكاميرا"
   },
   "audio_call": {
+    "call_window": "نافذة المكالمة",
+    "maximize_window": "تكبير نافذة المكالمة",
+    "restore_window": "استعادة نافذة المكالمة",
+    "maximize": "تكبير",
+    "restore": "استعادة",
     "on_hold": "المكالمة قيد الانتظار",
     "requesting_microphone": "جارٍ طلب الوصول إلى الميكروفون...",
     "requesting_camera": "جارٍ طلب الوصول إلى الكاميرا...",
@@ -4270,6 +4275,7 @@
     "end_call": "إنهاء المكالمة"
   },
   "call_notification": {
+    "call_window": "إشعار المكالمة",
     "call": "مكالمة",
     "virtual_tour_request": "طلب جولة افتراضية",
     "video_call": "مكالمة فيديو",

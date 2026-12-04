@@ -1,6 +1,8 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { FaPhone, FaPhoneSlash, FaTimes } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
+import './callWindow.css';
 
 const CallNotification = ({
   soundBlocked,
@@ -23,7 +25,7 @@ const CallNotification = ({
 
   const call = incomingCall || outgoingCall || activeCallNotice;
 
-  if (!call) return null;
+  if (!call || typeof document === 'undefined') return null;
 
   const isIncoming = Boolean(incomingCall);
   const isOutgoing = Boolean(outgoingCall);
@@ -42,8 +44,8 @@ const CallNotification = ({
             name: call.receiver?.full_name || t('call_notification.receiver', 'receiver'),
           });
 
-  return (
-    <div className="fixed bottom-4 left-4 right-4 z-[120] mx-auto max-w-md rounded-2xl border border-gray-100 bg-white p-4 shadow-2xl sm:left-auto sm:right-6">
+  return createPortal(
+    <div role="region" aria-label={t('call_notification.call_window', 'Call notification')} className="rh-call-window rh-call-window--notification overflow-y-auto overscroll-contain rounded-2xl border border-gray-100 bg-white p-4 shadow-2xl">
       <div className="flex items-start gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-700">
           <FaPhone />
@@ -109,7 +111,8 @@ const CallNotification = ({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

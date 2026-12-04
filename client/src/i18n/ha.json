@@ -4497,6 +4497,11 @@
     "close_camera": "Rufe Kyamara"
   },
   "audio_call": {
+    "call_window": "Tagar kira",
+    "maximize_window": "Faɗaɗa tagar kira",
+    "restore_window": "Mayar da tagar kira",
+    "maximize": "Faɗaɗa",
+    "restore": "Mayar",
     "on_hold": "An dakatar da kira na ɗan lokaci",
     "requesting_microphone": "Ana neman izinin makirufo...",
     "requesting_camera": "Ana neman izinin kyamara...",
@@ -4525,6 +4530,7 @@
     "end_call": "Ƙare Kira"
   },
   "call_notification": {
+    "call_window": "Sanarwar kira",
     "call": "Kira",
     "virtual_tour_request": "Buƙatar yawon gida na kama-da-wane",
     "video_call": "Kiran bidiyo",

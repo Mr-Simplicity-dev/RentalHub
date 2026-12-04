@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   FaMicrophone,
   FaMicrophoneSlash,
@@ -7,8 +8,11 @@ import {
   FaVideo,
   FaVideoSlash,
   FaUserPlus,
+  FaExpand,
+  FaCompress,
 } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
+import './callWindow.css';
 
 const AudioCallPanel = ({
   call,
@@ -35,6 +39,7 @@ const AudioCallPanel = ({
   const localVideoRef = useRef(null);
   const [showAddParticipant, setShowAddParticipant] = useState(false);
   const [participantUserId, setParticipantUserId] = useState('');
+  const [maximized, setMaximized] = useState(false);
 
   const statusText = {
     requesting_microphone: t('audio_call.requesting_microphone', 'Requesting microphone access'),
@@ -79,7 +84,7 @@ const AudioCallPanel = ({
   const remoteHasVideo = Boolean(remoteStream?.getVideoTracks?.().some(track => track.readyState === 'live' && !track.muted));
   const [videoAccepted, setVideoAccepted] = useState(false);
   const [hadRemoteVideo, setHadRemoteVideo] = useState(false);
-  useEffect(() => { setVideoAccepted(false); setHadRemoteVideo(false); }, [call?.callId]);
+  useEffect(() => { setVideoAccepted(false); setHadRemoteVideo(false); setMaximized(false); setShowAddParticipant(false); setParticipantUserId(''); }, [call?.callId]);
   useEffect(() => {
     if (remoteHasVideo || ['camera', 'screen'].includes(remoteMediaMode)) setHadRemoteVideo(true);
   }, [remoteHasVideo, remoteMediaMode]);
@@ -88,6 +93,7 @@ const AudioCallPanel = ({
   const callOnHold = remoteMediaMode === 'hold';
   const showRemoteVideo = remoteHasVideo && remoteMediaMode !== 'off' && !callOnHold && !showVideoRequest;
   const mediaLabel = getCallLabel(isVideoCall && !originallyVideo ? { ...call, callType: 'video' } : call);
+  const expanded = isVideoCall && maximized;
 
   useEffect(() => {
     if (audioRef.current && remoteStream) {
@@ -107,20 +113,51 @@ const AudioCallPanel = ({
     }
   }, [localStream, isVideoCall]);
 
-  if (!call) return null;
+  if (!call || typeof document === 'undefined') return null;
 
-  return (
-    <div className="fixed bottom-3 left-3 right-3 z-[125] mx-auto max-h-[calc(100vh-1.5rem)] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl border border-gray-100 bg-white shadow-2xl sm:bottom-4 sm:left-auto sm:right-6 sm:max-w-md sm:rounded-2xl">
+  return createPortal(
+    <div role="region" aria-label={t('audio_call.call_window', 'Call window')}
+      onKeyDown={event => { if (event.key === 'Escape' && expanded) { event.stopPropagation(); setMaximized(false); } }}
+      className={`rh-call-window flex flex-col overflow-hidden rounded-xl border border-gray-100 bg-white shadow-2xl sm:rounded-2xl ${expanded ? 'rh-call-window--maximized' : ''}`}>
       <audio ref={audioRef} autoPlay playsInline muted={callOnHold} />
+      <header className="flex shrink-0 items-center gap-3 border-b border-gray-100 bg-white px-3 py-2 sm:px-4">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-50 text-green-700">
+          {isVideoCall ? <FaVideo /> : microphoneEnabled ? <FaMicrophone /> : <FaMicrophoneSlash />}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-gray-900">
+            {t('audio_call.call_with', '{{label}} call with {{name}}', { label: mediaLabel, name: otherPartyName(call, currentUserId) })}
+          </p>
+          <p className="mt-0.5 text-xs text-gray-600" role="status">
+            {callOnHold ? t('audio_call.on_hold', 'Call on hold') : statusText[status] ||
+              t('audio_call.preparing_call', 'Preparing {{label}} call', { label: mediaLabel.toLowerCase() })}
+          </p>
+        </div>
+        {isVideoCall && <button type="button" aria-pressed={expanded}
+          aria-label={expanded ? t('audio_call.restore_window', 'Restore call window') : t('audio_call.maximize_window', 'Maximize call window')}
+          title={expanded ? t('audio_call.restore_window', 'Restore call window') : t('audio_call.maximize_window', 'Maximize call window')}
+          onClick={() => setMaximized(value => !value)}
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600">
+          {expanded ? <FaCompress aria-hidden="true" /> : <FaExpand aria-hidden="true" />}
+          <span className="hidden sm:inline">{expanded ? t('audio_call.restore', 'Restore') : t('audio_call.maximize', 'Maximize')}</span>
+        </button>}
+        <button type="button" onClick={() => onEnd(call.callId)} aria-label={t('audio_call.end_call', 'End call')}
+          title={t('audio_call.end_call', 'End call')}
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-red-600 px-3 text-sm font-semibold text-white transition hover:bg-red-700">
+          <FaPhoneSlash aria-hidden="true" />
+          <span className="hidden lg:inline">{t('audio_call.end_call', 'End call')}</span>
+        </button>
+      </header>
+      <div className="rh-call-body flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
 
       {isVideoCall && (
-        <div className="relative aspect-video bg-gray-950">
+        <div className={`rh-call-video relative overflow-hidden bg-gray-950 ${expanded ? 'min-h-[min(24vh,12rem)] flex-1' : 'aspect-video shrink-0'}`}>
           <video
             ref={remoteVideoRef}
             autoPlay
             playsInline
             muted
-            className={`h-full w-full ${remoteMediaMode === 'screen' ? 'object-contain' : 'object-cover'} ${showRemoteVideo ? '' : 'invisible'}`}
+            className={`absolute inset-0 h-full w-full ${remoteMediaMode === 'screen' || expanded ? 'object-contain' : 'object-cover'} ${showRemoteVideo ? '' : 'invisible'}`}
           />
 
           {!showRemoteVideo && <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gray-950 text-sm text-white">
@@ -129,7 +166,7 @@ const AudioCallPanel = ({
               : <span>{callOnHold ? t('audio_call.on_hold', 'Call on hold') : remoteMediaMode === 'off' || hadRemoteVideo ? 'Video paused' : t('audio_call.waiting_for_video', 'Waiting for video')}</span>}
           </div>}
 
-          <div className="absolute bottom-2 right-2 h-20 w-28 overflow-hidden rounded-lg border border-white/30 bg-gray-900 shadow-lg sm:bottom-3 sm:right-3 sm:h-28 sm:w-40 sm:rounded-xl">
+          <div className={`absolute bottom-2 right-2 h-20 w-28 overflow-hidden rounded-lg border border-white/30 bg-gray-900 shadow-lg sm:bottom-3 sm:right-3 sm:h-28 sm:w-40 sm:rounded-xl ${remoteMediaMode === 'screen' ? 'hidden' : ''}`}>
             <video
               ref={localVideoRef}
               autoPlay
@@ -151,24 +188,8 @@ const AudioCallPanel = ({
         </div>
       )}
 
-      <div className="flex items-start gap-3 p-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-green-50 text-green-700">
-          {isVideoCall ? <FaVideo /> : microphoneEnabled ? <FaMicrophone /> : <FaMicrophoneSlash />}
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-gray-900">
-            {t('audio_call.call_with', '{{label}} call with {{name}}', {
-              label: mediaLabel,
-              name: otherPartyName(call, currentUserId),
-            })}
-          </p>
-          <p className="mt-1 text-sm text-gray-600">
-            {callOnHold ? t('audio_call.on_hold', 'Call on hold') : statusText[status] ||
-              t('audio_call.preparing_call', 'Preparing {{label}} call', {
-                label: mediaLabel.toLowerCase(),
-              })}
-          </p>
+      <div className="rh-call-controls shrink-0 p-3 sm:p-4">
+        <div className="min-w-0">
 
           {call.propertyTitle && (
             <p className="mt-2 truncate rounded-lg bg-gray-50 px-2 py-1 text-xs text-gray-600">
@@ -176,7 +197,7 @@ const AudioCallPanel = ({
             </p>
           )}
 
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setShowAddParticipant((current) => !current)}
@@ -244,14 +265,6 @@ const AudioCallPanel = ({
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => onEnd(call.callId)}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-700 sm:w-auto"
-            >
-              <FaPhoneSlash className="text-xs" />
-              {t('audio_call.end_call', 'End call')}
-            </button>
           </div>
 
           {showAddParticipant && (
@@ -316,7 +329,9 @@ const AudioCallPanel = ({
           )}
         </div>
       </div>
-    </div>
+      </div>
+    </div>,
+    document.body
   );
 };
 

@@ -4242,6 +4242,11 @@
     "close_camera": "Fermer la caméra"
   },
   "audio_call": {
+    "call_window": "Fenêtre d’appel",
+    "maximize_window": "Agrandir la fenêtre d’appel",
+    "restore_window": "Restaurer la fenêtre d’appel",
+    "maximize": "Agrandir",
+    "restore": "Restaurer",
     "on_hold": "Appel en attente",
     "requesting_microphone": "Demande d'accès au microphone...",
     "requesting_camera": "Demande d'accès à la caméra...",
@@ -4270,6 +4275,7 @@
     "end_call": "Terminer l'appel"
   },
   "call_notification": {
+    "call_window": "Notification d’appel",
     "call": "Appel",
     "virtual_tour_request": "Demande de visite virtuelle",
     "video_call": "Appel vidéo",

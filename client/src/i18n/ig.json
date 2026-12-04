@@ -4497,6 +4497,11 @@
     "close_camera": "Mechie Igwefoto"
   },
   "audio_call": {
+    "call_window": "Windo oku",
+    "maximize_window": "Buwanye windo oku",
+    "restore_window": "Weghachite windo oku",
+    "maximize": "Buwanye",
+    "restore": "Weghachite",
     "on_hold": "A kwụsịtụrụ oku",
     "requesting_microphone": "Na-arịọ ohere mikrofon...",
     "requesting_camera": "Na-arịọ ohere igwefoto...",
@@ -4525,6 +4530,7 @@
     "end_call": "Kwụsị Ọkpụkpọ"
   },
   "call_notification": {
+    "call_window": "Ọkwa oku",
     "call": "Ọkpụkpọ",
     "virtual_tour_request": "Arịrịọ nlele ụlọ n'ịntanetị",
     "video_call": "Ọkpụkpọ vidiyo",

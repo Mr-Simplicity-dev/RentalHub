@@ -4488,6 +4488,11 @@
     "close_camera": "Close Camera"
   },
   "audio_call": {
+    "call_window": "Call window",
+    "maximize_window": "Maximize call window",
+    "restore_window": "Restore call window",
+    "maximize": "Maximize",
+    "restore": "Restore",
     "on_hold": "Call on hold",
     "requesting_microphone": "Requesting microphone access...",
     "requesting_camera": "Requesting camera access...",
@@ -4516,6 +4521,7 @@
     "end_call": "End Call"
   },
   "call_notification": {
+    "call_window": "Call notification",
     "call": "Call",
     "virtual_tour_request": "Virtual tour request",
     "video_call": "Video call",

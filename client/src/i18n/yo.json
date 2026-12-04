@@ -4497,6 +4497,11 @@
     "close_camera": "Pa Kámẹ́rà"
   },
   "audio_call": {
+    "call_window": "Fèrèsé ìpè",
+    "maximize_window": "Mú fèrèsé ìpè tóbi",
+    "restore_window": "Dá fèrèsé ìpè padà",
+    "maximize": "Mú tóbi",
+    "restore": "Dá padà",
     "on_hold": "Ìpè wà ní ìdádúró",
     "requesting_microphone": "Ń béèrè ààyè máíkìròfóònù...",
     "requesting_camera": "Ń béèrè ààyè kámẹ́rà...",
@@ -4525,6 +4530,7 @@
     "end_call": "Parí Ìpè"
   },
   "call_notification": {
+    "call_window": "Ìfitónilétí ìpè",
     "call": "Ìpè",
     "virtual_tour_request": "Ìbéèrè ìrìn-àjò afẹ̀fẹ́",
     "video_call": "Ìpè fídíò",
