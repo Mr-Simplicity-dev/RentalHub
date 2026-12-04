@@ -830,11 +830,13 @@ app.use('/api/tenancy-agreement-templates', adminLimiter, tenancyAgreementTempla
 app.use('/api/messages', generalOpsLimiter, messageRoutes);
 app.use('/api/calls', generalOpsLimiter, require('./routes/callDirectory'));
 app.use('/api/users', generalOpsLimiter, userRoutes);
+// Google's redirect carries OAuth state, not a RentalHub tab session token.
+// SEO routes enforce their own Super Admin authorization except the state-bound callback.
+app.use('/api/admin/seo', adminLimiter, adminSeoRoutes);
 app.use('/api/admin', adminLimiter, adminRoutes);
 app.use('/api/admin/diaspora', adminLimiter, diasporaAdminRoutes);
 app.use('/api/survey', generalOpsLimiter, surveyRoutes);
 app.use('/api/admin/survey', adminLimiter, adminSurveyRoutes);
-app.use('/api/admin/seo', adminLimiter, adminSeoRoutes);
 app.use('/api/admin/bank-transfers', adminLimiter, adminBankTransfersRoutes);
 app.use('/api/admin/virtual-accounts', adminLimiter, adminVirtualAccountRoutes);
 app.use('/api/dashboard', generalOpsLimiter, dashboardRoutes);

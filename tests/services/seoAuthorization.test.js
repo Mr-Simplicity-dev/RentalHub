@@ -42,6 +42,10 @@ test('SEO routes deny ordinary roles and require the existing Super Admin MFA ga
   const router = load('routes/seoIntelligenceRoutes.js', {
     '../services/seo': {
       google: {
+        callback: async ({ state, code }) => {
+          if (state !== 'valid-state' || code !== 'valid-code') throw new Error('Invalid state');
+          return { returnUrl: 'https://rentalhub.com.ng/super-admin/seo?google=connected' };
+        },
         status: async () => {
           calls++;
           return [{
@@ -67,10 +71,16 @@ test('SEO routes deny ordinary roles and require the existing Super Admin MFA ga
   const app = express();
   app.use(express.json());
   app.use('/admin/seo', router);
+  app.use('/admin', (_req, res) => res.sendStatus(401));
   const server = http.createServer(app);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   try {
     const base = 'http://127.0.0.1:' + server.address().port + '/admin/seo';
+    const callback = await fetch(base + '/google/callback?state=valid-state&code=valid-code', { redirect: 'manual' });
+    assert.equal(callback.status, 303);
+    assert.match(callback.headers.get('location'), /google=connected$/);
+    const main = fs.readFileSync(path.resolve(__dirname, '../../server.js'), 'utf8');
+    assert.ok(main.indexOf("app.use('/api/admin/seo', adminLimiter, adminSeoRoutes)") < main.indexOf("app.use('/api/admin', adminLimiter, adminRoutes)"));
     assert.equal((await fetch(base + '/integrations')).status, 401);
     for (const role of ['tenant', 'landlord', 'support_admin', 'recruitment_admin']) assert.equal((await fetch(base + '/integrations', {
       headers: {
