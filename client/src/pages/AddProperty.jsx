@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -25,11 +25,12 @@ const AddProperty = () => {
 
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [validationMessage, setValidationMessage] = useState('');
   const [createdPropertyId, setCreatedPropertyId] = useState(null);
   const [clipUploadError, setClipUploadError] = useState('');
   const [submissionKey] = useState(createSubmissionKey);
   const [form, setForm] = useState({
-    title: '', description: '', state: '', state_id: '', lga_name: '', city: '', area: '', property_type: '',
+    title: '', description: '', state: '', state_id: '', lga_name: '', city: '', area: '', full_address: '', property_type: '',
     rent_amount: '', payment_frequency: 'yearly', bedrooms: '', bathrooms: '', parking_spaces: '',
     amenities: '', is_available: true, latitude: '', longitude: '',
   });
@@ -41,6 +42,15 @@ const AddProperty = () => {
   const [video, setVideo] = useState(null);
   const [structuredFeatures, setStructuredFeatures] = useState({});
   const locationPrefillAppliedRef = useRef(false);
+  const activeCameraRelease = useRef(null);
+  const submitting = useRef(false);
+  const submissionAttempted = useRef(false);
+  const claimCamera = useCallback((release) => {
+    if (activeCameraRelease.current !== release && activeCameraRelease.current?.({ forOtherCamera: true }) === false) return false;
+    activeCameraRelease.current = release;
+    return true;
+  }, []);
+  useEffect(() => () => activeCameraRelease.current?.(), []);
 
   const selectedStateOption = useMemo(
     () => locationOptions.find((item) => String(item.id) === String(form.state_id)),
@@ -113,6 +123,7 @@ const AddProperty = () => {
   }, [locationOptions, user?.preferred_lga_name, user?.preferred_state_id]);
 
   const handleChange = (e) => {
+    setValidationMessage('');
     const { name, value, type, checked } = e.target;
 
     if (name === 'state_id') {
@@ -135,22 +146,43 @@ const AddProperty = () => {
     }));
   };
 
+  const validateListing = () => {
+    const requiredFields = { title: 'Title', description: 'Description', state_id: 'State', lga_name: 'LGA', city: 'City', area: 'Area', property_type: 'Property type', rent_amount: 'Rent amount', latitude: 'Latitude', longitude: 'Longitude' };
+    const missing = Object.entries(requiredFields).filter(([key]) => !String(form[key] ?? '').trim()).map(([, label]) => label);
+    if (missing.length) return 'Complete required fields: ' + missing.join(', ');
+    if (!Number.isFinite(Number(form.rent_amount)) || Number(form.rent_amount) <= 0) return 'Enter a positive rent amount.';
+    if (!['bedrooms', 'bathrooms', 'parking_spaces'].every(key => Number.isInteger(Number(form[key])) && Number(form[key]) >= 0)) return 'Enter valid whole numbers for room and parking counts.';
+    if (!Number.isFinite(Number(form.latitude)) || Math.abs(Number(form.latitude)) > 90 || !Number.isFinite(Number(form.longitude)) || Math.abs(Number(form.longitude)) > 180) return 'Enter valid map coordinates.';
+    if (images.length === 0) return 'Capture at least one live property image.';
+    if (imageCaptureTokens.length !== images.length) return 'Retake the property images so every photo is verified as live.';
+    if (clips.length !== clipCaptureTokens.length) return 'Retake clips that have not been verified or remove them.';
+    const expired = images.map((photo, index) => photo.captureExpiresAt && photo.captureExpiresAt <= Date.now() ? index + 1 : null).filter(Boolean);
+    if (!submissionAttempted.current && expired.length) return 'Retake expired photos: ' + expired.join(', ');
+    return '';
+  };
+
   const proceedToVerification = (e) => {
     e.preventDefault();
-    if (!form.title || !form.state_id || !form.lga_name || !form.city || !form.area || !form.property_type || !form.rent_amount) {
-      return toast.error(t('add_property.required'));
-    }
-    if (!form.latitude || !form.longitude) return toast.error('Please pick the property location on the map.');
-    if (images.length === 0) return toast.error('Capture at least one live property image.');
-    if (imageCaptureTokens.length !== images.length) return toast.error('Retake the property images so every photo is verified as live.');
+    const error = validateListing();
+    if (error) { setValidationMessage(error); return toast.error(error); }
+    setValidationMessage('');
+    activeCameraRelease.current?.();
     setStep(2);
   };
 
   const submitProperty = async () => {
+    if (submitting.current || createdPropertyId) return;
+    const validationError = validateListing();
+    if (validationError) { setValidationMessage(validationError); toast.error(validationError); setStep(1); return; }
+    submitting.current = true;
     setLoading(true);
     try {
       const fd = new FormData();
-      Object.entries(form).forEach(([key, value]) => fd.append(key, value));
+      Object.entries(form).forEach(([key, value]) => {
+        if (key === 'full_address' && !String(value).trim()) return;
+        if (key === 'amenities') return;
+        fd.append(key, ['bedrooms','bathrooms','parking_spaces'].includes(key) ? Number(value || 0) : value);
+      });
       fd.append('submission_key', submissionKey);
       fd.append('amenities', JSON.stringify(form.amenities ? form.amenities.split(',').map((item) => item.trim()).filter(Boolean) : []));
       fd.append('structured_features', JSON.stringify(structuredFeatures || {}));
@@ -158,6 +190,7 @@ const AddProperty = () => {
       fd.append('image_capture_tokens', JSON.stringify(imageCaptureTokens));
       images.forEach((image) => fd.append('images', image));
       if (video) fd.append('video', video);
+      submissionAttempted.current = true;
       const res = await propertyService.createProperty(fd);
       if (!res.success) return toast.error(res.message || t('add_property.failed'));
 
@@ -169,11 +202,12 @@ const AddProperty = () => {
       let clipUploadFailed = false;
       if (createdId && clips.length && clipCaptureTokens.length === clips.length) {
         try {
-          await propertyService.uploadClips(createdId, clips, clipCaptureTokens, []);
+          const clipResult = await propertyService.uploadClips(createdId, clips, clipCaptureTokens, []);
+          if (clipResult?.success === false) throw new Error(clipResult.message || 'Optional clips could not be uploaded.');
           setClipUploadError('');
         } catch (error) {
           clipUploadFailed = true;
-          setClipUploadError(error?.response?.data?.message || 'Optional clips could not be uploaded.');
+          setClipUploadError(error?.response?.data?.message || error?.message || 'Optional clips could not be uploaded.');
         }
       }
 
@@ -183,8 +217,10 @@ const AddProperty = () => {
         toast.success(res.message || t('add_property.success'));
       }
     } catch (error) {
-      toast.error(error?.response?.data?.message || t('add_property.failed'));
+      if (error?.response?.data?.code === 'CAPTURE_SESSION_EXPIRED') { submissionAttempted.current = false; setStep(1); }
+      toast.error(error?.response?.data?.errors?.[0]?.msg || error?.response?.data?.message || t('add_property.failed'));
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };
@@ -197,11 +233,12 @@ const AddProperty = () => {
 
     setLoading(true);
     try {
-      await propertyService.uploadClips(createdPropertyId, clips, clipCaptureTokens, []);
+      const clipResult = await propertyService.uploadClips(createdPropertyId, clips, clipCaptureTokens, []);
+      if (clipResult?.success === false) throw new Error(clipResult.message || 'Optional clips could not be uploaded.');
       setClipUploadError('');
       toast.success('Optional property clips uploaded.');
     } catch (error) {
-      setClipUploadError(error?.response?.data?.message || 'Optional clips could not be uploaded. Retake expired clips and retry.');
+      setClipUploadError(error?.response?.data?.message || error?.message || 'Optional clips could not be uploaded. Retake expired clips and retry.');
     } finally {
       setLoading(false);
     }
@@ -216,6 +253,7 @@ const AddProperty = () => {
 
       {step === 1 && (
         <form onSubmit={proceedToVerification} className="card space-y-4" data-tour-id="add-property-form-workflow">
+          <p className="text-xs text-gray-600">Title, description, property type, state, LGA, city, area, rent, map coordinates and at least one live photo are required. The full address and clips are optional.</p>
           <input name="title" value={form.title} onChange={handleChange} className="input" placeholder={t('add_property.form.title')} />
           <textarea name="description" value={form.description} onChange={handleChange} className="input" rows="4" placeholder={t('add_property.form.description')} />
           {(user?.preferred_state_id || user?.preferred_lga_name) && (
@@ -245,6 +283,7 @@ const AddProperty = () => {
             <input name="city" value={form.city} onChange={handleChange} className="input" placeholder={t('add_property.form.city')} />
             <input name="area" value={form.area} onChange={handleChange} className="input" placeholder={t('add_property.form.area')} />
           </div>
+          <input name="full_address" value={form.full_address} onChange={handleChange} className="input" placeholder="Full address (optional)" maxLength={500} />
           <select name="property_type" value={form.property_type} onChange={handleChange} className="input"><option value="">{t('add_property.form.type')}</option>{PROPERTY_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}</select>
           <div className="grid grid-cols-2 gap-4">
             <input type="number" name="rent_amount" value={form.rent_amount} onChange={handleChange} className="input" placeholder={t('add_property.form.rent')} />
@@ -259,7 +298,7 @@ const AddProperty = () => {
           <PropertyFeaturesForm value={structuredFeatures} onChange={setStructuredFeatures} />
           <div className="space-y-2">
             <label className="text-sm font-medium">{t('add_property.form.location')}</label>
-            <MapPicker value={form.latitude && form.longitude ? { lat: Number(form.latitude), lng: Number(form.longitude) } : null} onChange={({ lat, lng }) => setForm((prev) => ({ ...prev, latitude: lat, longitude: lng }))} />
+            <MapPicker value={{ lat: form.latitude, lng: form.longitude }} onChange={({ lat, lng }) => setForm((prev) => ({ ...prev, latitude: lat, longitude: lng }))} />
             {form.latitude && form.longitude && <p className="text-xs text-gray-500">{Number(form.latitude).toFixed(5)}, {Number(form.longitude).toFixed(5)}</p>}
           </div>
           {user?.user_type === 'landlord' ? (
@@ -269,6 +308,7 @@ const AddProperty = () => {
             />
           ) : null}
           <LivePropertyPhotoCapture
+            claimCamera={claimCamera}
             photos={images}
             captureTokens={imageCaptureTokens}
             onChange={(nextImages, nextTokens = imageCaptureTokens) => {
@@ -278,7 +318,9 @@ const AddProperty = () => {
             onTokensChange={setImageCaptureTokens}
             disabled={loading}
           />
+          {images.length >= 8 && <p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-900">All eight photos captured. Record optional clips below or continue to review.</p>}
           <LivePropertyClipCapture
+            claimCamera={claimCamera}
             clips={clips}
             captureTokens={clipCaptureTokens}
             onChange={(nextClips, nextTokens = clipCaptureTokens) => {
@@ -290,6 +332,7 @@ const AddProperty = () => {
           />
           <div><label className="mb-1 block text-sm font-medium">{t('add_property.form.video')}</label><input type="file" accept="video/*" onChange={(e) => setVideo(e.target.files?.[0] || null)} /></div>
           <label className="flex items-center space-x-2"><input type="checkbox" name="is_available" checked={form.is_available} onChange={handleChange} /><span>{t('add_property.form.available')}</span></label>
+          {validationMessage && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{validationMessage}</p>}
           <button className="btn btn-primary w-full">{t('add_property.continue')}</button>
         </form>
       )}
@@ -310,6 +353,13 @@ const AddProperty = () => {
             <p className="text-sm text-amber-800">
               <strong>Tip:</strong> You can add Property Maintenance Assessments after publishing the property.
             </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700 space-y-1">
+            <p className="font-semibold text-slate-900">Review your listing</p>
+            <p>{form.title} — {form.property_type}</p>
+            <p>{form.area}, {form.city}, {form.lga_name}, {form.state}</p>
+            <p>₦{Number(form.rent_amount).toLocaleString('en-NG')} / {form.payment_frequency}</p>
+            <p>{images.length} live photo(s) · {clips.length} optional clip(s)</p>
           </div>
 
           <div className="flex gap-3">

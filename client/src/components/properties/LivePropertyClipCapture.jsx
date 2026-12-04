@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 const DEFAULT_MAX_CLIPS = 4;
 const MAX_CLIP_SECONDS = 6;
+const EMPTY_MEDIA = Object.freeze([]);
 
 /**
  * Live property clip capture.
@@ -18,22 +19,25 @@ const MAX_CLIP_SECONDS = 6;
  * made here, and each clip carries its own one-use server ticket.
  */
 const LivePropertyClipCapture = ({
-  clips = [],
-  captureTokens = [],
+  clips = EMPTY_MEDIA,
+  captureTokens = EMPTY_MEDIA,
   onChange,
   onTokensChange,
   maxClips = DEFAULT_MAX_CLIPS,
   disabled = false,
+  claimCamera,
 }) => {
   const { t } = useTranslation();
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  const cameraGeneration = useRef(0);
   const recorderRef = useRef(null);
   const chunksRef = useRef([]);
   const elapsedTimerRef = useRef(null);
   const autoStopRef = useRef(null);
 
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [previewReady, setPreviewReady] = useState(false);
   const [cameraLoading, setCameraLoading] = useState(false);
   const [recording, setRecording] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -69,7 +73,10 @@ const LivePropertyClipCapture = ({
     }
   }, []);
 
-  const stopCamera = useCallback(() => {
+  const stopCamera = useCallback((options) => {
+    if (options?.forOtherCamera && recorderRef.current?.state === 'recording') return false;
+    cameraGeneration.current++;
+    setPreviewReady(false);
     clearRecorderTimers();
 
     if (recorderRef.current && recorderRef.current.state !== 'inactive') {
@@ -96,6 +103,18 @@ const LivePropertyClipCapture = ({
 
   useEffect(() => () => stopCamera(), [stopCamera]);
 
+  useEffect(() => {
+    if (!cameraOpen || !videoRef.current || !streamRef.current) return;
+    const video = videoRef.current;
+    video.srcObject = streamRef.current;
+    video.play().catch(() => setCameraError('Camera preview could not start. Close and reopen the camera.'));
+  }, [cameraOpen]);
+  useEffect(() => {
+    if (!cameraOpen || previewReady) return undefined;
+    const timer = setTimeout(() => setCameraError('Camera preview could not start. Close and reopen the camera.'), 10000);
+    return () => clearTimeout(timer);
+  }, [cameraOpen, previewReady]);
+
   const startCamera = useCallback(
     async (mode = facingMode) => {
       if (disabled) return;
@@ -106,8 +125,10 @@ const LivePropertyClipCapture = ({
       }
 
       setCameraError('');
-      setCameraLoading(true);
       stopCamera();
+      if (claimCamera?.(stopCamera) === false) { setCameraError('Finish the current capture before opening the clip camera.'); return; }
+      const generation = cameraGeneration.current;
+      setCameraLoading(true);
 
       try {
         let stream;
@@ -130,29 +151,21 @@ const LivePropertyClipCapture = ({
           });
         }
 
+        if (generation !== cameraGeneration.current) { stream.getTracks().forEach(track => track.stop()); return; }
         streamRef.current = stream;
         setFacingMode(mode);
         setCameraOpen(true);
 
-        window.setTimeout(async () => {
-          if (!videoRef.current) return;
-          videoRef.current.srcObject = stream;
-          try {
-            await videoRef.current.play();
-          } catch (error) {
-            console.error('Property clip camera playback failed:', error);
-          }
-        }, 0);
       } catch (error) {
         console.error('Property clip camera failed:', error);
-        setCameraError(
+        if (generation === cameraGeneration.current) setCameraError(
           t('live_property_capture.camera_permission_denied', 'Camera permission was denied. Allow camera access and try again.')
         );
       } finally {
-        setCameraLoading(false);
+        if (generation === cameraGeneration.current) setCameraLoading(false);
       }
     },
-    [disabled, facingMode, stopCamera, t]
+    [disabled, facingMode, stopCamera, claimCamera, t]
   );
 
   const switchCamera = useCallback(() => {
@@ -173,6 +186,7 @@ const LivePropertyClipCapture = ({
           return false;
         }
 
+        file.captureExpiresAt = Date.now() + Number(session.data.expires_in_seconds || 600) * 1000;
         const nextClips = [...clips, file];
         const nextTokens = [...captureTokens, token];
 
@@ -199,7 +213,8 @@ const LivePropertyClipCapture = ({
         return;
       }
 
-      const file = new File([blob], `property-clip-${Date.now()}.webm`, { type: blob.type || 'video/webm' });
+      const type = blob.type || 'video/webm';
+      const file = new File([blob], `property-clip-${Date.now()}.${type.startsWith('video/mp4') ? 'mp4' : 'webm'}`, { type });
       setPendingClip(file);
       await verifyPendingClip(file);
     },
@@ -312,7 +327,7 @@ const LivePropertyClipCapture = ({
           className="btn btn-secondary inline-flex items-center justify-center gap-2 disabled:opacity-50"
         >
           <FaVideo className="text-sm" />
-          {cameraLoading ? t('live_property_capture.opening_camera', 'Opening camera...') : cameraOpen ? t('live_property_capture.camera_ready', 'Camera ready') : t('live_property_clip.open_camera', 'Open clip camera')}
+          {cameraLoading || (cameraOpen && !previewReady && !cameraError) ? t('live_property_capture.opening_camera', 'Opening camera...') : cameraOpen && previewReady ? t('live_property_capture.camera_ready', 'Camera ready') : cameraOpen ? 'Retry camera' : t('live_property_clip.open_camera', 'Open clip camera')}
         </button>
       </div>
 
@@ -335,7 +350,7 @@ const LivePropertyClipCapture = ({
       {cameraOpen && (
         <div className="space-y-3">
           <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-black">
-            <video ref={videoRef} autoPlay muted playsInline className="h-full w-full object-cover" />
+            <video ref={videoRef} autoPlay muted playsInline onCanPlay={() => { setPreviewReady(true); setCameraError(''); }} className="h-full w-full object-cover" />
             {recording && (
               <div className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-2 rounded-full bg-red-600/90 px-3 py-1 text-xs font-semibold text-white">
                 <FaCircle className="text-[8px]" />
@@ -367,7 +382,7 @@ const LivePropertyClipCapture = ({
               <button
                 type="button"
                 onClick={startRecording}
-                disabled={!canAddMore || saving}
+                disabled={!previewReady || !canAddMore || saving || Boolean(pendingClip)}
                 className="btn btn-primary inline-flex items-center justify-center gap-2 text-sm disabled:opacity-50"
               >
                 <FaCircle className="text-xs" />

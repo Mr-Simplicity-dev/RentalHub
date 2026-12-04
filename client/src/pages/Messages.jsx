@@ -1,6 +1,7 @@
 import DisputeHandoverPanel from '../components/common/DisputeHandoverPanel';
 import SupportContactForms from '../components/common/SupportContactForms';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { SocketContext } from '../context/SocketContext';
 import { useAuth } from '../hooks/useAuth';
 import { messageService } from '../services/messageService';
 import { toast } from 'react-toastify';
@@ -33,6 +34,7 @@ const ESCALATION_TICKET_OPTIONS = [
 
 const Messages = () => {
   const { user } = useAuth();
+  const { socket } = useContext(SocketContext) || {};
   const { t, i18n } = useTranslation();
 
   const [conversations, setConversations] = useState([]);
@@ -105,8 +107,9 @@ const Messages = () => {
 
     setLoadingMessages(true);
     try {
-      const res = await messageService.getConversationWithUser(otherUserId);
+      const res = await messageService.getConversationWithUser(otherUserId, { mark_read: false });
       setMessages(res?.data || []);
+      if (document.visibilityState !== 'visible') return;
       await messageService.markConversationAsRead(otherUserId);
 
       setConversations((prev) =>
@@ -159,6 +162,22 @@ const Messages = () => {
     }
     loadEscalations();
   }, [loadConversations, loadRecipients, loadEscalations, recipientRoleFilter, canCompose]);
+
+  useEffect(() => {
+    let timer;
+    const refresh = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (document.visibilityState !== 'visible') return;
+        void loadConversations();
+        if (selectedConversation?.other_user_id) void loadConversationMessages(selectedConversation.other_user_id);
+      }, 150);
+    };
+    const events = ['connect', 'message:new', 'message:deleted', 'unread:changed'];
+    events.forEach(event => socket?.on(event, refresh));
+    document.addEventListener('visibilitychange', refresh);
+    return () => { clearTimeout(timer); events.forEach(event => socket?.off(event, refresh)); document.removeEventListener('visibilitychange', refresh); };
+  }, [socket, selectedConversation?.other_user_id, loadConversations, loadConversationMessages]);
 
   useEffect(() => {
     let active = true;

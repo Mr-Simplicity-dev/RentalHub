@@ -4,6 +4,7 @@ const { sendMessageNotification } = require('../config/utils/emailService');
 const { detectPhoneNumber } = require('../config/utils/phoneNumberFilter');
 const { emitToUser } = require('../config/utils/realtimeEmitter');
 const { sendOrdinaryPush: sendPushToUser } = require('../config/utils/notificationDelivery');
+const { publishUnreadActivityChanged } = require('../config/utils/unreadActivityService');
 const logger = require('../config/utils/logger');
 
 let messageSchemaReady = false;
@@ -330,21 +331,15 @@ exports.sendMessage = async (req, res) => {
       );
     }
 
-    // Send email notification
-    await sendMessageNotification(
-      receiver.email,
-      receiver.full_name,
-      sender.full_name,
-      message_text
-    );
-
     emitToUser(receiver_id, 'message:new', realtimeMessage);
     emitToUser(senderId, 'message:new', realtimeMessage);
+    void publishUnreadActivityChanged(receiver_id);
 
     void sendPushToUser(receiver_id, {
       title: sender.full_name || 'New RentalHub message',
       body: message_text,
       data: {
+        type: 'message',
         screen: 'Messages',
         senderId: String(senderId),
         senderName: sender.full_name || 'RentalHub user',
@@ -352,6 +347,10 @@ exports.sendMessage = async (req, res) => {
       },
       channelId: 'messages',
     }).catch((error) => req.logger.error('Message push notification failed:', error.message));
+    // A slow or failed email cannot delay the in-app message and badges.
+    void Promise.resolve().then(() => sendMessageNotification(
+      receiver.email, receiver.full_name, sender.full_name, message_text
+    )).catch(error => req.logger.error('Message email notification failed:', error.message));
 
     res.status(201).json({
       success: true,
@@ -476,7 +475,7 @@ exports.getConversationWithUser = async (req, res) => {
     );
 
     // Mark unread messages as read
-    const readResult = await db.query(
+    const readResult = String(req.query.mark_read ?? 'true') === 'false' ? { rows: [] } : await db.query(
       `UPDATE messages 
        SET is_read = TRUE 
        WHERE sender_id = $1 
@@ -487,6 +486,7 @@ exports.getConversationWithUser = async (req, res) => {
     );
 
     if (readResult.rows.length) {
+      void publishUnreadActivityChanged(userId);
       emitToUser(otherUserId, 'message:read', {
         reader_id: userId,
         conversation_user_id: otherUserId,
@@ -615,6 +615,7 @@ exports.markAsRead = async (req, res) => {
       conversation_user_id: result.rows[0].sender_id,
       message_ids: [result.rows[0].id],
     });
+    void publishUnreadActivityChanged(userId);
 
     res.json({
       success: true,
@@ -647,6 +648,7 @@ exports.markConversationAsRead = async (req, res) => {
     );
 
     if (result.rows.length) {
+      void publishUnreadActivityChanged(userId);
       emitToUser(otherUserId, 'message:read', {
         reader_id: userId,
         conversation_user_id: otherUserId,
@@ -692,6 +694,7 @@ exports.deleteMessage = async (req, res) => {
       message_id: result.rows[0].id,
       deleted_by: userId,
     });
+    void publishUnreadActivityChanged(result.rows[0].receiver_id);
 
     res.json({
       success: true,

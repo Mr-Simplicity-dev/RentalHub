@@ -44,3 +44,17 @@ test('manual coordinates remain usable when the map cannot load', async () => {
   });
   expect(onChange).toHaveBeenCalledWith({ lat: 6.5, lng: 8 });
 });
+
+test('manual latitude and longitude can be entered independently and zero is valid', async () => {
+  const Wrapper = () => {
+    const [coordinates, setCoordinates] = React.useState({lat:'',lng:''});
+    return <MapPicker value={coordinates} onChange={setCoordinates} />;
+  };
+  await act(async () => root.render(<Wrapper />));
+  const ui = within(container);
+  await act(async () => fireEvent.change(ui.getByLabelText('Latitude'), { target: { value: '6.5' } }));
+  expect(ui.getByLabelText('Latitude').value).toBe('6.5');
+  await act(async () => fireEvent.change(ui.getByLabelText('Longitude'), { target: { value: '0' } }));
+  expect(ui.getByLabelText('Latitude').value).toBe('6.5');
+  expect(ui.getByLabelText('Longitude').value).toBe('0');
+});

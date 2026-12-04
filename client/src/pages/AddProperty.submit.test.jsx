@@ -101,7 +101,7 @@ test('form validation alone does not count as a submitted listing', async () => 
     fireEvent.click(ui.getByRole('button', { name: 'add_property.continue' }));
   });
 
-  expect(mocks.toastError).toHaveBeenCalledWith('add_property.required');
+  expect(mocks.toastError).toHaveBeenCalledWith(expect.stringContaining('Complete required fields: Title, Description'));
   expect(propertyService.createProperty).not.toHaveBeenCalled();
   expect(container.textContent).not.toContain('Property submitted for review');
 });
@@ -137,6 +137,8 @@ test('valid form sends the captured listing and shows review status after the AP
   expect(submittedForm.get('lga_name')).toBe('Ikeja');
   expect(submittedForm.get('image_capture_source')).toBe('live_camera');
   expect(submittedForm.get('image_capture_tokens')).toBe('["isolated-capture-ticket"]');
+  expect(submittedForm.has('full_address')).toBe(false);
+  expect(submittedForm.get('bedrooms')).toBe('0');
   expect(container.textContent).toContain('Property submitted for review');
   expect(container.textContent).toContain('Property ID: 45');
   expect(toast.success).toHaveBeenCalledWith('Property created and submitted for review.');

@@ -166,7 +166,7 @@ router.post(
     }),
     body('city').trim().notEmpty(),
     body('area').trim().notEmpty(),
-    body('full_address').optional().trim().notEmpty(),
+    body('full_address').optional({ values: 'falsy' }).trim().isLength({ max: 500 }),
     body('latitude').isFloat({ min: -90, max: 90 }).withMessage('Valid latitude is required'),
     body('longitude').isFloat({ min: -180, max: 180 }).withMessage('Valid longitude is required'),
     body('property_type').isIn([

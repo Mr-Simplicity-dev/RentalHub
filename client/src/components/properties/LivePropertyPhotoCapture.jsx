@@ -4,7 +4,8 @@ import { toast } from 'react-toastify';
 import { propertyService } from '../../services/propertyService';
 import { useTranslation } from 'react-i18next';
 
-const DEFAULT_MAX_PHOTOS = 20;
+const DEFAULT_MAX_PHOTOS = 8;
+const EMPTY_MEDIA = Object.freeze([]);
 
 /**
  * The guided shot list. It is the running order for the whole photo set, and
@@ -49,17 +50,20 @@ const buildCameraConstraints = (facingMode) => ({
 });
 
 const LivePropertyPhotoCapture = ({
-  photos = [],
-  captureTokens = [],
+  photos = EMPTY_MEDIA,
+  captureTokens = EMPTY_MEDIA,
   onChange,
   onTokensChange,
   maxPhotos = DEFAULT_MAX_PHOTOS,
   disabled = false,
+  claimCamera,
 }) => {
   const { t } = useTranslation();
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  const cameraGeneration = useRef(0);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [previewReady, setPreviewReady] = useState(false);
   const [cameraLoading, setCameraLoading] = useState(false);
   const [captureLoading, setCaptureLoading] = useState(false);
   const [cameraError, setCameraError] = useState('');
@@ -84,20 +88,23 @@ const LivePropertyPhotoCapture = ({
   const attachStream = useCallback(async (stream) => {
     streamRef.current = stream;
     setCameraOpen(true);
-
-    window.setTimeout(async () => {
-      if (!videoRef.current) return;
-
-      videoRef.current.srcObject = stream;
-      try {
-        await videoRef.current.play();
-      } catch (error) {
-        console.error('Property camera playback failed:', error);
-      }
-    }, 0);
   }, []);
 
+  useEffect(() => {
+    if (!cameraOpen || !videoRef.current || !streamRef.current) return;
+    const video = videoRef.current;
+    video.srcObject = streamRef.current;
+    video.play().catch(() => setCameraError('Camera preview could not start. Close and reopen the camera.'));
+  }, [cameraOpen]);
+  useEffect(() => {
+    if (!cameraOpen || previewReady) return undefined;
+    const timer = setTimeout(() => setCameraError('Camera preview could not start. Close and reopen the camera.'), 10000);
+    return () => clearTimeout(timer);
+  }, [cameraOpen, previewReady]);
+
   const stopCamera = useCallback(() => {
+    cameraGeneration.current++;
+    setPreviewReady(false);
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
@@ -123,8 +130,10 @@ const LivePropertyPhotoCapture = ({
       }
 
       setCameraError('');
-      setCameraLoading(true);
       stopCamera();
+      if (claimCamera?.(stopCamera) === false) { setCameraError('Finish the current clip recording before opening the photo camera.'); return; }
+      const generation = cameraGeneration.current;
+      setCameraLoading(true);
 
       try {
         let stream;
@@ -135,16 +144,17 @@ const LivePropertyPhotoCapture = ({
           stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
         }
 
+        if (generation !== cameraGeneration.current) { stream.getTracks().forEach(track => track.stop()); return; }
         setFacingMode(mode);
         await attachStream(stream);
       } catch (error) {
         console.error('Property camera failed:', error);
-        setCameraError(getCameraErrorMessage(error, t));
+        if (generation === cameraGeneration.current) setCameraError(getCameraErrorMessage(error, t));
       } finally {
-        setCameraLoading(false);
+        if (generation === cameraGeneration.current) setCameraLoading(false);
       }
     },
-    [attachStream, disabled, facingMode, stopCamera, t]
+    [attachStream, disabled, facingMode, stopCamera, claimCamera, t]
   );
 
   const switchCamera = useCallback(() => {
@@ -165,17 +175,19 @@ const LivePropertyPhotoCapture = ({
       }
 
       const nextPhotos = [...photos, file];
+      file.captureExpiresAt = Date.now() + Number(session.data.expires_in_seconds || 600) * 1000;
       const nextTokens = [...captureTokens, token];
       onChange?.(nextPhotos, nextTokens);
       onTokensChange?.(nextTokens);
       setPendingPhoto(null);
+      if (nextPhotos.length >= maxPhotos) stopCamera();
     } catch (error) {
       setPendingPhoto(file);
       setCameraError(error?.response?.data?.message || t('live_property_capture.verify_failed_try_again', 'Could not verify the live photo. The captured image is preserved; retry verification.'));
     } finally {
       setCaptureLoading(false);
     }
-  }, [captureTokens, onChange, onTokensChange, photos, t]);
+  }, [captureTokens, onChange, onTokensChange, photos, t, maxPhotos, stopCamera]);
 
   const capturePhoto = useCallback(() => {
     const video = videoRef.current;
@@ -259,7 +271,7 @@ const LivePropertyPhotoCapture = ({
           className="btn btn-primary inline-flex items-center justify-center gap-2 disabled:opacity-50"
         >
           <FaCamera className="text-sm" />
-          {cameraLoading ? t('live_property_capture.opening_camera', 'Opening camera...') : cameraOpen ? t('live_property_capture.camera_ready', 'Camera ready') : t('live_property_capture.open_camera', 'Open camera')}
+          {cameraLoading || (cameraOpen && !previewReady && !cameraError) ? t('live_property_capture.opening_camera', 'Opening camera...') : cameraOpen && previewReady ? t('live_property_capture.camera_ready', 'Camera ready') : cameraOpen ? 'Retry camera' : t('live_property_capture.open_camera', 'Open camera')}
         </button>
       </div>
 
@@ -300,6 +312,7 @@ const LivePropertyPhotoCapture = ({
               autoPlay
               muted
               playsInline
+              onCanPlay={() => { setPreviewReady(true); setCameraError(''); }}
               className="h-full w-full object-cover"
             />
             <div className="pointer-events-none absolute inset-0 border-[10px] border-black/10" />
@@ -321,7 +334,7 @@ const LivePropertyPhotoCapture = ({
             <button
               type="button"
               onClick={capturePhoto}
-              disabled={!canCaptureMore || captureLoading || Boolean(pendingPhoto)}
+              disabled={!previewReady || !canCaptureMore || captureLoading || Boolean(pendingPhoto)}
               className="btn btn-primary inline-flex items-center justify-center gap-2 text-sm disabled:opacity-50"
             >
               <FaCamera className="text-xs" />

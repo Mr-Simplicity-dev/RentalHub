@@ -85,3 +85,18 @@ exports.getPushBadgeCount = async (userId, q = db) => {
 
 exports.countUnreadNotifications = countUnreadNotifications;
 exports.countUnreadMessages = countUnreadMessages;
+
+// Invalidate the authenticated recipient's unread snapshot on every worker.
+// No message text or private details are sent over this internal relay.
+exports.publishUnreadActivityChanged = async (userId, q = db, emit = require('./realtimeEmitter').emitToUser) => {
+  const id = Number(userId);
+  if (!Number.isSafeInteger(id) || id <= 0) return;
+  emit(id, 'unread:changed', {});
+  if (process.env.NODE_ENV === 'production' || q !== db) {
+    try {
+      await q.query("SELECT pg_notify('rentalhub_unread_activity',$1)", [String(id)]);
+    } catch (error) {
+      logger.warn('Unread activity relay unavailable:', error.message);
+    }
+  }
+};

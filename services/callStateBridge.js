@@ -57,6 +57,11 @@ function createBridge({
       }
       client = c;
       c.on("notification", (n) => {
+        if (n.channel === "rentalhub_unread_activity") {
+          const userId = Number(n.payload);
+          if (Number.isSafeInteger(userId) && userId > 0) emit(userId, "unread:changed", {});
+          return;
+        }
         if (n.channel === "rentalhub_call_alert") {
           try {
             const { callerId, callId } = JSON.parse(n.payload);
@@ -86,6 +91,7 @@ function createBridge({
       c.once("end", reconnect);
       await c.query("LISTEN rentalhub_call_state");
       await c.query("LISTEN rentalhub_call_alert");
+      await c.query("LISTEN rentalhub_unread_activity");
     } catch (e) {
       logger.error("Call state listener will retry", { code: e.code });
       if (client) {
@@ -107,6 +113,7 @@ function createBridge({
       try {
         await c.query("UNLISTEN rentalhub_call_state");
         await c.query("UNLISTEN rentalhub_call_alert");
+        await c.query("UNLISTEN rentalhub_unread_activity");
       } finally {
         c.release();
       }

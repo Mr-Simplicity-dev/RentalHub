@@ -1,7 +1,8 @@
 import { entryFor } from '../../propertyProtection/workflow.cjs';
 import AssistedRegistrationCard from '../admin/AssistedRegistrationCard';
 import UserAvatar from './UserAvatar';
-import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react';
+import React, { useContext, useEffect, useMemo, useState, useRef, useCallback } from 'react';
+import { SocketContext } from '../../context/SocketContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { getDashboardPathForUser } from '../../utils/roleDashboard';
@@ -65,6 +66,7 @@ const getNotificationAction = (link) => {
 
 const Header = () => {
   const { user, isAuthenticated, logout, establishSession } = useAuth();
+  const { socket } = useContext(SocketContext) || {};
   const navigate = useNavigate();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -73,7 +75,6 @@ const Header = () => {
   const avatarLongPressTimerRef = useRef(null);
   const avatarLongPressTriggeredRef = useRef(false);
   const [badgeCounts, setBadgeCounts] = useState({
-    unreadMessages: 0,
     pendingVerifications: 0,
     pendingAdminApprovals: 0,
     pendingSupportQueue: 0,
@@ -83,6 +84,10 @@ const Header = () => {
     const [notifications, setNotifications] = useState([]);
     const [notifUnreadCount, setNotifUnreadCount] = useState(0);
     const [unreadTotal, setUnreadTotal] = useState(0);
+    const [unreadMessages, setUnreadMessages] = useState(0);
+    const unreadRequest = useRef(0);
+    const accountRef = useRef(null);
+    accountRef.current = isAuthenticated ? user?.id : null;
     const [selectedNotification, setSelectedNotification] = useState(null);
     const [spokenEnabled, setSpokenEnabled] = useState(false);
     const { unavailableLanguage } = useSpokenNotifications({ enabled: spokenEnabled && !!user?.id, userId: user?.id });
@@ -126,19 +131,11 @@ const Header = () => {
 
     const fetchBadgeCounts = async () => {
       const next = {
-        unreadMessages: 0,
         pendingVerifications: 0,
         pendingAdminApprovals: 0,
         pendingSupportQueue: 0,
         pendingWithdrawals: 0,
       };
-
-      try {
-        const unreadRes = await api.get('/messages/unread/count');
-        next.unreadMessages = Number(unreadRes.data?.data?.unread_count || 0);
-      } catch {
-        // Ignore badge fetch errors.
-      }
 
       if (role === 'admin' || role === 'lga_admin') {
         try {
@@ -198,27 +195,23 @@ const Header = () => {
       // Fetch user notifications (reminders from admin)
   const fetchNotifications = useCallback(async () => {
     if (!isAuthenticated || !user?.id) return;
+    const request = ++unreadRequest.current;
+    const current = () => request === unreadRequest.current && accountRef.current === user.id;
+    // One database snapshot drives the bell, envelope and logo counts.
+    try {
+      const activityRes = await api.get('/notifications/unread/activity');
+      const data = activityRes.data?.data;
+      if (current() && activityRes.data?.success && data &&
+          Number.isFinite(Number(data.total)) && Number.isFinite(Number(data.unread_messages))) {
+        setUnreadTotal(Number(data.total));
+        setUnreadMessages(Number(data.unread_messages));
+        setNotifUnreadCount(Number(data.unread_notifications || 0));
+      }
+    } catch { /* Preserve the last confirmed count when the network fails. */ }
     try {
       const res = await api.get('/notifications', { params: { limit: 10 } });
-      if (res.data?.success) {
+      if (current() && res.data?.success) {
         setNotifications(res.data.data || []);
-      }
-    } catch {
-      // Ignore errors
-    }
-    try {
-      const countRes = await api.get('/notifications/unread/count');
-      if (countRes.data?.success) {
-        setNotifUnreadCount(Number(countRes.data?.data?.unread_count || 0));
-      }
-    } catch {
-      // Ignore errors
-    }
-    try {
-      // One number for everything unread — shown on the logo badge.
-      const activityRes = await api.get('/notifications/unread/activity');
-      if (activityRes.data?.success) {
-        setUnreadTotal(Number(activityRes.data?.data?.total || 0));
       }
     } catch {
       // Ignore errors
@@ -226,10 +219,27 @@ const Header = () => {
   }, [isAuthenticated, user?.id]);
 
   useEffect(() => {
+    setUnreadTotal(0); setUnreadMessages(0); setNotifUnreadCount(0); setNotifications([]);
     fetchNotifications();
     const intervalId = setInterval(fetchNotifications, 30000);
-    return () => clearInterval(intervalId);
+    return () => { clearInterval(intervalId); unreadRequest.current++; };
   }, [fetchNotifications]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id) return undefined;
+    let timer;
+    const refresh = () => { clearTimeout(timer); timer = setTimeout(fetchNotifications, 150); };
+    const events = ['connect', 'message:new', 'message:read', 'message:deleted', 'notification:new', 'unread:changed'];
+    events.forEach(event => socket?.on(event, refresh));
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearTimeout(timer);
+      events.forEach(event => socket?.off(event, refresh));
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [socket, isAuthenticated, user?.id, fetchNotifications]);
 
   useEffect(() => {
     if (notifUnreadCount > prevUnreadRef.current) {
@@ -269,6 +279,7 @@ const Header = () => {
       );
       setNotifUnreadCount((prev) => Math.max(0, prev - 1));
       setUnreadTotal((prev) => Math.max(0, prev - 1));
+      void fetchNotifications();
     } catch {
       // Ignore
     }
@@ -300,6 +311,7 @@ const Header = () => {
       setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
       setNotifUnreadCount(0);
       setUnreadTotal((prev) => Math.max(0, prev - notifUnreadCount));
+      void fetchNotifications();
       toast.success('All notifications marked as read');
     } catch {
       // Ignore
@@ -485,11 +497,11 @@ return (
               >
                 <FaEnvelope className="text-lg" />
 
-                {badgeCounts.unreadMessages > 0 && (
+                {unreadMessages > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-white animate-scaleIn">
-                    {badgeCounts.unreadMessages > 99
+                    {unreadMessages > 99
                       ? '99+'
-                      : badgeCounts.unreadMessages}
+                      : unreadMessages}
                   </span>
                 )}
               </Link>
@@ -508,12 +520,12 @@ return (
                 >
                   <FaBell className="text-lg" />
 
-                  {(notifUnreadCount > 0 ||
+                  {(unreadTotal > 0 ||
                     headerAttentionCount > 0) && (
                     <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-white animate-scaleIn">
-                      {notifUnreadCount + headerAttentionCount > 99
+                      {unreadTotal + headerAttentionCount > 99
                         ? '99+'
-                        : notifUnreadCount + headerAttentionCount}
+                        : unreadTotal + headerAttentionCount}
                     </span>
                   )}
                 </button>
@@ -543,6 +555,9 @@ return (
                     </div>
 
                     {spokenEnabled && unavailableLanguage && <p role="status" className="px-4 py-2 text-xs text-amber-800">{t('header.spoken_unavailable')}</p>}
+                    {unreadMessages > 0 && <Link to="/messages" onClick={() => setShowNotifications(false)} className="flex items-center justify-between gap-3 border-b border-slate-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-900">
+                      <span>{t('header.unread_messages', '{{count}} unread messages', { count: unreadMessages })}</span><FaEnvelope />
+                    </Link>}
                     <div className="flex-1 overflow-y-auto">
                       {notifications.length === 0 ? (
                         <div className="px-4 py-8 text-center">
