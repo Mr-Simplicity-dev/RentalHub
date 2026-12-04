@@ -115,6 +115,16 @@ const ensureAlertSchema = async () => {
     ALTER TABLE tenant_property_alert_payments
       ADD COLUMN IF NOT EXISTS lga_name VARCHAR(120);
 
+    ALTER TABLE tenant_property_alerts
+      ADD COLUMN IF NOT EXISTS whatsapp_opt_in BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN IF NOT EXISTS whatsapp_consented_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS whatsapp_consent_version VARCHAR(50);
+
+    ALTER TABLE tenant_property_alert_payments
+      ADD COLUMN IF NOT EXISTS whatsapp_opt_in BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN IF NOT EXISTS whatsapp_consented_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS whatsapp_consent_version VARCHAR(50);
+
     CREATE TABLE IF NOT EXISTS tenant_property_request_notification_logs (
       id SERIAL PRIMARY KEY,
       alert_id INTEGER NOT NULL REFERENCES tenant_property_alerts(id) ON DELETE CASCADE,
@@ -154,7 +164,7 @@ const buildAlertPayloadFromPayment = (payment) => ({
   bathrooms: payment.bathrooms,
 });
 
-exports.createTenantAlert = async (payload) => {
+exports.createTenantAlert = async (payload, executor = db) => {
   await ensureAlertSchema();
 
   const {
@@ -174,7 +184,7 @@ exports.createTenantAlert = async (payload) => {
     is_active = false,
   } = payload;
 
-  const result = await db.query(
+  const result = await executor.query(
     `INSERT INTO tenant_property_alerts (
       user_id, full_name, email, phone, property_type,
       state_id, lga_name, city, min_price, max_price, bedrooms, bathrooms,
@@ -280,12 +290,28 @@ exports.markTenantAlertPaymentCompleted = async (reference, gatewayResponse) => 
      SET payment_status = 'completed',
          completed_at = CURRENT_TIMESTAMP,
          gateway_response = $1
-     WHERE transaction_reference = $2
+     WHERE transaction_reference = $2 AND payment_status IN ('pending', 'completed')
      RETURNING *`,
     [JSON.stringify(gatewayResponse), reference]
   );
 
   return result.rows[0] || null;
+};
+
+exports.completeVerifiedTenantAlertPayment = async (reference, transaction) => {
+  const payment = await exports.getTenantAlertPaymentByReference(reference);
+  if (!payment) return null;
+  if (transaction?.status !== 'success' || transaction.reference !== reference ||
+      transaction.currency !== payment.currency || Number(transaction.amount) !== Math.round(Number(payment.amount) * 100) ||
+      String(transaction.customer?.email || '').trim().toLowerCase() !== String(payment.email || '').trim().toLowerCase()) {
+    throw Object.assign(new Error('Payment details do not match this property request'), { statusCode: 402 });
+  }
+  if (!['pending', 'completed'].includes(payment.payment_status)) {
+    throw Object.assign(new Error('This property request payment cannot be completed'), { statusCode: 409 });
+  }
+  const completed = payment.payment_status === 'completed' ? payment : await exports.markTenantAlertPaymentCompleted(reference, transaction);
+  if (!completed) throw new Error('Payment completion was not saved');
+  return exports.createTenantAlertFromPayment(completed);
 };
 
 exports.markTenantAlertPaymentProcessed = async (reference, alertId) => {
@@ -304,14 +330,26 @@ exports.markTenantAlertPaymentProcessed = async (reference, alertId) => {
 };
 
 exports.createTenantAlertFromPayment = async (payment) => {
-  const alert = await exports.createTenantAlert(buildAlertPayloadFromPayment(payment));
-
-  await exports.markTenantAlertPaymentProcessed(
-    payment.transaction_reference,
-    alert.id
-  );
-
-  return alert;
+  await ensureAlertSchema();
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query('SELECT * FROM tenant_property_alert_payments WHERE transaction_reference = $1 FOR UPDATE', [payment.transaction_reference]);
+    const current = rows[0];
+    if (!current || current.payment_status !== 'completed') throw new Error('Property request payment is not completed');
+    let alert;
+    if (current.created_alert_id) {
+      alert = (await client.query('SELECT * FROM tenant_property_alerts WHERE id = $1', [current.created_alert_id])).rows[0];
+    } else {
+      alert = await exports.createTenantAlert(buildAlertPayloadFromPayment(current), client);
+      await client.query('UPDATE tenant_property_alert_payments SET processed_at = CURRENT_TIMESTAMP, created_alert_id = $2 WHERE transaction_reference = $1', [current.transaction_reference, alert.id]);
+    }
+    await client.query('COMMIT');
+    return alert;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally { client.release(); }
 };
 
 exports.getTenantAlertById = async (alertId) => {

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   FaHeadphones,
   FaPhoneAlt,
+  FaVideo,
   FaComments,
   FaSearch,
   FaTimes,
@@ -394,7 +395,7 @@ const HeadphoneSupportButton = ({ compact = false, className = '' }) => {
     }
   };
 
-  const handleDirectCall = async (contact) => {
+  const handleDirectCall = async (contact, callType = 'audio') => {
     if (!contact?.id) return;
     if (!connected) {
       toast.error('Realtime voice connection is still connecting. Please try again in a moment.');
@@ -404,8 +405,8 @@ const HeadphoneSupportButton = ({ compact = false, className = '' }) => {
     try {
       const result = await startCall({
         receiverId: contact.id,
-        callType: 'audio',
-        propertyTitle: `${contact.full_name || 'Direct Call'} (${contact.role_label || contact.user_type || ''})`,
+        callType,
+        propertyTitle: `${contact.full_name || 'Direct Call'} (${contact.role_label || contact.user_type || ''} · ${callType === 'video' ? 'Video' : 'Voice'} call)`,
       });
       if (result?.success) {
         setOpen(false);
@@ -413,6 +414,41 @@ const HeadphoneSupportButton = ({ compact = false, className = '' }) => {
     } finally {
       setCallingId(null);
     }
+  };
+
+  const DirectCallActions = ({ contact, tone = 'emerald' }) => {
+    const isCalling = callingId === contact.id;
+    const voiceClass = tone === 'indigo'
+      ? 'bg-indigo-600 hover:bg-indigo-700'
+      : 'bg-emerald-600 hover:bg-emerald-700';
+    const videoClass = tone === 'indigo'
+      ? 'border-indigo-200 text-indigo-700 hover:bg-indigo-50'
+      : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50';
+    return (
+      <div className="flex shrink-0 gap-1.5">
+        <button
+          type="button"
+          disabled={isCalling}
+          onClick={() => handleDirectCall(contact, 'audio')}
+          aria-label={`Voice call ${contact.full_name || 'staff member'}`}
+          className={`inline-flex items-center gap-1.5 rounded-lg ${voiceClass} px-2.5 py-1.5 text-xs font-semibold text-white transition disabled:opacity-60`}
+        >
+          <FaPhoneAlt className="text-[10px]" />
+          {isCalling ? 'Calling…' : 'Voice'}
+        </button>
+        <button
+          type="button"
+          disabled={isCalling}
+          onClick={() => handleDirectCall(contact, 'video')}
+          aria-label={`Video call ${contact.full_name || 'staff member'}`}
+          title="Video call — screen sharing is available after the call connects"
+          className={`inline-flex items-center gap-1.5 rounded-lg border bg-white ${videoClass} px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-60`}
+        >
+          <FaVideo className="text-[10px]" />
+          Video
+        </button>
+      </div>
+    );
   };
 
   const bossContacts = contacts.filter((c) => c.relation === 'boss');
@@ -859,15 +895,7 @@ const HeadphoneSupportButton = ({ compact = false, className = '' }) => {
                               {formatTerritory(member) ? ` • ${formatTerritory(member)}` : ''}
                             </p>
                           </div>
-                          <button
-                            type="button"
-                            disabled={callingId === member.id}
-                            onClick={() => handleDirectCall(member)}
-                            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
-                          >
-                            <FaPhoneAlt className="text-[10px]" />
-                            {callingId === member.id ? 'Calling…' : 'Call'}
-                          </button>
+                          <DirectCallActions contact={member} />
                         </div>
                       ))}
                     </div>
@@ -926,15 +954,7 @@ const HeadphoneSupportButton = ({ compact = false, className = '' }) => {
                               {formatTerritory(boss) ? ` • ${formatTerritory(boss)}` : ''}
                             </p>
                           </div>
-                          <button
-                            type="button"
-                            disabled={callingId === boss.id}
-                            onClick={() => handleDirectCall(boss)}
-                            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
-                          >
-                            <FaPhoneAlt className="text-[10px]" />
-                            {callingId === boss.id ? 'Calling…' : 'Call'}
-                          </button>
+                          <DirectCallActions contact={boss} tone="indigo" />
                         </div>
                       ))}
                     </div>
@@ -1140,15 +1160,7 @@ const HeadphoneSupportButton = ({ compact = false, className = '' }) => {
                               </div>
                             </div>
 
-                            <button
-                              type="button"
-                              disabled={callingId === contact.id}
-                              onClick={() => handleDirectCall(contact)}
-                              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
-                            >
-                              <FaPhoneAlt className="text-[11px]" />
-                              {callingId === contact.id ? 'Calling…' : 'Call'}
-                            </button>
+                            <DirectCallActions contact={contact} />
                           </div>
                         );
                       })}

@@ -44,7 +44,7 @@
     "jsonwebtoken": "^9.0.2",
     "jwt-decode": "^4.0.0",
     "mongodb": "^7.1.0",
-    "mongoose": "^8.23.1",
+    "mongoose": "^8.24.10",
     "multer": "^2.0.2",
     "multer-storage-cloudinary": "^2.2.1",
     "node-cron": "^4.2.1",
@@ -64,6 +64,9 @@
     "@electric-sql/pglite": "^0.5.16"
   },
   "overrides": {
+    "engine.io": "^6.6.13",
+    "socket.io-adapter": "^2.5.9",
+    "ws@>=8 <8.23.0": "^8.23.1",
     "qs": "^6.16.1",
     "glob": "^14.0.2",
     "minimatch": "^11.0.1"

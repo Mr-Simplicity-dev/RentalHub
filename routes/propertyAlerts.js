@@ -9,17 +9,17 @@ const { getFeatureFlagsMap } = require('../config/middleware/featureFlags');
 const { getFrontendUrl } = require('../config/utils/frontendUrl');
 const { resolveLocationSelection } = require('../config/utils/locationDirectory');
 const { getLocationPricingQuote } = require('../config/utils/locationPricing');
-const { buildReference } = require('../config/utils/referenceGenerator');
+const { buildReference, secureToken } = require('../config/utils/referenceGenerator');
 const {
   ALERT_REQUEST_FEE_NGN,
   createTenantAlert,
   createTenantAlertFromPayment,
+  completeVerifiedTenantAlertPayment,
   createTenantAlertPayment,
   getTenantAlertById,
   getTenantAlertPaymentByReference,
   listAssignableAdminsForPropertyRequest,
   listTenantPropertyRequestsForAdmin,
-  markTenantAlertPaymentCompleted,
   resendTenantPropertyRequestNotifications,
   reviewTenantPropertyRequest,
   updateTenantPropertyRequestStateAction,
@@ -39,6 +39,7 @@ const allowedPropertyTypes = [
 
 const PAYSTACK_BASE_URL = 'https://api.paystack.co';
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY;
+const publicRequestResult = (alert) => ({ id: alert?.id, workflow_status: alert?.workflow_status });
 
 const resolveFrontendUrl = (req) => getFrontendUrl(req.get('origin'));
 
@@ -147,7 +148,7 @@ router.post(
           payment_required: false,
           message:
             'Request submitted. Support admin will review it and assign it to the state team before sourcing starts.',
-          data: alert,
+          data: publicRequestResult(alert),
         });
       }
 
@@ -172,7 +173,7 @@ router.post(
         });
       }
 
-      const reference = buildReference('ALERT', Date.now());
+      const reference = buildReference('ALERT', secureToken());
 
       await createTenantAlertPayment({
         ...payload,
@@ -266,7 +267,7 @@ router.post(
           success: true,
           message:
             'Request submitted. Support admin will review it and assign it to the state team before sourcing starts.',
-          data: existingAlert,
+          data: publicRequestResult(existingAlert),
         });
       }
 
@@ -292,15 +293,16 @@ router.post(
 
         const amountPaid = Number(transaction.amount || 0) / 100;
 
-        if (amountPaid < Number(payment.amount)) {
+        if (amountPaid !== Number(payment.amount) || transaction.reference !== reference || transaction.currency !== payment.currency || String(transaction.customer?.email || '').trim().toLowerCase() !== String(payment.email || '').trim().toLowerCase()) {
           return res.status(402).json({
             success: false,
             payment_required: true,
-            message: 'Notification payment amount is insufficient',
+            message: 'Payment details do not match this property request',
           });
         }
 
-        payment = await markTenantAlertPaymentCompleted(reference, transaction);
+        const alert = await completeVerifiedTenantAlertPayment(reference, transaction);
+        return res.json({ success: true, message: 'Request submitted. Support admin will review it and assign it to the state team before sourcing starts.', data: publicRequestResult(alert) });
       }
 
       const alert = await createTenantAlertFromPayment(payment);
@@ -309,13 +311,13 @@ router.post(
         success: true,
         message:
           'Request submitted. Support admin will review it and assign it to the state team before sourcing starts.',
-        data: alert,
+        data: publicRequestResult(alert),
       });
     } catch (error) {
       req.logger.error('Complete property alert payment error:', error);
-      res.status(500).json({
+      res.status(error.statusCode || 500).json({
         success: false,
-        message: 'Failed to complete notification request',
+        message: error.statusCode ? error.message : 'Failed to complete notification request',
       });
     }
   }

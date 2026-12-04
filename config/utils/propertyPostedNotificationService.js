@@ -33,7 +33,7 @@ const loadLiveProperty = async (input, deps) => {
 
   try {
     const getFlags = deps.getFeatureFlagsMap || (async () => {
-      const { getFeatureFlagsMap } = require('../config/middleware/featureFlags');
+      const { getFeatureFlagsMap } = require('../middleware/featureFlags');
       return getFeatureFlagsMap();
     });
     const flags = await getFlags();

@@ -29,7 +29,7 @@ const getPropertyFiltersFromSearchParams = (params) => {
 };
 
 const Properties = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useTranslation();
   const genericPaymentReference =
     searchParams.get('reference') || searchParams.get('trxref') || '';
@@ -57,6 +57,9 @@ const Properties = () => {
   const [locationAccessRequirement, setLocationAccessRequirement] = useState(null);
   const [locationAccessLoading, setLocationAccessLoading] = useState(false);
   const [alertPaymentEnabled, setAlertPaymentEnabled] = useState(false);
+  const [alertConfigReady, setAlertConfigReady] = useState(false);
+  const alertConfigGeneration = useRef(0);
+  const requestInFlight = useRef(false);
   const [alertPricing, setAlertPricing] = useState({
     amount: 5000,
     base_amount: 5000,
@@ -192,13 +195,17 @@ const Properties = () => {
   }, []);
 
   const loadAlertRequestConfig = useCallback(async () => {
+    const generation = ++alertConfigGeneration.current;
+    setAlertConfigReady(false);
     try {
       const response = await propertyService.getPropertyAlertConfig({
         state_id: requestForm.state_id || undefined,
         lga_name: requestForm.lga_name || undefined,
       });
 
-      setAlertPaymentEnabled(response?.data?.payment_required === true);
+      if (generation !== alertConfigGeneration.current) return;
+      if (typeof response?.data?.payment_required !== 'boolean') throw new Error('Request pricing unavailable');
+      setAlertPaymentEnabled(response.data.payment_required === true);
       setAlertPricing({
         amount: response?.data?.amount || 5000,
         base_amount: response?.data?.base_amount || 5000,
@@ -206,8 +213,10 @@ const Properties = () => {
         location_complete: response?.data?.location_complete === true,
         rule_scope: response?.data?.rule_scope || 'base',
       });
+      setAlertConfigReady(true);
     } catch {
-      setAlertPaymentEnabled(false);
+      if (generation !== alertConfigGeneration.current) return;
+      setAlertConfigReady(false);
       setAlertPricing({
         amount: 5000,
         base_amount: 5000,
@@ -306,8 +315,8 @@ const Properties = () => {
     url.searchParams.delete('alert_ref');
     url.searchParams.delete('reference');
     url.searchParams.delete('trxref');
-    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
-  }, []);
+    setSearchParams(url.searchParams, { replace: true });
+  }, [setSearchParams]);
 
   const clearCompletedLocationAccessParams = useCallback(() => {
     const url = new URL(window.location.href);
@@ -343,6 +352,7 @@ const Properties = () => {
         const res = await propertyService.completePropertyAlertRequest(reference);
 
         if (res.success) {
+          try { sessionStorage.removeItem(`property-request-checkout:${reference}`); } catch { /* Already completed. */ }
           toast.success(
             res.message ||
               'Request submitted successfully. Support admin will review it before the state team starts sourcing.'
@@ -437,6 +447,13 @@ const Properties = () => {
       }
 
       if (res.data?.authorization_url) {
+        if (res.data.reference) {
+          try { sessionStorage.setItem(`property-request-checkout:${res.data.reference}`, res.data.authorization_url); } catch { /* URL reference still permits verification. */ }
+          const url = new URL(window.location.href);
+          url.searchParams.set('request', '1');
+          url.searchParams.set('alert_ref', res.data.reference);
+          window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+        }
         window.location.href = res.data.authorization_url;
         return;
       }
@@ -453,6 +470,7 @@ const Properties = () => {
 
   const submitTenantRequest = useCallback(async (e) => {
     e.preventDefault();
+    if (!alertConfigReady || alertRequestReference || requestInFlight.current) return;
 
     if (!requestForm.full_name || !requestForm.email || !requestForm.property_type) {
       toast.error(t('properties.request_required'));
@@ -469,6 +487,7 @@ const Properties = () => {
       return;
     }
 
+    requestInFlight.current = true;
     setRequestLoading(true);
     try {
       const payload = {
@@ -508,9 +527,10 @@ const Properties = () => {
         error.response?.data?.message || t('properties.request_submit_failed')
       );
     } finally {
+      requestInFlight.current = false;
       setRequestLoading(false);
     }
-  }, [alertPaymentEnabled, requestForm, resetRequestOptionalFields, t]);
+  }, [alertConfigReady, alertRequestReference, alertPaymentEnabled, requestForm, resetRequestOptionalFields, t]);
 
   const locationAccessLocationLabel = locationAccessRequirement?.location
     ? [
@@ -646,7 +666,7 @@ const Properties = () => {
               {t('properties.request_intro')}
             </p>
             <p className={`text-sm mb-4 text-center mx-auto max-w-3xl leading-relaxed ${alertPaymentEnabled ? 'text-primary-700' : 'text-green-700'}`}>
-              {alertPaymentEnabled
+              {!alertConfigReady ? 'Request pricing is unavailable. Please retry.' : alertPaymentEnabled
                 ? t('properties.request_fee_text', { amount: alertRequestFeeLabel })
                 : t('properties.request_free_text')}
               {alertPaymentEnabled && !alertPricing.location_complete && (
@@ -655,6 +675,17 @@ const Properties = () => {
                 </span>
               )}
             </p>
+            {!alertConfigReady && !alertRequestReference && <button type="button" className="btn btn-secondary mb-4" onClick={loadAlertRequestConfig}>Retry request pricing</button>}
+            {alertRequestReference && <div className="flex flex-wrap gap-2 mb-4">
+              <button type="button" className="btn btn-secondary" disabled={requestLoading} onClick={() => completeTenantRequestPayment(alertRequestReference)}>Check existing payment</button>
+              <button type="button" className="btn btn-secondary" disabled={requestLoading} onClick={() => {
+                try {
+                  const checkout = new URL(sessionStorage.getItem(`property-request-checkout:${alertRequestReference}`) || '');
+                  if (checkout.protocol === 'https:' && checkout.hostname === 'checkout.paystack.com') window.location.assign(checkout.href);
+                  else toast.error('Payment link unavailable. Check the existing payment first.');
+                } catch { toast.error('Payment link unavailable. Check the existing payment first.'); }
+              }}>Reopen payment</button>
+            </div>}
 
             <form onSubmit={submitTenantRequest} className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <input
@@ -763,7 +794,7 @@ const Properties = () => {
               />
 
               <button
-                disabled={requestLoading || (alertPaymentEnabled && !alertPricing.location_complete)}
+                disabled={!alertConfigReady || !!alertRequestReference || requestLoading || (alertPaymentEnabled && !alertPricing.location_complete)}
                 className="btn btn-primary md:col-span-2"
               >
                 {requestLoading

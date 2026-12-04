@@ -204,7 +204,7 @@ describe('HeadphoneSupportButton', () => {
 
     // Call the recruitment team lead.
     const supervisorRow = within(container).getByTestId('boss-contact-5');
-    await act(async () => fireEvent.click(within(supervisorRow).getByRole('button', { name: /Call/i })));
+    await act(async () => fireEvent.click(within(supervisorRow).getByRole('button', { name: 'Voice call Rakiya Recruiter' })));
     expect(state.socket.startCall).toHaveBeenCalledWith(
       expect.objectContaining({ receiverId: 5, callType: 'audio' })
     );
@@ -278,7 +278,7 @@ describe('HeadphoneSupportButton', () => {
     expect(modal.textContent).toContain('Sadiq State Support');
 
     const row = within(modal).getByTestId('directory-contact-41');
-    await act(async () => fireEvent.click(within(row).getByRole('button', { name: /Call/i })));
+    await act(async () => fireEvent.click(within(row).getByRole('button', { name: 'Voice call Sadiq State Support' })));
     expect(state.socket.startCall).toHaveBeenCalledWith(
       expect.objectContaining({ receiverId: 41, callType: 'audio' })
     );
@@ -332,9 +332,10 @@ describe('HeadphoneSupportButton', () => {
     expect(modal.textContent).toContain('Chidi Landlord');
 
     const row = within(modal).getByTestId('directory-contact-99');
-    await act(async () => fireEvent.click(within(row).getByRole('button', { name: /Call/i })));
+    expect(within(row).getByRole('button', { name: 'Voice call Chidi Landlord' })).toBeTruthy();
+    await act(async () => fireEvent.click(within(row).getByRole('button', { name: 'Video call Chidi Landlord' })));
     expect(state.socket.startCall).toHaveBeenCalledWith(
-      expect.objectContaining({ receiverId: 99, callType: 'audio' })
+      expect.objectContaining({ receiverId: 99, callType: 'video' })
     );
   });
 });

@@ -4216,6 +4216,10 @@ exports.paystackWebhook = async (req, res) => {
 
     switch (event.event) {
       case "charge.success":
+        if (/^(?:ARH_)?ALERT_/.test(String(event.data?.reference || ''))) {
+          const alert = await require('../config/utils/propertyAlertService').completeVerifiedTenantAlertPayment(event.data.reference, event.data);
+          if (alert) break;
+        }
         await handleSuccessfulPayment(event.data, webhookLogger);
         break;
 
