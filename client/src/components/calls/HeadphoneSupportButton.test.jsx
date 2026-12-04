@@ -272,7 +272,7 @@ describe('HeadphoneSupportButton', () => {
     await renderButton();
     await act(async () => fireEvent.click(within(container).getByTestId('headphone-support-button')));
 
-    const modal = within(container).getByTestId('headphone-call-directory-modal');
+    const modal = within(document.body).getByTestId('headphone-call-directory-modal');
     expect(modal.textContent).toContain('Admin & Team Call Directory');
     expect(modal.textContent).toContain('Team Below Me');
     expect(modal.textContent).toContain('Sadiq State Support');
@@ -324,7 +324,11 @@ describe('HeadphoneSupportButton', () => {
     await renderButton();
     await act(async () => fireEvent.click(within(container).getByTestId('headphone-support-button')));
 
-    const modal = within(container).getByTestId('headphone-call-directory-modal');
+    const modal = within(document.body).getByTestId('headphone-call-directory-modal');
+    expect(container.contains(modal)).toBe(false);
+    expect(modal.parentElement.parentElement).toBe(document.body);
+    await act(async () => fireEvent.mouseDown(within(modal).getByRole('textbox')));
+    expect(modal.isConnected).toBe(true);
     expect(modal.textContent).toContain('Platform Call Directory');
     expect(modal.textContent).toContain('Landlords');
     expect(modal.textContent).toContain('Tenants');

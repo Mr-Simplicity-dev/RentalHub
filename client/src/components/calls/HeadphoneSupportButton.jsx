@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
   FaHeadphones,
@@ -967,9 +968,9 @@ const HeadphoneSupportButton = ({ compact = false, className = '' }) => {
       )}
 
       {/* Centered Call Directory Modal for National/Senior Admins & Super Admin */}
-      {open && isDirectoryModal && (
+      {open && isDirectoryModal && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[9100] flex items-center justify-center overflow-y-auto bg-slate-900/50 p-3 sm:p-4 backdrop-blur-xs"
           onClick={() => setOpen(false)}
         >
           <div
@@ -978,10 +979,10 @@ const HeadphoneSupportButton = ({ compact = false, className = '' }) => {
             aria-label={buttonMeta.label}
             data-testid="headphone-call-directory-modal"
             onClick={(event) => event.stopPropagation()}
-            className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="flex max-h-full min-h-0 w-full max-w-2xl flex-col overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl"
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-4 sm:px-5">
               <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
                   <FaHeadphones className="text-lg" />
@@ -1010,7 +1011,7 @@ const HeadphoneSupportButton = ({ compact = false, className = '' }) => {
             </div>
 
             {/* Directory vs Call Records Switcher */}
-            <div className="border-b border-slate-100 bg-white px-5 py-2.5">
+            <div className="shrink-0 border-b border-slate-100 bg-white px-4 py-2.5 sm:px-5">
               <div className="inline-grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
                 <button
                   type="button"
@@ -1046,13 +1047,13 @@ const HeadphoneSupportButton = ({ compact = false, className = '' }) => {
             </div>
 
             {activeView === 'records' ? (
-              <div className="flex-1 overflow-y-auto px-5 py-4">{renderCallRecordsBody()}</div>
+              <div className="shrink-0 px-4 py-4 sm:px-5">{renderCallRecordsBody()}</div>
             ) : (
               <>
                 {/* Search & Filters */}
-                <div className="space-y-3 border-b border-slate-100 bg-slate-50/70 px-5 py-3.5">
+                <div className="shrink-0 space-y-3 border-b border-slate-100 bg-slate-50/70 px-4 py-3.5 sm:px-5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="relative min-w-[200px] flex-1">
+                    <div className="relative min-w-0 basis-48 flex-1">
                       <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400" />
                       <input
                         type="text"
@@ -1103,7 +1104,7 @@ const HeadphoneSupportButton = ({ compact = false, className = '' }) => {
                 </div>
 
                 {/* Contacts List */}
-                <div className="flex-1 overflow-y-auto px-5 py-3">
+                <div className="shrink-0 px-4 py-3 sm:px-5">
                   {error && (
                     <div className="mb-3 rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
                       {error}
@@ -1170,7 +1171,8 @@ const HeadphoneSupportButton = ({ compact = false, className = '' }) => {
               </>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
