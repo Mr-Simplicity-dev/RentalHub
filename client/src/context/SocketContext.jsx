@@ -47,7 +47,7 @@ export const SocketProvider = ({ children }) => {
   const [activeMediaCall, setActiveMediaCall] = useState(null);
   const [mediaCallStatus, setMediaCallStatus] = useState('idle');
   const [microphoneEnabled, setMicrophoneEnabled] = useState(true);
-  const [cameraEnabled, setCameraEnabled] = useState(true);
+  const [cameraEnabled, setCameraEnabled] = useState(false);
   const [screenSharing, setScreenSharing] = useState(false);
   const [screenShareSupported, setScreenShareSupported] = useState(false);
   const [localStream, setLocalStream] = useState(null);
@@ -99,7 +99,7 @@ export const SocketProvider = ({ children }) => {
     setActiveMediaCall(null);
     setMediaCallStatus('idle');
     setMicrophoneEnabled(true);
-    setCameraEnabled(true);
+    setCameraEnabled(false);
     setScreenSharing(false);
   }, []);
 
