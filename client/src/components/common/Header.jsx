@@ -1,4 +1,5 @@
 import { entryFor } from '../../propertyProtection/workflow.cjs';
+import AssistedRegistrationCard from '../admin/AssistedRegistrationCard';
 import UserAvatar from './UserAvatar';
 import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -673,6 +674,7 @@ return (
                     </Link>
 
                     {entryFor(user) && <Link to={entryFor(user).path} className="block px-4 py-3 text-sm text-gray-700 hover:bg-primary-50" onClick={()=>handleHeaderNavigation(entryFor(user).path)}>{entryFor(user).view === 'owner' ? t('propertyProtection.product') : entryFor(user).title}</Link>}
+                    <AssistedRegistrationCard onClick={() => handleHeaderNavigation('/admin/assisted-registration')} />
                     <Link to="/profile"
                       className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 transition-colors duration-150 hover:bg-primary-50 hover:text-primary-700"
                       onClick={() => handleHeaderNavigation('/profile')}
@@ -971,6 +973,7 @@ return (
             />
           )}
 
+          {isAuthenticated && <AssistedRegistrationCard onClick={closeMobileMenu} className="block rounded-lg px-4 py-3 text-sm font-semibold text-gray-700 hover:bg-primary-50" />}
           {isAuthenticated && (
             <MobileNavLink
               to="/service-tracking"

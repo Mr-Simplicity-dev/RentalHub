@@ -52,6 +52,8 @@ export const SocketProvider = ({ children }) => {
   const [screenShareSupported, setScreenShareSupported] = useState(false);
   const [localStream, setLocalStream] = useState(null);
   const [remoteStream, setRemoteStream] = useState(null);
+  const [remoteMediaMode, setRemoteMediaMode] = useState(null);
+  const mediaSocketRef = useRef(null);
   const peerRef = useRef(null);
   const localStreamRef = useRef(null);
   const cameraTrackRef = useRef(null);
@@ -93,6 +95,7 @@ export const SocketProvider = ({ children }) => {
     mediaInitPromiseRef.current = null;
     setLocalStream(null);
     setRemoteStream(null);
+    setRemoteMediaMode(null);
     setActiveMediaCall(null);
     setMediaCallStatus('idle');
     setMicrophoneEnabled(true);
@@ -129,7 +132,15 @@ export const SocketProvider = ({ children }) => {
           nextRemoteStream.addTrack(track);
         }
       });
-      setRemoteStream(nextRemoteStream);
+      const refresh = () => {
+        if (peerRef.current === peer) setRemoteStream(new MediaStream(nextRemoteStream.getTracks()));
+      };
+      tracks.forEach(track => {
+        track.onmute = refresh;
+        track.onunmute = refresh;
+        track.onended = refresh;
+      });
+      refresh();
     };
 
     peer.onconnectionstatechange = () => {
@@ -160,6 +171,7 @@ export const SocketProvider = ({ children }) => {
         const generation = mediaGenerationRef.current;
         const isVideoCall = isVideoEnabledCall(call.callType);
         activeMediaCallRef.current = call;
+        mediaSocketRef.current = activeSocket;
         setActiveMediaCall(call);
         setActiveCallNotice(null);
         setMediaCallStatus(isVideoCall ? 'requesting_camera' : 'requesting_microphone');
@@ -240,36 +252,72 @@ export const SocketProvider = ({ children }) => {
     setMicrophoneEnabled(nextEnabled);
   }, [microphoneEnabled]);
 
-  const toggleCamera = useCallback(() => {
-    const tracks = localStreamRef.current?.getVideoTracks?.() || [];
-    if (!tracks.length) return;
+  const relayMediaMode = useCallback((mode) => {
+    const callId = activeMediaCallRef.current?.callId;
+    if (callId) mediaSocketRef.current?.emit('call:signal:media-state', { callId, mode });
+  }, []);
 
-    const nextEnabled = !cameraEnabled;
-    tracks.forEach((track) => {
-      track.enabled = nextEnabled;
-    });
-    setCameraEnabled(nextEnabled);
-  }, [cameraEnabled]);
+  const changeVideoTrack = useCallback(async (track) => {
+    const peer = peerRef.current;
+    const call = activeMediaCallRef.current;
+    if (!peer || !call) throw new Error('Call is not connected');
+    let transceiver = peer.getTransceivers().find(item => item.receiver?.track?.kind === 'video');
+    if (!transceiver && track) transceiver = peer.addTransceiver('video', { direction: 'sendrecv', streams: [localStreamRef.current] });
+    if (!transceiver) return;
+    const direction = track ? 'sendrecv' : 'recvonly';
+    const needsOffer = transceiver.direction !== direction || !transceiver.sender.track;
+    await transceiver.sender.replaceTrack(track);
+    transceiver.direction = direction;
+    if (needsOffer && peer.signalingState === 'stable') {
+      await peer.setLocalDescription(await peer.createOffer());
+      mediaSocketRef.current?.emit('call:signal:offer', { callId: call.callId, description: peer.localDescription });
+    }
+  }, []);
+
+  const toggleCamera = useCallback(async () => {
+    if (screenStreamRef.current) return;
+    try {
+      const existing = cameraTrackRef.current;
+      if (existing?.enabled) {
+        existing.enabled = false;
+        setCameraEnabled(false);
+        relayMediaMode('off');
+        return;
+      }
+      if (existing?.readyState === 'live') {
+        await changeVideoTrack(existing);
+        existing.enabled = true;
+      } else {
+        const peer = peerRef.current;
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        const track = stream.getVideoTracks()[0];
+        if (!peer || peerRef.current !== peer || !track) { stream.getTracks().forEach(t => t.stop()); return; }
+        try { await changeVideoTrack(track); } catch (error) { track.stop(); throw error; }
+        cameraTrackRef.current = track;
+        localStreamRef.current.addTrack(track);
+        setLocalStream(new MediaStream(localStreamRef.current.getTracks()));
+      }
+      setCameraEnabled(true);
+      relayMediaMode('camera');
+    } catch (error) { toast.error(error.message || 'Could not open camera'); }
+  }, [changeVideoTrack, relayMediaMode]);
 
   const stopScreenShare = useCallback(async () => {
     const screenStream = screenStreamRef.current;
     const screenTrack = screenStream?.getVideoTracks?.()[0];
     const cameraTrack =
       cameraTrackRef.current || localStreamRef.current?.getVideoTracks?.()[0];
-    const videoSender = peerRef.current
-      ?.getSenders()
-      .find((sender) => sender.track?.kind === 'video');
-
     screenStreamRef.current = null;
 
     if (screenTrack) {
       screenTrack.onended = null;
     }
 
-    if (videoSender && cameraTrack && cameraTrack.readyState !== 'ended') {
-      cameraTrack.enabled = cameraEnabled;
-      await videoSender.replaceTrack(cameraTrack);
-    }
+    try {
+      const restored = cameraTrack?.enabled && cameraTrack.readyState === 'live';
+      await changeVideoTrack(restored ? cameraTrack : null);
+      relayMediaMode(restored ? 'camera' : 'off');
+    } catch (error) { toast.error(error.message || 'Could not stop sharing'); }
 
     screenStream?.getTracks?.().forEach((track) => {
       if (track.readyState !== 'ended') {
@@ -279,7 +327,7 @@ export const SocketProvider = ({ children }) => {
 
     setLocalStream(localStreamRef.current);
     setScreenSharing(false);
-  }, [cameraEnabled]);
+  }, [changeVideoTrack, relayMediaMode]);
 
   useEffect(() => {
     stopScreenShareRef.current = stopScreenShare;
@@ -291,33 +339,21 @@ export const SocketProvider = ({ children }) => {
       return;
     }
 
-      if (!isVideoEnabledCall(activeMediaCallRef.current?.callType)) {
-        toast.info('Screen sharing is available during video calls only');
-      return;
-    }
-
     if (!navigator.mediaDevices?.getDisplayMedia) {
       toast.error('Screen sharing is not supported on this browser');
       return;
     }
 
-    const videoSender = peerRef.current
-      ?.getSenders()
-      .find((sender) => sender.track?.kind === 'video');
-
-    if (!videoSender) {
-      toast.error('Video connection is not ready for screen sharing');
-      return;
-    }
-
+    const peer = peerRef.current;
+    let screenStream;
     try {
-      const screenStream = await navigator.mediaDevices.getDisplayMedia({
+      screenStream = await navigator.mediaDevices.getDisplayMedia({
         video: true,
         audio: false,
       });
       const screenTrack = screenStream.getVideoTracks()[0];
 
-      if (!screenTrack) {
+      if (!screenTrack || !peer || peerRef.current !== peer) {
         throw new Error('No screen video track was selected');
       }
 
@@ -325,16 +361,18 @@ export const SocketProvider = ({ children }) => {
         stopScreenShareRef.current?.();
       };
 
+      await changeVideoTrack(screenTrack);
       screenStreamRef.current = screenStream;
-      await videoSender.replaceTrack(screenTrack);
       setLocalStream(new MediaStream([screenTrack]));
       setScreenSharing(true);
+      relayMediaMode('screen');
     } catch (error) {
+      screenStream?.getTracks().forEach(track => track.stop());
       if (error.name !== 'NotAllowedError') {
         toast.error(error.message || 'Could not start screen sharing');
       }
     }
-  }, [screenSharing, stopScreenShare]);
+  }, [screenSharing, stopScreenShare, changeVideoTrack, relayMediaMode]);
 
   useEffect(() => {
     if (!isAuthenticated || !user?.id) {
@@ -472,6 +510,11 @@ export const SocketProvider = ({ children }) => {
       });
     });
 
+    nextSocket.on('call:signal:media-state', (payload = {}) => {
+      if (String(activeMediaCallRef.current?.callId) === String(payload.callId) &&
+          ['camera', 'screen', 'off'].includes(payload.mode)) setRemoteMediaMode(payload.mode);
+    });
+
     nextSocket.on('call:signal:offer', async (payload) => {
       try {
         const call = activeMediaCallRef.current?.callId === payload.callId
@@ -484,6 +527,10 @@ export const SocketProvider = ({ children }) => {
 
         if (!peer) return;
 
+        if (peer.signalingState !== 'stable') {
+          if (Number(call.caller?.id) === Number(user.id)) return;
+          await peer.setLocalDescription({ type: 'rollback' });
+        }
         await peer.setRemoteDescription(
           new RTCSessionDescription(payload.description)
         );
@@ -496,20 +543,20 @@ export const SocketProvider = ({ children }) => {
         });
       } catch (error) {
         toast.error(error.message || 'Could not answer call');
-        nextSocket.emit('call:end', { callId: payload.callId });
+        if (peerRef.current?.connectionState !== 'connected') nextSocket.emit('call:end', { callId: payload.callId });
       }
     });
 
     nextSocket.on('call:signal:answer', async (payload) => {
       try {
-        if (activeMediaCallRef.current?.callId !== payload.callId || !peerRef.current) return;
+        if (activeMediaCallRef.current?.callId !== payload.callId || peerRef.current?.signalingState !== 'have-local-offer') return;
         await peerRef.current.setRemoteDescription(
           new RTCSessionDescription(payload.description)
         );
         await signalBufferRef.current.drain(payload.callId, peerRef.current, RTCIceCandidate);
       } catch (error) {
         toast.error(error.message || 'Could not connect call');
-        nextSocket.emit('call:end', { callId: payload.callId });
+        if (peerRef.current?.connectionState !== 'connected') nextSocket.emit('call:end', { callId: payload.callId });
       }
     });
 
@@ -842,6 +889,7 @@ export const SocketProvider = ({ children }) => {
         screenShareSupported={screenShareSupported}
         localStream={localStream}
         remoteStream={remoteStream}
+        remoteMediaMode={remoteMediaMode}
         onToggleMute={toggleMicrophone}
         onToggleCamera={toggleCamera}
         onToggleScreenShare={toggleScreenShare}

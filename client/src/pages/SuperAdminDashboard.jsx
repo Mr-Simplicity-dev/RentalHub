@@ -1,6 +1,5 @@
 import CallSoundSettings from '../components/calls/CallSoundSettings';
 import PropertyProtectionEntry from '../components/common/PropertyProtectionEntry';
-import AssistedRegistrationCard from '../components/admin/AssistedRegistrationCard';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { FaEye, FaEyeSlash, FaSearch, FaStar } from "react-icons/fa";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -1301,7 +1300,6 @@ function SuperAdminDashboardContent() {
             </div>
           </div>
         </section>
-        <AssistedRegistrationCard />
 
         {/* Quick-navigation search */}
         <div className="relative mb-6">
