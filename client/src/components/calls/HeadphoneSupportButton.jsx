@@ -26,12 +26,12 @@ import { useSocket } from '../../hooks/useSocket';
 
 const SUPER_ADMIN_TABS = [
   { id: 'all', label: 'All' },
-  { id: 'admin', label: 'Admins' },
+  { id: 'admins', label: 'Admins' },
   { id: 'landlord', label: 'Landlords' },
   { id: 'tenant', label: 'Tenants' },
   { id: 'agent', label: 'Agents' },
   { id: 'marketing_agent', label: 'Marketing' },
-  { id: 'lawyer', label: 'Lawyers' },
+  { id: 'lawyers', label: 'Lawyers' },
 ];
 
 const HISTORY_FILTERS = [

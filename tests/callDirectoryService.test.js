@@ -80,6 +80,29 @@ test('Super Admin gets platform_all policy and can call anyone on the platform',
   }
 });
 
+test('Super Admin directory supports both current and older Admins and Lawyers tabs', async () => {
+  const { getCallDirectory } = require('../services/callDirectoryService');
+  const caller = { id: 100, user_type: 'super_admin' };
+  const users = ['admin', 'lga_admin', 'state_admin', 'recruitment_admin', 'zonal_support_admin',
+    'super_financial_admin', 'transportation_admin', 'lawyer', 'state_lawyer', 'super_lawyer',
+    'tenant', 'landlord', 'marketing_agent'].map((user_type, index) => ({
+    id: index + 1, full_name: user_type, user_type,
+  }));
+  const db = { query: async (sql, params) => {
+    assert.match(sql, /id <> \$1.*deleted_at IS NULL.*is_active/);
+    assert.match(sql, /user_type = ANY/);
+    return { rows: users.filter((u) => params[1].includes(u.user_type)) };
+  } };
+  for (const role of ['admin', 'admins']) {
+    const directory = await getCallDirectory(caller, { role }, db);
+    assert.deepEqual(directory.contacts.map(u => u.id).sort((a,b) => a-b), [1,2,3,4,5,6,7,8,9,10]);
+  }
+  for (const role of ['lawyer', 'lawyers']) {
+    const directory = await getCallDirectory(caller, { role }, db);
+    assert.deepEqual(directory.contacts.map(u => u.id).sort((a,b) => a-b), [8,9,10]);
+  }
+});
+
 test('Marketing Agent can call their team lead but cannot call the Super Admin or other agents', async () => {
   const { getCallerPolicy, canUserInitiateDirectCall, getCallDirectory } = require('../services/callDirectoryService');
 

@@ -334,6 +334,11 @@ describe('HeadphoneSupportButton', () => {
     expect(modal.textContent).toContain('Tenants');
     expect(modal.textContent).toContain('Admins');
     expect(modal.textContent).toContain('Chidi Landlord');
+    await act(async () => fireEvent.click(within(modal).getByRole('button', { name: 'Admins', exact: true })));
+    expect(api.get).toHaveBeenCalledWith('/calls/directory', { params: { role: 'admins' } });
+    await act(async () => fireEvent.click(within(modal).getByRole('button', { name: 'Lawyers', exact: true })));
+    expect(api.get).toHaveBeenCalledWith('/calls/directory', { params: { role: 'lawyers' } });
+    await act(async () => fireEvent.click(within(modal).getByRole('button', { name: 'All', exact: true })));
 
     const row = within(modal).getByTestId('directory-contact-99');
     expect(within(row).getByRole('button', { name: 'Voice call Chidi Landlord' })).toBeTruthy();

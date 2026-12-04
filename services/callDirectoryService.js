@@ -497,11 +497,12 @@ const getCallDirectory = async (caller, filters = {}, db, isUserOnline) => {
     let pIdx = 2;
 
     if (roleFilter && roleFilter !== 'all') {
-      if (roleFilter === 'admins') {
+      // Older web/mobile clients send "admin" for the whole Admins tab.
+      if (roleFilter === 'admins' || roleFilter === 'admin') {
         where.push(`user_type = ANY($${pIdx}::text[])`);
-        params.push(ALL_ADMIN_ROLES);
+        params.push(expandDbRoles([...ALL_ADMIN_ROLES, 'zonal_support_admin']));
         pIdx += 1;
-      } else if (roleFilter === 'lawyers') {
+      } else if (roleFilter === 'lawyers' || roleFilter === 'lawyer') {
         where.push(`user_type = ANY($${pIdx}::text[])`);
         params.push(['lawyer', 'state_lawyer', 'zonal_lawyer', 'super_lawyer']);
         pIdx += 1;
