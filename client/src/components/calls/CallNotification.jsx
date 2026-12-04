@@ -64,7 +64,9 @@ const CallNotification = ({
                   })
               : isAcceptedNotice
                 ? t('call_notification.accepted_notice', 'The call request has been accepted.')
-                : t('call_notification.waiting_for_receiver', 'Waiting for the receiver to accept.')}
+                : call.receiverAlerted
+                  ? t('call_notification.receiver_ringing', 'Ringing…')
+                  : t('call_notification.reaching_receiver', 'Connecting to the receiver…')}
           </p>
 
           {call.propertyTitle && (

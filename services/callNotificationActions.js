@@ -11,6 +11,20 @@ function verifyToken(token, callId) {
   if (claims.callId !== callId || !Number.isSafeInteger(claims.receiverId) || claims.receiverId <= 0) throw Error('Invalid call notification');
   return claims;
 }
+// A device can confirm that it presented the incoming alert, not that a person
+// heard a ringtone. The receiver and still-ringing call are checked in SQL.
+async function confirmAlertPresented(db, callId, receiverId, emit) {
+  const row = (await db.query(
+    "SELECT caller_id FROM call_sessions WHERE id=$1 AND receiver_id=$2 AND status='ringing' AND requested_at > NOW() - ($3::int * INTERVAL '1 millisecond')",
+    [callId, receiverId, Number(process.env.CALL_RING_TIMEOUT_MS || 45000)]
+  )).rows[0];
+  if (!row) return false;
+  const event = { callId, receiverAlerted: true };
+  emit(row.caller_id, 'call:alert-presented', event);
+  // Each application worker has its own socket connections.
+  await db.query("SELECT pg_notify('rentalhub_call_alert',$1)", [JSON.stringify({ callerId: row.caller_id, ...event })]);
+  return true;
+}
 function createHandlers({ db, emit, notifyStopped }) {
   const authorize = req => verifyToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''), req.params.callId);
   const status = async (req, res) => {
@@ -36,6 +50,13 @@ function createHandlers({ db, emit, notifyStopped }) {
       return res.json({ success: true });
     } catch { return res.status(503).json({ success: false }); }
   };
-  return { status, decline };
+  const presented = async (req, res) => {
+    let claims; try { claims = authorize(req); } catch { return res.status(401).json({ success: false }); }
+    try {
+      const confirmed = await confirmAlertPresented(db, req.params.callId, claims.receiverId, emit);
+      return res.json({ success: true, confirmed });
+    } catch { return res.status(503).json({ success: false }); }
+  };
+  return { status, decline, presented };
 }
-module.exports = { issueToken, verifyToken, createHandlers };
+module.exports = { issueToken, verifyToken, createHandlers, confirmAlertPresented };

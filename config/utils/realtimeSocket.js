@@ -1321,6 +1321,18 @@ const configureRealtimeSocket = (io) => {
       }
     });
 
+    socket.on('call:alert-presented', async (payload = {}, callback) => {
+      if (!/^[0-9a-f-]{36}$/i.test(payload.callId || '')) return;
+      try {
+        const confirmed = await require('../../services/callNotificationActions').confirmAlertPresented(
+          db, payload.callId, user.id, require('./realtimeEmitter').emitToUser
+        );
+        if (typeof callback === 'function') callback({ success: confirmed });
+      } catch {
+        if (typeof callback === 'function') callback({ success: false });
+      }
+    });
+
     socket.on('call:accept', async (payload = {}, callback) => {
       let call = activeCalls.get(payload.callId);
       if (!call || call.status !== 'ringing') {

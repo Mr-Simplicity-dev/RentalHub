@@ -95,3 +95,12 @@ test('incoming call notice uses a viewport-bounded portal and keeps accept/rejec
   await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Reject' })));
   expect(reject).toHaveBeenCalledWith('1');
 });
+
+test('outgoing calls say connecting until the receiving device confirms its alert', async () => {
+  const outgoing = { ...props.call, receiverOnline: false };
+  await act(async () => root.render(<CallNotification outgoingCall={outgoing} />));
+  expect(within(document.body).getByText('Connecting to the receiver…')).toBeTruthy();
+  expect(within(document.body).queryByText('Ringing…')).toBeNull();
+  await act(async () => root.render(<CallNotification outgoingCall={{ ...outgoing, receiverAlerted: true }} />));
+  expect(within(document.body).getByText('Ringing…')).toBeTruthy();
+});

@@ -43,7 +43,7 @@ test('status and decline reject missing, expired or ordinary login tokens before
   });
   for (const signed of ['', jwt.sign({
     id: 2
-  }, process.env.JWT_SECRET), actions.issueToken(id, 2, '2000-01-01T00:00:00.000Z')]) for (const method of ['status', 'decline']) {
+  }, process.env.JWT_SECRET), actions.issueToken(id, 2, '2000-01-01T00:00:00.000Z')]) for (const method of ['status', 'decline', 'presented']) {
     const res = response();
     await handlers[method]({
       params: {
@@ -56,6 +56,48 @@ test('status and decline reject missing, expired or ordinary login tokens before
     assert.equal(res.code, 401);
   }
   assert.equal(reads, 0);
+});
+test('only the actual receiver of an unexpired ringing call can confirm alert presentation', async () => {
+  const pg = new PGlite();
+  try {
+    await pg.exec("CREATE TABLE call_sessions(id uuid PRIMARY KEY, caller_id int, receiver_id int, status text, requested_at timestamptz)");
+    await pg.query("INSERT INTO call_sessions VALUES($1,1,2,'ringing',NOW())", [id]);
+    const events = [], broadcasts = [];
+    const db = { query: (sql, args) => {
+      if (sql.includes('pg_notify')) { broadcasts.push(JSON.parse(args[0])); return Promise.resolve({rows: []}); }
+      return pg.query(sql, args);
+    }};
+    const emit = (...event) => events.push(event);
+    assert.equal(await actions.confirmAlertPresented(db, id, 3, emit), false);
+    assert.equal(events.length, 0);
+    const handlers = actions.createHandlers({ db, emit, notifyStopped() {} });
+    const res = response();
+    await handlers.presented({params:{callId:id},headers:{authorization:'Bearer '+token()}}, res);
+    assert.deepEqual(res.body, {success:true,confirmed:true});
+    assert.deepEqual(events, [[1,'call:alert-presented',{callId:id,receiverAlerted:true}]]);
+    assert.deepEqual(broadcasts, [{callerId:1,callId:id,receiverAlerted:true}]);
+    await pg.query("UPDATE call_sessions SET status='accepted' WHERE id=$1", [id]);
+    assert.equal(await actions.confirmAlertPresented(db, id, 2, emit), false);
+    await pg.query("UPDATE call_sessions SET status='ringing', requested_at=NOW()-INTERVAL '1 day' WHERE id=$1", [id]);
+    assert.equal(await actions.confirmAlertPresented(db, id, 2, emit), false);
+    assert.equal(events.length, 1);
+  } finally { await pg.close(); }
+});
+test('a different socket worker relays the alert confirmation to the caller only', async () => {
+  const { EventEmitter } = require('node:events');
+  const { createBridge } = require('../services/callStateBridge');
+  const connection = new EventEmitter();
+  const queries = [], emitted = [];
+  connection.query = async sql => { queries.push(sql); };
+  connection.release = () => {};
+  const bridge = createBridge({db:{connect:async()=>connection},emit:(...args)=>emitted.push(args)});
+  try {
+    await bridge.start();
+    assert.ok(queries.includes('LISTEN rentalhub_call_alert'));
+    connection.emit('notification', {channel:'rentalhub_call_alert',payload:JSON.stringify({callerId:1,callId:id,receiverAlerted:true})});
+    connection.emit('notification', {channel:'rentalhub_call_alert',payload:'invalid'});
+    assert.deepEqual(emitted, [[1,'call:alert-presented',{callId:id,receiverAlerted:true}]]);
+  } finally { await bridge.stop(); }
 });
 test('real SQL keeps decline bound to the recipient and permits only one ringing transition', async () => {
   const pg = new PGlite();
@@ -190,6 +232,7 @@ test('call notification checks use a separate limiter from voice sign-in tokens'
   const source = fs.readFileSync(require.resolve('../routes/voice'), 'utf8');
   assert.match(source, /notification-status', callNotificationLimiter/);
   assert.match(source, /notification-decline', callNotificationLimiter/);
+  assert.match(source, /notification-presented', callNotificationLimiter/);
   const limits = require('../config/middleware/securityRateLimiters');
   assert.equal(typeof limits.callNotificationLimiter, 'function');
   assert.notEqual(limits.callNotificationLimiter, limits.voiceTokenLimiter);

@@ -42,7 +42,21 @@ export const SocketProvider = ({ children }) => {
   const [onlineUserIds, setOnlineUserIds] = useState(() => new Set());
   const [incomingCall, setIncomingCall] = useState(null);
   const [outgoingCall, setOutgoingCall] = useState(null);
-  const callSounds = useCallSounds(incomingCall || outgoingCall, incomingCall ? 'incoming' : 'outgoing');
+  const outgoingCallRef = useRef(null);
+  outgoingCallRef.current = outgoingCall;
+  const callSounds = useCallSounds(incomingCall || (outgoingCall?.receiverAlerted ? outgoingCall : null), incomingCall ? 'incoming' : 'outgoing');
+  useEffect(() => {
+    if (incomingCall?.callId && socket?.connected && document.visibilityState === 'visible') {
+      socket.emit('call:alert-presented', { callId: incomingCall.callId });
+    }
+    const onVisible = () => {
+      if (incomingCall?.callId && socket?.connected && document.visibilityState === 'visible') {
+        socket.emit('call:alert-presented', { callId: incomingCall.callId });
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [incomingCall?.callId, socket, connected]);
   const [activeCallNotice, setActiveCallNotice] = useState(null);
   const [activeMediaCall, setActiveMediaCall] = useState(null);
   const [mediaCallStatus, setMediaCallStatus] = useState('idle');
@@ -442,13 +456,15 @@ export const SocketProvider = ({ children }) => {
 
     nextSocket.on('call:outgoing', (call) => {
       setOutgoingCall(call);
-      if (call.receiverOnline === false) {
-        toast.info('Call notification sent. The receiver is currently offline.');
-      } else if (call.isSupport) {
+      if (call.isSupport) {
         toast.info('Connecting you to support...');
       } else {
         toast.info(`Calling ${call.receiver?.full_name || 'receiver'}...`);
       }
+    });
+
+    nextSocket.on('call:alert-presented', ({ callId }) => {
+      setOutgoingCall(current => current?.callId === callId ? { ...current, receiverAlerted: true } : current);
     });
 
     nextSocket.on('call:accepted', (call) => {
@@ -477,11 +493,14 @@ export const SocketProvider = ({ children }) => {
     });
 
     nextSocket.on('call:missed', (call) => {
+      const outgoing = outgoingCallRef.current?.callId === call.callId ? outgoingCallRef.current : null;
       setIncomingCall(null);
       setOutgoingCall(null);
       setActiveCallNotice(null);
       cleanupMediaResources();
-      toast.warning('Call missed');
+      toast.warning(outgoing
+        ? outgoing.receiverAlerted ? 'No answer' : 'Call not answered. Receiver alert was not confirmed.'
+        : 'Call missed');
     });
 
     nextSocket.on('call:ended', () => {
