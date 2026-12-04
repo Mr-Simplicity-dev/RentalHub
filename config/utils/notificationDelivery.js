@@ -18,8 +18,14 @@ async function sendOrdinaryPush(userId, notification, { q = db, sendPush = push.
   try {
     const preferences = (await q.query('SELECT preferences FROM user_notification_preferences WHERE user_id=$1', [userId])).rows[0]?.preferences || {};
     if (preferences[preferenceFor(notification.data)] === false) return { sent: 0, disabled: true };
-    const badge = notification.badge ?? await unread.getPushBadgeCount(userId, q);
-    return await sendPush(userId, { ...notification, badge: Math.max(0, Number(badge) || 0) }, { q });
+    const activity = await unread.getUnreadActivityCount(userId, q);
+    const badge = notification.badge ?? activity.total;
+    return await sendPush(userId, { ...notification, badge: Math.max(0, Number(badge) || 0),
+      data: { ...(notification.data || {}), unreadActivity: {
+        total: activity.total, missed: activity.unreadMissedCalls, messages: activity.unreadMessages,
+        updates: activity.unreadOtherUpdates, asOf: activity.asOf
+      } }
+    }, { q });
   } catch (error) {
     logger.warn('Background notification delivery failed:', error.message);
     return { sent: 0, error: 'delivery-unavailable' };
@@ -29,11 +35,18 @@ async function sendOrdinaryPush(userId, notification, { q = db, sendPush = push.
 async function deliverNotification(notification, options = {}) {
   if (!notification?.id || !notification.user_id) return { sent: 0 };
   const relatedId = Number(notification.related_id);
-  const link = notification.link || (notification.related_type === 'fumigation_cleaning_booking' && Number.isSafeInteger(relatedId) && relatedId > 0 ? `/fumigation-cleaning/bookings/${relatedId}` : '');
+  const hasId = Number.isSafeInteger(relatedId) && relatedId > 0;
+  const related = String(notification.related_type || '').toLowerCase();
+  const type = String(notification.type || '');
+  const link = notification.link || (related === 'fumigation_cleaning_booking' && hasId ? `/fumigation-cleaning/bookings/${relatedId}`
+    : related === 'property' && hasId ? `/properties/${relatedId}`
+    : related === 'payment' && hasId ? `/payment-history?paymentId=${relatedId}`
+    : /payment|wallet|receipt/.test(type) ? '/payment-history' : '');
   return sendOrdinaryPush(notification.user_id, {
     title: notification.title,
     body: notification.message,
-    data: { notificationId: String(notification.id), type: String(notification.type || ''), link },
+    data: { notificationId: String(notification.id), type, link,
+      ...(type === 'missed_call' ? { screen: 'CallHistory' } : {}) },
     channelId: notification.type === 'message' ? 'messages' : 'general',
   }, options);
 }

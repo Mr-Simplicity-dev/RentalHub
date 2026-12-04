@@ -25,7 +25,8 @@ function fixture(preferences = {}) {
         rows: sql.includes('SELECT preferences') ? [{
           preferences
         }] : [{
-          count: sql.includes('FROM messages') ? 3 : 4
+          count: sql.includes('FROM messages') ? 3 : 4,
+          missed_count: 2
         }]
       };
     }
@@ -51,11 +52,21 @@ test('property alerts retain public copy, use the combined unread count, and do 
   assert.equal(payload.title, notification.title);
   assert.equal(payload.body, notification.message);
   assert.equal(payload.badge, 7);
+  assert.deepEqual({ ...payload.data.unreadActivity, asOf: 0 }, { total: 7, missed: 2, messages: 3, updates: 2, asOf: 0 });
   assert.equal(payload.data.notificationId, '7');
   assert.equal(payload.data.link, '/properties/123');
   assert.equal(payload.channelId, 'general');
   assert.equal(options.q, f.q);
   assert.equal(f.queries.some(([sql]) => /UPDATE|DELETE|INSERT/.test(sql)), false);
+});
+test('missed calls and related property/payment records carry exact destinations and unread breakdowns', async () => {
+  const f = fixture();
+  await deliverNotification({ ...notification, type: 'missed_call', link: null }, f);
+  assert.equal(f.sent[0][1].data.screen, 'CallHistory');
+  await deliverNotification({ ...notification, link: null, related_type: 'property', related_id: 42 }, f);
+  assert.equal(f.sent[1][1].data.link, '/properties/42');
+  await deliverNotification({ ...notification, type: 'payment_confirmation', link: null, related_type: 'payment', related_id: 21 }, f);
+  assert.equal(f.sent[2][1].data.link, '/payment-history?paymentId=21');
 });
 test('each notification category honours its existing choice without disabling other categories', async () => {
   for (const [type, key] of [['message', 'pushMessages'], ['dispute_update', 'pushMessages'], ['missed_call', 'pushMessages'], ['payment_confirmation', 'pushPayments'], ['application_approved', 'pushApplications'], ['booking_confirmation', 'pushBookings'], ['staff_verification', 'adminAlerts'], ['property_posted', 'updateAlerts']]) {

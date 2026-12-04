@@ -36,20 +36,40 @@ const countUnreadMessages = (userId, q = db) =>
     'messages', q
   );
 
+const countNotificationBreakdown = async (userId, q) => {
+  try {
+    const result = await q.query(
+      "SELECT COUNT(*)::int AS count, COUNT(*) FILTER (WHERE type = 'missed_call')::int AS missed_count FROM notifications WHERE user_id = $1 AND is_read = FALSE",
+      [userId]
+    );
+    const count = Math.max(0, Number(result.rows[0]?.count) || 0);
+    return { count, missed: Math.min(count, Math.max(0, Number(result.rows[0]?.missed_count) || 0)) };
+  } catch (error) {
+    logger.warn(`Unread activity (notification breakdown) failed: ${error.message}`);
+    return { count: 0, missed: 0 };
+  }
+};
+
 exports.getUnreadActivityCount = async (userId, q = db) => {
   if (!userId) {
-    return { total: 0, unreadNotifications: 0, unreadMessages: 0 };
+    return { total: 0, unreadNotifications: 0, unreadMessages: 0, unreadMissedCalls: 0, unreadOtherUpdates: 0, asOf: Date.now() };
   }
 
-  const [unreadNotifications, unreadMessages] = await Promise.all([
-    countUnreadNotifications(userId, q),
+  const asOf = Date.now();
+  const [notifications, unreadMessages] = await Promise.all([
+    countNotificationBreakdown(userId, q),
     countUnreadMessages(userId, q),
   ]);
+  const unreadNotifications = notifications.count;
+  const unreadMissedCalls = notifications.missed;
 
   return {
     total: unreadNotifications + unreadMessages,
     unreadNotifications,
     unreadMessages,
+    unreadMissedCalls,
+    unreadOtherUpdates: unreadNotifications - unreadMissedCalls,
+    asOf,
   };
 };
 

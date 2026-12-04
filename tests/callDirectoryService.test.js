@@ -260,6 +260,7 @@ test('markIncomingMissedCallsAsViewed only clears the signed-in receiver missed-
 
   assert.equal(updatedCount, 3);
   assert.match(query[0], /receiver_id = \$1 AND status = 'missed' AND receiver_viewed_at IS NULL/);
+  assert.match(query[0], /UPDATE notifications SET is_read = TRUE\s+WHERE user_id = \$1 AND type = 'missed_call' AND is_read = FALSE/);
   assert.deepEqual(query[1], [22]);
   assert.equal(await markIncomingMissedCallsAsViewed(0, { query: async () => { throw new Error('must not query'); } }), 0);
 });

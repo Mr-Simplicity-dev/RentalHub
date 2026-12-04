@@ -720,12 +720,17 @@ const markIncomingMissedCallsAsViewed = async (userId, db) => {
   const id = Number(userId);
   if (!Number.isSafeInteger(id) || id <= 0) return 0;
   const result = await db.query(
-    `UPDATE call_sessions
+    `WITH viewed AS (UPDATE call_sessions
      SET receiver_viewed_at = NOW()
-     WHERE receiver_id = $1 AND status = 'missed' AND receiver_viewed_at IS NULL`,
+     WHERE receiver_id = $1 AND status = 'missed' AND receiver_viewed_at IS NULL
+     RETURNING id), read_notifications AS (
+       UPDATE notifications SET is_read = TRUE
+       WHERE user_id = $1 AND type = 'missed_call' AND is_read = FALSE
+       RETURNING id
+     ) SELECT COUNT(*)::int AS count FROM viewed`,
     [id]
   );
-  return Number(result.rowCount || 0);
+  return Number(result.rows?.[0]?.count ?? result.rowCount ?? 0);
 };
 
 const getCallHistory = async (caller, filters = {}, db, isUserOnline) => {

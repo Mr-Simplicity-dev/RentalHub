@@ -259,6 +259,9 @@ router.get('/unread/activity', authenticate, async (req, res) => {
         unread_count: counts.total,
         unread_notifications: counts.unreadNotifications,
         unread_messages: counts.unreadMessages,
+        unread_missed_calls: counts.unreadMissedCalls,
+        unread_other_updates: counts.unreadOtherUpdates,
+        as_of: counts.asOf,
       },
     });
   } catch (error) {
