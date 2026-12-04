@@ -4497,6 +4497,7 @@
     "close_camera": "Pa Kámẹ́rà"
   },
   "audio_call": {
+    "on_hold": "Ìpè wà ní ìdádúró",
     "requesting_microphone": "Ń béèrè ààyè máíkìròfóònù...",
     "requesting_camera": "Ń béèrè ààyè kámẹ́rà...",
     "connecting": "Ń sopọ̀...",

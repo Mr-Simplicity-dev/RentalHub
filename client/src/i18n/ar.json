@@ -4242,6 +4242,7 @@
     "close_camera": "إغلاق الكاميرا"
   },
   "audio_call": {
+    "on_hold": "المكالمة قيد الانتظار",
     "requesting_microphone": "جارٍ طلب الوصول إلى الميكروفون...",
     "requesting_camera": "جارٍ طلب الوصول إلى الكاميرا...",
     "connecting": "جارٍ الاتصال...",

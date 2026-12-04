@@ -4242,6 +4242,7 @@
     "close_camera": "关闭摄像头"
   },
   "audio_call": {
+    "on_hold": "通话暂停",
     "requesting_microphone": "正在请求麦克风权限...",
     "requesting_camera": "正在请求摄像头权限...",
     "connecting": "连接中...",

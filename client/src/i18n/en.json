@@ -4488,6 +4488,7 @@
     "close_camera": "Close Camera"
   },
   "audio_call": {
+    "on_hold": "Call on hold",
     "requesting_microphone": "Requesting microphone access...",
     "requesting_camera": "Requesting camera access...",
     "connecting": "Connecting...",

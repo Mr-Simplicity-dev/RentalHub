@@ -85,7 +85,8 @@ const AudioCallPanel = ({
   }, [remoteHasVideo, remoteMediaMode]);
   const showVideoRequest = !originallyVideo && !videoAccepted && !cameraEnabled && remoteMediaMode === 'camera';
   const isVideoCall = originallyVideo || cameraEnabled || screenSharing || hadRemoteVideo || remoteHasVideo || ['camera', 'screen'].includes(remoteMediaMode);
-  const showRemoteVideo = remoteHasVideo && remoteMediaMode !== 'off' && !showVideoRequest;
+  const callOnHold = remoteMediaMode === 'hold';
+  const showRemoteVideo = remoteHasVideo && remoteMediaMode !== 'off' && !callOnHold && !showVideoRequest;
   const mediaLabel = getCallLabel(isVideoCall && !originallyVideo ? { ...call, callType: 'video' } : call);
 
   useEffect(() => {
@@ -110,7 +111,7 @@ const AudioCallPanel = ({
 
   return (
     <div className="fixed bottom-3 left-3 right-3 z-[125] mx-auto max-h-[calc(100vh-1.5rem)] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl border border-gray-100 bg-white shadow-2xl sm:bottom-4 sm:left-auto sm:right-6 sm:max-w-md sm:rounded-2xl">
-      <audio ref={audioRef} autoPlay playsInline />
+      <audio ref={audioRef} autoPlay playsInline muted={callOnHold} />
 
       {isVideoCall && (
         <div className="relative aspect-video bg-gray-950">
@@ -125,7 +126,7 @@ const AudioCallPanel = ({
           {!showRemoteVideo && <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gray-950 text-sm text-white">
             <img src="/rentalhub-mark.svg" alt="Amana RentalHub" className="h-14 w-14" />
             {showVideoRequest ? <><span>Video call requested</span><button type="button" className="rounded bg-green-600 px-3 py-2 font-semibold" onClick={() => setVideoAccepted(true)}>Accept video</button></>
-              : <span>{remoteMediaMode === 'off' || hadRemoteVideo ? 'Video paused' : t('audio_call.waiting_for_video', 'Waiting for video')}</span>}
+              : <span>{callOnHold ? t('audio_call.on_hold', 'Call on hold') : remoteMediaMode === 'off' || hadRemoteVideo ? 'Video paused' : t('audio_call.waiting_for_video', 'Waiting for video')}</span>}
           </div>}
 
           <div className="absolute bottom-2 right-2 h-20 w-28 overflow-hidden rounded-lg border border-white/30 bg-gray-900 shadow-lg sm:bottom-3 sm:right-3 sm:h-28 sm:w-40 sm:rounded-xl">
@@ -163,7 +164,7 @@ const AudioCallPanel = ({
             })}
           </p>
           <p className="mt-1 text-sm text-gray-600">
-            {statusText[status] ||
+            {callOnHold ? t('audio_call.on_hold', 'Call on hold') : statusText[status] ||
               t('audio_call.preparing_call', 'Preparing {{label}} call', {
                 label: mediaLabel.toLowerCase(),
               })}

@@ -4242,6 +4242,7 @@
     "close_camera": "Закрыть камеру"
   },
   "audio_call": {
+    "on_hold": "Вызов на удержании",
     "requesting_microphone": "Запрос доступа к микрофону...",
     "requesting_camera": "Запрос доступа к камере...",
     "connecting": "Подключение...",

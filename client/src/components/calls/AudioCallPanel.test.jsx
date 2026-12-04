@@ -42,3 +42,15 @@ test('a shared screen is visible in an audio call and a stopped camera hides the
   expect(within(host).getByAltText('Amana RentalHub')).toBeTruthy();
   expect(host.querySelector('video').className).toContain('invisible');
 });
+
+test('audio and video callers see hold, hide incoming frames and resume on the same call', async () => {
+  await render({ remoteMediaMode: 'hold' });
+  expect(within(host).getByText('Call on hold')).toBeTruthy();
+  expect(host.querySelector('audio').muted).toBe(true);
+  await render({ remoteMediaMode: 'camera', remoteStream: stream, call: { ...props.call, callType: 'video' } });
+  expect(host.querySelector('video').className).not.toContain('invisible');
+  expect(host.querySelector('audio').muted).toBe(false);
+  await render({ remoteMediaMode: 'hold', remoteStream: stream, call: { ...props.call, callType: 'video' } });
+  expect(within(host).getAllByText('Call on hold').length).toBeGreaterThan(0);
+  expect(host.querySelector('video').className).toContain('invisible');
+});

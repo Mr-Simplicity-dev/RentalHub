@@ -1784,7 +1784,7 @@ const configureRealtimeSocket = (io) => {
     socket.on('call:signal:media-state', (payload = {}, callback) => {
       const call = activeCalls.get(payload.callId);
       const targetUserId = getOtherParticipantId(call, user.id);
-      if (!call || call.status !== 'accepted' || !targetUserId || !['camera', 'screen', 'off'].includes(payload.mode)) {
+      if (!call || call.status !== 'accepted' || !targetUserId || !['camera', 'screen', 'off', 'hold'].includes(payload.mode)) {
         if (typeof callback === 'function') callback({ success: false, message: 'Cannot relay media state for this call' });
         return;
       }

@@ -4242,6 +4242,7 @@
     "close_camera": "Fermer la caméra"
   },
   "audio_call": {
+    "on_hold": "Appel en attente",
     "requesting_microphone": "Demande d'accès au microphone...",
     "requesting_camera": "Demande d'accès à la caméra...",
     "connecting": "Connexion...",

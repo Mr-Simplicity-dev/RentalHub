@@ -512,7 +512,7 @@ export const SocketProvider = ({ children }) => {
 
     nextSocket.on('call:signal:media-state', (payload = {}) => {
       if (String(activeMediaCallRef.current?.callId) === String(payload.callId) &&
-          ['camera', 'screen', 'off'].includes(payload.mode)) setRemoteMediaMode(payload.mode);
+          ['camera', 'screen', 'off', 'hold'].includes(payload.mode)) setRemoteMediaMode(payload.mode);
     });
 
     nextSocket.on('call:signal:offer', async (payload) => {

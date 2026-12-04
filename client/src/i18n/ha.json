@@ -4497,6 +4497,7 @@
     "close_camera": "Rufe Kyamara"
   },
   "audio_call": {
+    "on_hold": "An dakatar da kira na ɗan lokaci",
     "requesting_microphone": "Ana neman izinin makirufo...",
     "requesting_camera": "Ana neman izinin kyamara...",
     "connecting": "Ana haɗawa...",
