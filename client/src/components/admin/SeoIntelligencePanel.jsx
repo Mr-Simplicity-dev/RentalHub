@@ -1,17 +1,17 @@
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, Legend } from 'recharts';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import api from '../../services/api';
 const tabs = ['Connections', 'Search performance', 'Keywords', 'Competitors', 'Opportunities', 'Content plans', 'Technical checks', 'History', 'Settings'];
 const metric = value => value === null || value === undefined ? 'Not available' : Number(value).toLocaleString('en-NG', {
   maximumFractionDigits: 2
 });
 const Table = ({
-  rows = [],
+  rows: suppliedRows = [],
   columns
-}) => !rows.length ? <p className="py-4 text-sm text-gray-600">No recorded data for this view.</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{columns.map(([key, label]) => <th className="p-3 border-b" key={key}>{label}</th>)}</tr></thead><tbody>{rows.map((row, i) => <tr key={row.id || row.label || i}>{columns.map(([key]) => <td className="p-3 border-b align-top max-w-xs break-words" key={key}>{typeof row[key] === 'object' ? JSON.stringify(row[key]) : String(row[key] ?? 'Not available')}</td>)}</tr>)}</tbody></table></div>;
+}) => { const rows = Array.isArray(suppliedRows) ? suppliedRows.filter(row => row && typeof row === 'object') : []; return !rows.length ? <p className="py-4 text-sm text-gray-600">No recorded data for this view.</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{columns.map(([key, label]) => <th className="p-3 border-b" key={key}>{label}</th>)}</tr></thead><tbody>{rows.map((row, i) => <tr key={row.id || row.label || i}>{columns.map(([key]) => <td className="p-3 border-b align-top max-w-xs break-words" key={key}>{typeof row[key] === 'object' ? JSON.stringify(row[key]) : String(row[key] ?? 'Not available')}</td>)}</tr>)}</tbody></table></div>; };
 export default function SeoIntelligencePanel() {
   const [tab, setTab] = useState('Connections'),
-    [data, setData] = useState(null),
+    [dataState, setDataState] = useState(null),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [start, setStart] = useState(''),
@@ -21,7 +21,7 @@ export default function SeoIntelligencePanel() {
     [country, setCountry] = useState(''),
     [device, setDevice] = useState(''),
     [input, setInput] = useState(''),
-    [result, setResult] = useState(null),
+    [resultState, setResultState] = useState(null),
     [plan, setPlan] = useState({
       title: '',
       cluster: '',
@@ -36,6 +36,15 @@ export default function SeoIntelligencePanel() {
     [keywordOffset, setKeywordOffset] = useState(0),
     [researchResult, setResearchResult] = useState(null),
     [auditUrls, setAuditUrls] = useState('');
+  const loadGeneration = useRef(0);
+  const activeTab = useRef(tab);
+  activeTab.current = tab;
+  const rawData = dataState?.tab === tab ? dataState.value : null;
+  const listTab = ['Connections', 'Keywords', 'Competitors', 'Opportunities', 'Content plans', 'History'].includes(tab);
+  const data = listTab ? (Array.isArray(rawData) ? rawData.filter(row => row && typeof row === 'object') : []) : rawData;
+  const result = resultState?.tab === tab ? resultState.value : null;
+  const setData = value => setDataState({ tab, value });
+  const setResult = value => setResultState({ tab, value });
   const filters = {
     ...(start ? {
       start
@@ -53,8 +62,9 @@ export default function SeoIntelligencePanel() {
     setError('');
     try {
       const r = await api[method]('/admin/seo' + path, body);
-      setResult(r.data.data);
-      return r.data.data;
+      const value = r.data.data ?? (path === '/rankings' ? r.data : null);
+      if (activeTab.current === tab) setResult(value);
+      return value;
     } catch (e) {
       setError(e.response?.data?.message || 'The request could not be completed.');
       return null;
@@ -63,6 +73,7 @@ export default function SeoIntelligencePanel() {
     }
   };
   const load = useCallback(async () => {
+    const generation = ++loadGeneration.current;
     const paths = {
       'Connections': '/integrations',
       'Search performance': '/search-console/performance',
@@ -75,7 +86,7 @@ export default function SeoIntelligencePanel() {
     };
     setData(null);
     setError('');
-    if (!paths[tab]) return;
+    if (!paths[tab]) { setBusy(false); return; }
     setBusy(true);
     try {
       const r = await api.get('/admin/seo' + paths[tab], tab === 'Keywords' ? {
@@ -84,11 +95,11 @@ export default function SeoIntelligencePanel() {
           offset: keywordOffset
         }
       } : undefined);
-      setData(r.data.data);
+      if (generation === loadGeneration.current && activeTab.current === tab) setData(r.data.data);
     } catch (e) {
-      setError(e.response?.data?.message || 'This data is not available.');
+      if (generation === loadGeneration.current && activeTab.current === tab) setError(e.response?.data?.message || 'This data is not available.');
     } finally {
-      setBusy(false);
+      if (generation === loadGeneration.current && activeTab.current === tab) setBusy(false);
     }
   }, [tab, keywordOffset]);
   useEffect(() => {

@@ -93,3 +93,18 @@ test('Google refresh failure is visible and never claims a successful sync', asy
   expect(screen.queryByText(/Google refresh: completed/)).toBeNull();
 });
 test('HTML audit accepts up to ten separate public URLs without changing inspection input',async()=>{api.post.mockResolvedValue({data:{data:{pages:[]}}});await render(<SeoIntelligencePanel/>);await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Technical checks',exact:true})));const batch=screen.getByRole('textbox',{name:/Optional HTML audit batch/});await act(async()=>fireEvent.change(batch,{target:{value:'https://rentalhub.com.ng/properties/1\nhttps://rentalhub.com.ng/nigeria/lagos'}}));await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Audit returned HTML'})));expect(api.post).toHaveBeenCalledWith('/admin/seo/technical-audit',{urls:['https://rentalhub.com.ng/properties/1','https://rentalhub.com.ng/nigeria/lagos']});});
+
+test('all SEO tabs switch safely between object, list and unavailable results', async () => {
+  api.get.mockImplementation(path => Promise.resolve({ data: { data:
+    path.endsWith('/performance') ? { summary: { clicks: 12 }, trend: null } :
+    path.endsWith('/settings') ? { config: { sync_days: 30 }, usage: null } :
+    path.endsWith('/integrations') ? [{ provider: 'search_console', status: 'connected' }] :
+    path.endsWith('/keywords') ? [{ id: 1, keyword: 'rental homes' }] : []
+  } }));
+  await render(<SeoIntelligencePanel />);
+  for (const name of ['Search performance','Keywords','Settings','Connections','Competitors','Opportunities','Content plans','History','Technical checks','Search performance','Keywords']) {
+    await act(async () => fireEvent.click(screen.getByRole('button', { name, exact: true })));
+    expect(screen.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  }
+  expect(screen.getByText('Saved keywords 1–1 of 0')).toBeInTheDocument();
+});
