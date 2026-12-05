@@ -607,7 +607,7 @@ app.use('/api/', limiter);
 
 // Request timeout — prevents hung connections from exhausting resources
 const requestTimeout = (timeoutMs) => (req, res, next) => {
-  const propertyMediaUpload = req.method === 'POST' && /^\/api\/properties(?:\/\d+\/(?:photos|clips))?\/?$/i.test(req.path);
+  const propertyMediaUpload = req.method === 'POST' && /^\/api\/properties(?:\/\d+\/(?:photos|clips)|\/live-capture\/photo)?\/?$/i.test(req.path);
   const deadline = propertyMediaUpload ? Math.max(timeoutMs, 240000) : timeoutMs;
   const timer = setTimeout(() => {
     if (!res.headersSent) {
@@ -1035,6 +1035,7 @@ const startBackgroundServices = () => {
   ensureSurveyBoundaryData();
 startPaymentJobs();
 startPropertyJobs();
+  require('./services/backgroundJobRuntime').cron.schedule('*/5 * * * *', () => require('./services/propertyCaptureTicketService').cleanupExpiredStagedPhotos(), { name: 'property-staged-photo-cleanup' });
 startMarketingCommissionJobs();
   startRentSavingsJobs();
   startSmsDeliveryJobs();

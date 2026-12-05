@@ -37,8 +37,19 @@ const AddProperty = () => {
   const [locationOptions, setLocationOptions] = useState([]);
   const [images, setImages] = useState([]);
   const [imageCaptureTokens, setImageCaptureTokens] = useState([]);
+  const stagedTokens = useRef(new Set());
+  const [uploadProgress, setUploadProgress] = useState(null);
   const [clips, setClips] = useState([]);
   const [clipCaptureTokens, setClipCaptureTokens] = useState([]);
+  const [captureClock, setCaptureClock] = useState(Date.now());
+  useEffect(() => {
+    if (!images.length && !clips.length) return;
+    const timer = setInterval(() => setCaptureClock(Date.now()), 1000);
+    setCaptureClock(Date.now());
+    return () => clearInterval(timer);
+  }, [images.length, clips.length]);
+  const captureDeadline = Math.min(...[...images, ...clips].map(item => item.captureExpiresAt || Infinity));
+  const captureMinutesLeft = Math.max(0, Math.ceil((captureDeadline - captureClock) / 60000));
   const [video, setVideo] = useState(null);
   const [structuredFeatures, setStructuredFeatures] = useState({});
   const locationPrefillAppliedRef = useRef(false);
@@ -188,10 +199,28 @@ const AddProperty = () => {
       fd.append('structured_features', JSON.stringify(structuredFeatures || {}));
       fd.append('image_capture_source', 'live_camera');
       fd.append('image_capture_tokens', JSON.stringify(imageCaptureTokens));
-      images.forEach((image) => fd.append('images', image));
+      fd.append('staged_photos', 'true');
       if (video) fd.append('video', video);
-      submissionAttempted.current = true;
-      const res = await propertyService.createProperty(fd);
+      let res = submissionAttempted.current ? await propertyService.getSubmission(submissionKey) : null;
+      if (!res?.data?.id) {
+        setUploadProgress(0);
+        for (let i = 0; i < images.length; i++) {
+          const token = imageCaptureTokens[i];
+          if (!stagedTokens.current.has(token)) {
+            const staged = await propertyService.stagePhoto(images[i], token);
+            if (!staged?.success) throw new Error(staged?.message || 'Photo upload failed');
+            stagedTokens.current.add(token);
+          }
+          setUploadProgress(Math.round((i + 1) / images.length * 100));
+        }
+        submissionAttempted.current = true;
+        try { res = await propertyService.createProperty(fd); }
+        catch (error) {
+          if (error.response && ![408, 502, 504, 524].includes(error.response.status)) throw error;
+          res = await propertyService.getSubmission(submissionKey).catch(() => null);
+          if (!res?.data?.id) throw error;
+        }
+      }
       if (!res.success) return toast.error(res.message || t('add_property.failed'));
 
       // Clips attach to the new property. They are optional, so a clips problem
@@ -218,12 +247,13 @@ const AddProperty = () => {
       }
     } catch (error) {
       if (error?.response?.data?.code === 'CAPTURE_SESSION_EXPIRED') { submissionAttempted.current = false; setStep(1); }
-      if (!error.response || [408, 502, 504].includes(error.response?.status)) {
+      if (!error.response || [408, 502, 504, 524].includes(error.response?.status)) {
         toast.error(t('add_property.submission_uncertain', 'We could not confirm submission. Keep this form open and retry safely without creating a duplicate listing.'));
       } else {
         toast.error(error?.response?.data?.errors?.[0]?.msg || error?.response?.data?.message || t('add_property.failed'));
       }
     } finally {
+      setUploadProgress(null);
       submitting.current = false;
       setLoading(false);
     }
@@ -322,6 +352,7 @@ const AddProperty = () => {
             onTokensChange={setImageCaptureTokens}
             disabled={loading}
           />
+          {Number.isFinite(captureDeadline) && <p role="status" className={`text-sm ${captureMinutesLeft <= 5 ? 'text-amber-800' : 'text-slate-600'}`}>{captureMinutesLeft === 0 ? t('add_property.capture_expired', 'Some captures have expired. Retake expired items.') : t('add_property.capture_time_left', 'Oldest capture expires in {{minutes}} minutes.', { minutes: captureMinutesLeft })}{captureMinutesLeft > 0 && captureMinutesLeft <= 5 ? ` ${t('add_property.submit_soon', 'Submit soon.')}` : ''}</p>}
           {images.length >= 8 && <p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-900">All eight photos captured. Record optional clips below or continue to review.</p>}
           <LivePropertyClipCapture
             claimCamera={claimCamera}
@@ -366,6 +397,7 @@ const AddProperty = () => {
             <p>{images.length} live photo(s) · {clips.length} optional clip(s)</p>
           </div>
 
+          {uploadProgress !== null && <p role="status" className="text-center text-sm text-slate-600">{uploadProgress < 100 ? `${t('add_property.uploading_photos', 'Uploading photos…')} ${uploadProgress}%` : t('add_property.saving_listing', 'Photos sent. Saving listing…')}</p>}
           <div className="flex gap-3">
             <button type="button" onClick={() => setStep(1)} className="btn w-full">
               ← Back

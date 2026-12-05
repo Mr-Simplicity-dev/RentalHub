@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const db = require('../config/middleware/database');
 
 const CAPTURE_TICKET_TTL_MS =
-  Number(process.env.PROPERTY_IMAGE_CAPTURE_TTL_MS) || 10 * 60 * 1000;
+  Number(process.env.PROPERTY_IMAGE_CAPTURE_TTL_MS) || 60 * 60 * 1000;
 
 const hashCaptureToken = (token) =>
   crypto.createHash('sha256').update(String(token)).digest('hex');
@@ -98,8 +98,36 @@ const getCommittedPhotoRetry = async (client, userId, hashes, propertyId) => {
   return result.rows.length === hashes.length ? result.rows : null;
 };
 
+// Only expired, unused staged photos are eligible. Keep the row locked until
+// Cloudinary confirms removal so concurrent submission cannot adopt it.
+const cleanupExpiredStagedPhotos = async () => {
+  const { cloudinary, ensureCloudinaryConfig } = require('../config/middleware/upload');
+  const client = await db.connect();
+  let errors = 0;
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(`SELECT token_hash, staged_photo_public_id
+      FROM property_capture_tickets WHERE consumed_at IS NULL AND expires_at <= NOW()
+      AND staged_photo_public_id IS NOT NULL ORDER BY expires_at LIMIT 5 FOR UPDATE SKIP LOCKED`);
+    if (rows.length) ensureCloudinaryConfig();
+    for (const row of rows) {
+      try {
+        const result = await cloudinary.uploader.destroy(row.staged_photo_public_id, { resource_type: 'image', timeout: 15000 });
+        if (!['ok', 'not found'].includes(result?.result)) throw new Error('Photo deletion not confirmed');
+        await client.query(`UPDATE property_capture_tickets SET staged_photo_url = NULL, staged_photo_public_id = NULL WHERE token_hash = $1`, [row.token_hash]);
+      } catch (error) { errors++; }
+    }
+    await client.query('COMMIT');
+    return { errors };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally { client.release(); }
+};
+
 module.exports = {
   CAPTURE_TICKET_TTL_MS,
+  cleanupExpiredStagedPhotos,
   consumeCaptureTickets,
   getCommittedClipRetry,
   getCommittedPhotoRetry,

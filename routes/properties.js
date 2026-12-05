@@ -13,7 +13,7 @@ const {
   isTenant,
 } = require('../config/middleware/auth');
 const audit = require('../config/middleware/auditMiddleware');
-const { uploadPropertyMedia, uploadPropertyPhotos, uploadPropertyClips } = require('../config/middleware/upload');
+const { uploadPropertyMedia, uploadPropertyPhotos, uploadPropertyClips, uploadStagedPropertyPhoto } = require('../config/middleware/upload');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
@@ -151,6 +151,8 @@ router.post(
 );
 
 // Create new property (with media)
+router.post('/live-capture/photo', authenticate, isLandlordOrAgent, uploadStagedPropertyPhoto, propertyController.stagePropertyPhoto);
+router.get('/submissions/:submissionKey', authenticate, isLandlordOrAgent, propertyController.getPropertySubmission);
 router.post(
   '/',
   authenticate,

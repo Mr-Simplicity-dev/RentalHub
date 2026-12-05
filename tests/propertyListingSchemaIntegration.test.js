@@ -223,6 +223,34 @@ test('valid listing saves against landlord_id, links photos, retries once, and a
     assert.equal(myPropertiesResponse.body.data[0].primary_photo, photos[0].photo_url);
     assert.equal(Number(myPropertiesResponse.body.data[0].photo_count), 1);
     assert.deepEqual(cleanedUploads, ['test/listing-photo', 'test/listing-photo']);
+
+    const stagedSession = response();
+    await propertyService.createPropertyImageCaptureSession({ user: { id: 7 }, logger: { error() {} } }, stagedSession);
+    assert.equal(stagedSession.body.data.expires_in_seconds, 3600);
+    const stagedToken = stagedSession.body.data.token;
+    const stageRequest = (filename) => ({ ...landlordRequest({ capture_token: stagedToken }), files: [{ path: 'https://test.invalid/staged-photo.jpg', filename, mimetype: 'image/jpeg' }] });
+    const stageResponse = response();
+    await propertyService.stagePropertyPhoto(stageRequest('test/staged-photo'), stageResponse);
+    assert.equal(stageResponse.body.success, true);
+    const duplicateStage = response();
+    await propertyService.stagePropertyPhoto(stageRequest('test/duplicate-stage'), duplicateStage);
+    assert.equal(duplicateStage.body.success, true);
+    assert.ok(cleanedUploads.includes('test/duplicate-stage'));
+    assert.ok(!cleanedUploads.includes('test/staged-photo'));
+    const stagedBody = { ...validBody, submission_key: 'staged-listing-submit-key-2026', image_capture_tokens: JSON.stringify([stagedToken]), staged_photos: 'true' };
+    const stagedRequest = { ...landlordRequest(stagedBody), files: {} };
+    const stagedResult = response();
+    await propertyService.createProperty(stagedRequest, stagedResult);
+    assert.equal(stagedResult.statusCode, 201);
+    const stagedId = stagedResult.body.data.id;
+    const statusResult = response();
+    await propertyService.getPropertySubmission({ ...stagedRequest, params: { submissionKey: stagedBody.submission_key } }, statusResult);
+    assert.equal(statusResult.body.data.id, stagedId);
+    const stagedRetry = response();
+    await propertyService.createProperty(stagedRequest, stagedRetry);
+    assert.equal(stagedRetry.body.already_submitted, true);
+    assert.equal(Number((await pg.query('SELECT COUNT(*) FROM properties')).rows[0].count), 2);
+    assert.ok(!cleanedUploads.includes('test/staged-photo'));
   } finally {
     db.query = originalQuery;
     db.connect = originalConnect;

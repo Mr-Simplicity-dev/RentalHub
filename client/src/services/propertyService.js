@@ -62,6 +62,15 @@ export const propertyService = {
     return response.data;
   },
 
+  stagePhoto: async (photo, token) => {
+    const data = new FormData();
+    data.append('capture_token', token);
+    data.append('photos', photo);
+    return (await api.post('/properties/live-capture/photo', data)).data;
+  },
+
+  getSubmission: async (key) => (await api.get(`/properties/submissions/${encodeURIComponent(key)}`)).data,
+
   // Update property
   updateProperty: async (id, propertyData) => {
     const response = await api.put(`/properties/${id}`, propertyData);
@@ -90,6 +99,15 @@ export const propertyService = {
 
   // Upload short live-camera clips that are slow-motioned into the tour video
   uploadClips: async (propertyId, files, captureTokens = [], shotKeys = []) => {
+    if (files.length > 1) {
+      const results = [];
+      for (let i = 0; i < files.length; i++) {
+        const result = await propertyService.uploadClips(propertyId, [files[i]], [captureTokens[i]], shotKeys.length ? [shotKeys[i]] : []);
+        if (!result.success) return result;
+        results.push(...(Array.isArray(result.data) ? result.data : []));
+      }
+      return { success: true, data: results };
+    }
     const formData = new FormData();
     formData.append('image_capture_source', 'live_camera');
     formData.append('image_capture_tokens', JSON.stringify(captureTokens));

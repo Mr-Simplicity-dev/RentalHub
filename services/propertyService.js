@@ -218,6 +218,10 @@ const ensurePropertySchema = async () => {
       ON property_capture_tickets (user_id, expires_at)
       WHERE consumed_at IS NULL;
 
+    ALTER TABLE property_capture_tickets
+      ADD COLUMN IF NOT EXISTS staged_photo_url TEXT,
+      ADD COLUMN IF NOT EXISTS staged_photo_public_id TEXT;
+
     CREATE TABLE IF NOT EXISTS tenant_property_unlocks (
       id SERIAL PRIMARY KEY,
       tenant_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -1362,6 +1366,61 @@ exports.createPropertyImageCaptureSession = async (req, res) => {
   }
 };
 
+// Upload one live photo per request so a large listing does not wait on all
+// Cloudinary transfers behind a single proxy deadline.
+exports.stagePropertyPhoto = async (req, res) => {
+  const files = req.files || [];
+  let retained = false;
+  let updateUncertain = false;
+  try {
+    await ensurePropertySchema();
+    const token = String(req.body.capture_token || '').trim();
+    if (files.length !== 1 || !/^[a-f0-9]{48}$/.test(token)) {
+      return res.status(400).json({ success: false, message: 'One live photo and its capture token are required.' });
+    }
+    const manager = await resolvePropertyManagerContext(req, res, { requiredPermission: 'can_manage_properties' });
+    if (!manager) return;
+    const file = files[0];
+    updateUncertain = true;
+    const result = await db.query(`UPDATE property_capture_tickets
+      SET staged_photo_url = $3, staged_photo_public_id = $4
+      WHERE token_hash = $1 AND user_id = $2 AND consumed_at IS NULL
+        AND expires_at > CURRENT_TIMESTAMP AND staged_photo_url IS NULL
+      RETURNING token_hash`, [hashCaptureToken(token), req.user.id, file.path, file.filename]);
+    retained = result.rows.length === 1;
+    updateUncertain = false;
+    if (!retained) {
+      const existing = await db.query(`SELECT token_hash FROM property_capture_tickets
+        WHERE token_hash = $1 AND user_id = $2 AND expires_at > CURRENT_TIMESTAMP
+          AND consumed_at IS NULL AND staged_photo_url IS NOT NULL`, [hashCaptureToken(token), req.user.id]);
+      if (!existing.rows.length) return res.status(403).json({ success: false, code: 'CAPTURE_SESSION_EXPIRED', message: 'Live photo session expired or is invalid.' });
+    }
+    return res.json({ success: true });
+  } catch (error) {
+    req.logger.error('Stage property photo failed:', error);
+    if (!res.headersSent) return res.status(500).json({ success: false, message: 'Could not upload photo. Retry this photo.' });
+  } finally {
+    // A broken DB connection may have committed the UPDATE. Never delete a
+    // file that the listing may now depend on until its state is confirmed.
+    if (!retained && !updateUncertain) await cleanupUploadedPropertyMedia(files, 'stage-property-photo');
+  }
+};
+
+exports.getPropertySubmission = async (req, res) => {
+  try {
+    await ensurePropertySchema();
+    const manager = await resolvePropertyManagerContext(req, res, { requiredPermission: 'can_manage_properties' });
+    if (!manager) return;
+    const key = String(req.params.submissionKey || '');
+    if (!/^[a-zA-Z0-9._:-]{16,80}$/.test(key)) return res.status(400).json({ success: false, message: 'Invalid submission key.' });
+    const result = await db.query('SELECT id FROM properties WHERE landlord_id = $1 AND submission_key = $2', [manager.landlordUserId, key]);
+    return res.json({ success: true, data: result.rows[0] || null });
+  } catch (error) {
+    req.logger.error('Property submission lookup failed:', error);
+    return res.status(500).json({ success: false, message: 'Could not confirm submission.' });
+  }
+};
+
 
 // -----------------------------------------------------
 // Create New Property
@@ -1417,11 +1476,22 @@ exports.createProperty = async (req, res) => {
       structured_features,
     } = req.body;
 
-    const images = req.files?.images || [];
+    let images = req.files?.images || [];
     const video = req.files?.video?.[0] || null;
     const imageCaptureSource = String(req.body.image_capture_source || '').trim();
     const imageCaptureTokens = parsePropertyImageCaptureTokens(req.body.image_capture_tokens);
     submissionKey = String(req.body.submission_key || '').trim();
+    if (req.body.staged_photos === 'true' || req.body.staged_photos === true) {
+      if (images.length || !imageCaptureTokens.length || imageCaptureTokens.length > 20) {
+        return res.status(400).json({ success: false, message: 'Invalid staged photo selection.' });
+      }
+      const hashes = imageCaptureTokens.map(hashCaptureToken);
+      const staged = await db.query(`SELECT token_hash, staged_photo_url, staged_photo_public_id
+        FROM property_capture_tickets WHERE user_id = $1 AND token_hash = ANY($2::varchar[])`, [req.user.id, hashes]);
+      const byHash = new Map(staged.rows.map(row => [row.token_hash, row]));
+      images = hashes.map(hash => byHash.get(hash)).filter(row => row?.staged_photo_url).map(row => ({ path: row.staged_photo_url, filename: row.staged_photo_public_id }));
+      if (images.length !== hashes.length) return res.status(409).json({ success: false, message: 'Some photos have not uploaded yet. Retry missing photos.' });
+    }
     const allowedTypes = [
       'apartment',
       'house',

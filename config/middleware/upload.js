@@ -1,6 +1,7 @@
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const cloudinary = require('cloudinary').v2;
 const logger = require('../utils/logger');
 
@@ -124,7 +125,7 @@ const propertyMediaStorage = new CloudinaryStorage({
         ? 'rental_platform/properties/videos'
         : 'rental_platform/properties/images',
       resource_type: isVideo ? 'video' : 'image',
-      public_id: `${isVideo ? 'property_vid' : 'property_img'}_${Date.now()}`,
+      public_id: `${isVideo ? 'property_vid' : 'property_img'}_${Date.now()}_${crypto.randomUUID()}`,
       transformation: isVideo
         ? undefined
         : [{ width: 1200, height: 800, crop: 'limit' }],
@@ -194,6 +195,15 @@ const uploadPropertyPhotos = multer({
   },
   limits: { fileSize: 20 * 1024 * 1024 },
 }).array('photos', 20);
+
+const uploadStagedPropertyPhoto = multer({
+  storage: propertyMediaStorage,
+  fileFilter: (req, file, cb) => {
+    const allowed = ['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype);
+    cb(allowed ? null : new Error('Only JPEG, PNG or WebP images are allowed'), allowed);
+  },
+  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+}).array('photos', 1);
 
 // Property clips: short live-camera video clips blended into the tour video.
 // Capped at 25 MB each because a clip is a few seconds, not a full film, and
@@ -316,6 +326,7 @@ module.exports = {
   uploadPassportLocal,
   uploadPropertyMedia: withCloudinaryConfig(uploadPropertyMedia),
   uploadPropertyPhotos: withCloudinaryConfig(uploadPropertyPhotos),
+  uploadStagedPropertyPhoto: withCloudinaryConfig(uploadStagedPropertyPhoto),
   uploadPropertyClips: withCloudinaryConfig(uploadPropertyClips),
   MAX_PROPERTY_CLIPS,
   validateFileMagicBytes,
@@ -323,5 +334,6 @@ module.exports = {
   reprocessPassportImage,
   scanUploadForMalware,
   cloudinary,
+  ensureCloudinaryConfig,
 };
 
