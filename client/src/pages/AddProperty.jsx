@@ -12,7 +12,7 @@ import LivePropertyClipCapture from '../components/properties/LivePropertyClipCa
 import PropertyFeaturesForm from '../components/properties/PropertyFeaturesForm';
 import ListingAssistancePanel from '../components/properties/ListingAssistancePanel';
 import usePropertyDraft from '../hooks/usePropertyDraft';
-import { normalizeRentInput, formatRentInput } from '../utils/rentAmountInput';
+import { normalizeRentInput, formatRentInput, rentAmountInWords } from '../utils/rentAmountInput';
 
 const PROPERTY_TYPES = ['apartment', 'house', 'bungalow', 'duplex', 'studio', 'flat', 'room', 'short_let'];
 const createSubmissionKey = () =>
@@ -199,6 +199,7 @@ const AddProperty = () => {
     if (validationError) { setValidationMessage(validationError); toast.error(validationError); setStep(1); return; }
     submitting.current = true;
     setLoading(true);
+    let submissionPhase = 'photos';
     try {
       const fd = new FormData();
       Object.entries(form).forEach(([key, value]) => {
@@ -226,6 +227,7 @@ const AddProperty = () => {
           setUploadProgress(Math.round((i + 1) / images.length * 100));
         }
         submissionAttempted.current = true;
+        submissionPhase = 'listing';
         try { res = await propertyService.createProperty(fd); }
         catch (error) {
           if (error.response && ![408, 502, 504, 524].includes(error.response.status)) throw error;
@@ -261,7 +263,7 @@ const AddProperty = () => {
     } catch (error) {
       if (error?.response?.data?.code === 'CAPTURE_SESSION_EXPIRED') { submissionAttempted.current = false; setStep(1); }
       if (!error.response || [408, 502, 504, 524].includes(error.response?.status)) {
-        toast.error(t('add_property.submission_uncertain', 'We could not confirm submission. Keep this form open and retry safely without creating a duplicate listing.'));
+        toast.error(submissionPhase === 'photos' ? t('add_property.photo_upload_interrupted', 'Photo upload was interrupted. Your draft is preserved. Retry to continue from the photos already uploaded.') : t('add_property.submission_uncertain', 'We could not confirm submission. Keep this form open and retry safely without creating a duplicate listing.'));
       } else {
         toast.error(error?.response?.data?.errors?.[0]?.msg || error?.response?.data?.message || t('add_property.failed'));
       }
@@ -342,6 +344,7 @@ const AddProperty = () => {
             <input type="text" inputMode="decimal" name="rent_amount" value={formatRentInput(form.rent_amount)} onChange={handleChange} className="input" placeholder={t('add_property.form.rent')} />
             <select name="payment_frequency" value={form.payment_frequency} onChange={handleChange} className="input"><option value="yearly">{t('add_property.form.yearly')}</option><option value="monthly">{t('add_property.form.monthly')}</option></select>
           </div>
+          {!!rentAmountInWords(form.rent_amount) && <div className="rounded-lg border border-slate-200 bg-slate-50 p-3"><p className="text-xs font-semibold text-slate-600">{t('add_property.amount_in_words', 'Amount in words (English)')}</p><p className="mt-1 text-sm font-medium text-slate-900" aria-live="polite">{rentAmountInWords(form.rent_amount)}</p></div>}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <input type="number" min="0" name="bedrooms" value={form.bedrooms} onChange={handleChange} className="input" placeholder={t('add_property.form.bedrooms')} />
             <input type="number" min="0" name="bathrooms" value={form.bathrooms} onChange={handleChange} className="input" placeholder={t('add_property.form.bathrooms')} />

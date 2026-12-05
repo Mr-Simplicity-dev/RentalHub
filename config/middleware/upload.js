@@ -1,7 +1,7 @@
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-const crypto = require('crypto');
+const { createPropertyCloudStorage } = require('./propertyCloudStorage');
 const cloudinary = require('cloudinary').v2;
 const logger = require('../utils/logger');
 
@@ -115,23 +115,7 @@ const passportStorage = new CloudinaryStorage({
 // ---------------- PROPERTY MEDIA STORAGE ----------------
 // Handles BOTH images and video dynamically
 
-const propertyMediaStorage = new CloudinaryStorage({
-  cloudinary,
-  params: async (req, file) => {
-    const isVideo = file.mimetype.startsWith('video/');
-
-    return {
-      folder: isVideo
-        ? 'rental_platform/properties/videos'
-        : 'rental_platform/properties/images',
-      resource_type: isVideo ? 'video' : 'image',
-      public_id: `${isVideo ? 'property_vid' : 'property_img'}_${Date.now()}_${crypto.randomUUID()}`,
-      transformation: isVideo
-        ? undefined
-        : [{ width: 1200, height: 800, crop: 'limit' }],
-    };
-  },
-});
+const propertyMediaStorage = createPropertyCloudStorage(cloudinary, logger);
 
 // ---------------- FILTER ----------------
 

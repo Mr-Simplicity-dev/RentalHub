@@ -133,6 +133,7 @@ test('valid form sends the captured listing and shows review status after the AP
   await act(async () => fireEvent.change(selects[1], { target: { value: 'Ikeja' } }));
   await act(async () => fireEvent.change(selects[2], { target: { value: 'short_let' } }));
   expect(ui.getByPlaceholderText('add_property.form.rent').value).toBe('1,200,000');
+  expect(ui.getByText('One million, two hundred thousand naira only.')).toBeTruthy();
   await act(async () => fireEvent.click(ui.getByRole('button', { name: 'Set test coordinates' })));
   await act(async () => fireEvent.click(ui.getByRole('button', { name: 'Capture test photo' })));
   await act(async () => fireEvent.click(ui.getByRole('button', { name: 'add_property.continue' })));
