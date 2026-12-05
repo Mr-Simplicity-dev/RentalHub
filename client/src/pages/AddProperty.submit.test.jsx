@@ -11,10 +11,12 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   getLocationOptions: vi.fn(),
   createProperty: vi.fn(),
+  stagePhoto: vi.fn(),
   uploadClips: vi.fn(),
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
   toastInfo: vi.fn(),
+  drafts: new Map(),
 }));
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }));
@@ -26,9 +28,11 @@ vi.mock('../services/propertyService', () => ({
   propertyService: {
     getLocationOptions: mocks.getLocationOptions,
     createProperty: mocks.createProperty,
+    stagePhoto: mocks.stagePhoto,
     uploadClips: mocks.uploadClips,
   },
 }));
+vi.mock('../services/propertyDraftStore', () => ({draftStore:{get:async()=>({success:true,scope:'7',data:null}),read:async key=>mocks.drafts.get(key),write:async(key,value)=>{mocks.drafts.set(key,value);},save:async()=>({success:true,data:{revision:1}}),upload:async()=>({success:true}),remove:async()=>({success:true}),clear:async key=>{mocks.drafts.delete(key);}}}));
 vi.mock('react-toastify', () => ({
   toast: {
     error: mocks.toastError,
@@ -66,6 +70,7 @@ let container;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.drafts.clear();
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   mocks.getLocationOptions.mockResolvedValue({
     success: true,
@@ -76,6 +81,7 @@ beforeEach(() => {
     message: 'Property created and submitted for review.',
     data: { id: 45, status: 'pending', is_verified: false },
   });
+  mocks.stagePhoto.mockResolvedValue({success:true});
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -142,4 +148,18 @@ test('valid form sends the captured listing and shows review status after the AP
   expect(container.textContent).toContain('Property submitted for review');
   expect(container.textContent).toContain('Property ID: 45');
   expect(toast.success).toHaveBeenCalledWith('Property created and submitted for review.');
+});
+
+test('unfinished fields and live captures survive leaving and reopening the form', async()=>{
+  const ui=await mountForm();
+  await act(async()=>fireEvent.change(ui.getByPlaceholderText('add_property.form.title'),{target:{value:'Saved draft title'}}));
+  await act(async()=>fireEvent.change(ui.getByPlaceholderText('add_property.form.description'),{target:{value:'Saved draft description'}}));
+  await act(async()=>fireEvent.click(ui.getByRole('button',{name:'Capture test photo'})));
+  await act(async()=>root.unmount());
+  root=createRoot(container);
+  const reopened=await mountForm();
+  expect(reopened.getByPlaceholderText('add_property.form.title').value).toBe('Saved draft title');
+  expect(reopened.getByPlaceholderText('add_property.form.description').value).toBe('Saved draft description');
+  expect(mocks.drafts.get('7_7').draft.media).toHaveLength(1);
+  expect(mocks.createProperty).not.toHaveBeenCalled();
 });

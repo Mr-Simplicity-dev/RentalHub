@@ -11,11 +11,13 @@ import LivePropertyPhotoCapture from '../components/properties/LivePropertyPhoto
 import LivePropertyClipCapture from '../components/properties/LivePropertyClipCapture';
 import PropertyFeaturesForm from '../components/properties/PropertyFeaturesForm';
 import ListingAssistancePanel from '../components/properties/ListingAssistancePanel';
+import usePropertyDraft from '../hooks/usePropertyDraft';
 
 const PROPERTY_TYPES = ['apartment', 'house', 'bungalow', 'duplex', 'studio', 'flat', 'room'];
 const createSubmissionKey = () =>
   globalThis.crypto?.randomUUID?.() ||
   `web-${Date.now()}-${Math.random().toString(36).slice(2, 18)}`;
+const INITIAL_FORM={title:'',description:'',state:'',state_id:'',lga_name:'',city:'',area:'',full_address:'',property_type:'',rent_amount:'',payment_frequency:'yearly',bedrooms:'',bathrooms:'',parking_spaces:'',amenities:'',is_available:true,latitude:'',longitude:''};
 
 const AddProperty = () => {
   const navigate = useNavigate();
@@ -28,12 +30,8 @@ const AddProperty = () => {
   const [validationMessage, setValidationMessage] = useState('');
   const [createdPropertyId, setCreatedPropertyId] = useState(null);
   const [clipUploadError, setClipUploadError] = useState('');
-  const [submissionKey] = useState(createSubmissionKey);
-  const [form, setForm] = useState({
-    title: '', description: '', state: '', state_id: '', lga_name: '', city: '', area: '', full_address: '', property_type: '',
-    rent_amount: '', payment_frequency: 'yearly', bedrooms: '', bathrooms: '', parking_spaces: '',
-    amenities: '', is_available: true, latitude: '', longitude: '',
-  });
+  const [submissionKey,setSubmissionKey] = useState(createSubmissionKey);
+  const [form,setForm] = useState(INITIAL_FORM);
   const [locationOptions, setLocationOptions] = useState([]);
   const [images, setImages] = useState([]);
   const [imageCaptureTokens, setImageCaptureTokens] = useState([]);
@@ -56,6 +54,14 @@ const AddProperty = () => {
   const activeCameraRelease = useRef(null);
   const submitting = useRef(false);
   const submissionAttempted = useRef(false);
+  const videoDraftId=useRef(null);
+  const [missingMedia,setMissingMedia]=useState([]);
+  const captureDraftIds=useRef(new Map());
+  const mediaDraftId=token=>{if(!captureDraftIds.current.has(token))captureDraftIds.current.set(token,createSubmissionKey());return captureDraftIds.current.get(token);};
+  const snapshot=useMemo(()=>({submissionKey,form,structuredFeatures,submissionAttempted:submissionAttempted.current,createdPropertyId,media:[...images.map((file,i)=>({id:mediaDraftId(imageCaptureTokens[i]),kind:'photo',file,token:imageCaptureTokens[i],mimeType:file.type||'image/jpeg',name:file.name||'photo.jpg',expiresAt:file.captureExpiresAt||0,staged:stagedTokens.current.has(imageCaptureTokens[i])})),...clips.map((file,i)=>({id:mediaDraftId(clipCaptureTokens[i]),kind:'clip',file,token:clipCaptureTokens[i],mimeType:file.type||'video/mp4',name:file.name||'clip.mp4',expiresAt:file.captureExpiresAt||0})),...(video?[{id:videoDraftId.current,kind:'video',file:video,mimeType:video.type||'video/mp4',name:video.name||'video.mp4'}]:[]),...missingMedia]}),[submissionKey,form,structuredFeatures,images,imageCaptureTokens,clips,clipCaptureTokens,video,missingMedia,uploadProgress,createdPropertyId,loading]);
+  const restoreDraft=d=>{captureDraftIds.current=new Map(d.media.filter(x=>x.token).map(x=>[x.token,x.id]));locationPrefillAppliedRef.current=true;setForm({...INITIAL_FORM,...d.form});setStructuredFeatures(d.structuredFeatures||{});setSubmissionKey(d.submissionKey);const photos=d.media.filter(x=>x.kind==='photo'&&x.file),movies=d.media.filter(x=>x.kind==='clip'&&x.file),other=d.media.find(x=>x.kind==='video'&&x.file);const restoreFile=x=>{x.file.captureExpiresAt=x.expiresAt;return x.file;};setImages(photos.map(restoreFile));setImageCaptureTokens(photos.map(x=>x.token));setClips(movies.map(restoreFile));setClipCaptureTokens(movies.map(x=>x.token));videoDraftId.current=other?.id||null;setVideo(other?.file||null);setMissingMedia(d.media.filter(x=>!x.file));stagedTokens.current=new Set(d.media.filter(x=>x.staged).map(x=>x.token));submissionAttempted.current=!!d.submissionAttempted;setCreatedPropertyId(d.createdPropertyId||null);setClipUploadError(d.createdPropertyId&&movies.length?'Optional clips may still need to be uploaded. Retry safely.':'');setStep(d.createdPropertyId?2:1);};
+  const resetDraft=()=>{locationPrefillAppliedRef.current=false;captureDraftIds.current.clear();setForm(INITIAL_FORM);setStructuredFeatures({});setSubmissionKey(createSubmissionKey());setImages([]);setImageCaptureTokens([]);setClips([]);setClipCaptureTokens([]);videoDraftId.current=null;setVideo(null);setMissingMedia([]);setCreatedPropertyId(null);setStep(1);setClipUploadError('');stagedTokens.current.clear();submissionAttempted.current=false;};
+  const draft=usePropertyDraft({user,snapshot,restore:restoreDraft,reset:resetDraft,initialForm:INITIAL_FORM,paused:loading});
   const claimCamera = useCallback((release) => {
     if (activeCameraRelease.current !== release && activeCameraRelease.current?.({ forOtherCamera: true }) === false) return false;
     activeCameraRelease.current = release;
@@ -100,7 +106,7 @@ const AddProperty = () => {
   }, []);
 
   useEffect(() => {
-    if (locationPrefillAppliedRef.current || !locationOptions.length) {
+    if (!draft.ready || locationPrefillAppliedRef.current || !locationOptions.length) {
       return;
     }
 
@@ -131,7 +137,7 @@ const AddProperty = () => {
       lga_name: preferredLga,
     }));
     locationPrefillAppliedRef.current = true;
-  }, [locationOptions, user?.preferred_lga_name, user?.preferred_state_id]);
+  }, [locationOptions, user?.preferred_lga_name, user?.preferred_state_id,draft.ready]);
 
   const handleChange = (e) => {
     setValidationMessage('');
@@ -158,6 +164,7 @@ const AddProperty = () => {
   };
 
   const validateListing = () => {
+    if(missingMedia.length)return t('add_property.missing_draft_media','Some draft captures are missing. Remove or retake them before submitting.');
     const requiredFields = { title: 'Title', description: 'Description', state_id: 'State', lga_name: 'LGA', city: 'City', area: 'Area', property_type: 'Property type', rent_amount: 'Rent amount', latitude: 'Latitude', longitude: 'Longitude' };
     const missing = Object.entries(requiredFields).filter(([key]) => !String(form[key] ?? '').trim()).map(([, label]) => label);
     if (missing.length) return 'Complete required fields: ' + missing.join(', ');
@@ -244,6 +251,7 @@ const AddProperty = () => {
         toast.info('Your listing was submitted for review, but its optional clips still need to be uploaded.');
       } else {
         toast.success(res.message || t('add_property.success'));
+        await draft.clear({submitted:true});
       }
     } catch (error) {
       if (error?.response?.data?.code === 'CAPTURE_SESSION_EXPIRED') { submissionAttempted.current = false; setStep(1); }
@@ -260,6 +268,7 @@ const AddProperty = () => {
   };
 
   const retryClipUpload = async () => {
+    if(missingMedia.some(item=>item.kind==='clip')){setClipUploadError(t('add_property.missing_draft_media','Remove or recover missing clips before continuing.'));return;}
     if (!createdPropertyId || !clips.length || clipCaptureTokens.length !== clips.length) {
       setClipUploadError('Record at least one clip and make sure every clip has a live-capture ticket.');
       return;
@@ -271,6 +280,7 @@ const AddProperty = () => {
       if (clipResult?.success === false) throw new Error(clipResult.message || 'Optional clips could not be uploaded.');
       setClipUploadError('');
       toast.success('Optional property clips uploaded.');
+      await draft.clear({submitted:true});
     } catch (error) {
       setClipUploadError(error?.response?.data?.message || error?.message || 'Optional clips could not be uploaded. Retake expired clips and retry.');
     } finally {
@@ -285,7 +295,11 @@ const AddProperty = () => {
         <BackToDashboard />
       </div>
 
-      {step === 1 && (
+      {!draft.ready && <p role="status" className="card">{t('add_property.loading_draft','Loading saved property draft…')}</p>}
+      {draft.ready && !createdPropertyId && <div className="card mb-4 space-y-2"><h2 className="font-semibold">{draft.restored?t('add_property.draft_restored','Unfinished property listing restored'):t('add_property.draft_title','Your property draft')}</h2><p className="text-sm text-gray-600" role="status">{t('add_property.draft_status_'+draft.status,({synced:'Draft saved on device and server.',local:'Draft saved on device. Server sync will retry.',conflict:'Another device changed this draft. Your local copy is preserved. Reopen to review before syncing.','local-error':'Draft storage is unavailable. Do not close the form until you have submitted it.',empty:'Your work will be saved automatically.'})[draft.status]||'Your work will be saved automatically.')}</p><button type="button" disabled={loading} className="btn btn-secondary" onClick={async()=>{if(window.confirm(t('add_property.discard_confirm','Start a new listing? This removes the unfinished draft and its captures.'))&&!await draft.clear())toast.error(t('add_property.discard_failed','Could not remove draft. Check your connection and try again.'));}}>{t('add_property.start_new','Start a new listing')}</button>{missingMedia.length>0&&<div className="rounded bg-amber-50 p-3 text-sm"><p>{t('add_property.missing_draft_media','Some captures are not available on this device. Reopen on the original device to sync them or remove and retake them.')}</p><button type="button" className="btn" onClick={()=>{if(window.confirm(t('add_property.remove_missing_confirm','Remove missing captures? You can retake them.')))setMissingMedia([]);}}>{t('add_property.remove_missing','Remove missing captures')}</button></div>}</div>}
+      {draft.ready && draft.restored && !createdPropertyId && <button type="button" className="btn btn-primary mb-4" onClick={draft.continueEditing}>{t('add_property.continue_editing','Continue editing')}</button>}
+      {draft.ready && draft.status==='conflict' && <button type="button" className="btn btn-secondary mb-4" disabled={loading} onClick={async()=>{if(window.confirm(t('add_property.replace_local_draft','Use the server copy? This replaces the unfinished copy on this device.'))&&!await draft.useServerCopy())toast.error(t('add_property.load_server_failed','Could not load the server draft.'));}}>{t('add_property.use_server_draft','Use server draft instead')}</button>}
+      {draft.ready && step === 1 && (
         <form onSubmit={proceedToVerification} className="card space-y-4" data-tour-id="add-property-form-workflow">
           <p className="text-xs text-gray-600">Title, description, property type, state, LGA, city, area, rent, map coordinates and at least one live photo are required. The full address and clips are optional.</p>
           <input name="title" value={form.title} onChange={handleChange} className="input" placeholder={t('add_property.form.title')} />
@@ -365,14 +379,14 @@ const AddProperty = () => {
             onTokensChange={setClipCaptureTokens}
             disabled={loading}
           />
-          <div><label className="mb-1 block text-sm font-medium">{t('add_property.form.video')}</label><input type="file" accept="video/*" onChange={(e) => setVideo(e.target.files?.[0] || null)} /></div>
+          <div><label className="mb-1 block text-sm font-medium">{t('add_property.form.video')}</label><input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={(e) => {const file=e.target.files?.[0];if(file?.size>25*1024*1024){toast.error(t('add_property.video_size','Choose a video smaller than 25 MB'));return;}videoDraftId.current=file?createSubmissionKey():null;setVideo(file||null);}} />{video&&<p className="text-sm">{video.name} <button type="button" onClick={()=>{setVideo(null);videoDraftId.current=null;}}>{t('add_property.remove_video','Remove video')}</button></p>}</div>
           <label className="flex items-center space-x-2"><input type="checkbox" name="is_available" checked={form.is_available} onChange={handleChange} /><span>{t('add_property.form.available')}</span></label>
           {validationMessage && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{validationMessage}</p>}
           <button className="btn btn-primary w-full">{t('add_property.continue')}</button>
         </form>
       )}
 
-      {step === 2 && !createdPropertyId && (
+      {draft.ready && step === 2 && !createdPropertyId && (
         <div className="card space-y-6">
           <div className="space-y-3 text-center">
             <h2 className="text-xl font-semibold">{t('add_property.publish')}</h2>
@@ -411,6 +425,7 @@ const AddProperty = () => {
 
       {step === 2 && createdPropertyId && (
         <div className="card space-y-6">
+          {missingMedia.some(item=>item.kind==='clip') && <div role="alert" className="rounded-lg bg-amber-50 p-3 text-sm"><p>{t('add_property.missing_draft_media','Some captures are not available on this device. Reopen on the original device to sync them or remove and retake them.')}</p><button type="button" className="btn" onClick={()=>{if(window.confirm(t('add_property.remove_missing_confirm','Remove missing captures? You can retake them.')))setMissingMedia([]);}}>{t('add_property.remove_missing','Remove missing captures')}</button></div>}
           <div className="space-y-3 text-center">
             <h2 className="text-xl font-semibold">🎉 Property submitted for review</h2>
             <p className="text-sm text-gray-500">Your property is awaiting review and will become publicly visible only after approval. You can add Property Maintenance Assessments while you wait.</p>

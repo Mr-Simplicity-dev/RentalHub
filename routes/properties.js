@@ -17,6 +17,8 @@ const { uploadPropertyMedia, uploadPropertyPhotos, uploadPropertyClips, uploadSt
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const propertyDrafts = require('../services/propertyDraftService');
+const draftUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 1, fields: 2 } }).single('file');
 
 const ownershipUploadDir = path.join(__dirname, '..', 'uploads', 'ownership');
 if (!fs.existsSync(ownershipUploadDir)) {
@@ -153,6 +155,11 @@ router.post(
 // Create new property (with media)
 router.post('/live-capture/photo', authenticate, isLandlordOrAgent, uploadStagedPropertyPhoto, propertyController.stagePropertyPhoto);
 router.get('/submissions/:submissionKey', authenticate, isLandlordOrAgent, propertyController.getPropertySubmission);
+router.get('/draft', authenticate, isLandlordOrAgent, propertyDrafts.get);
+router.put('/draft', authenticate, isLandlordOrAgent, propertyDrafts.save);
+router.delete('/draft', authenticate, isLandlordOrAgent, propertyDrafts.remove);
+router.put('/draft/media/:mediaId', authenticate, isLandlordOrAgent, draftUpload, propertyDrafts.upload);
+router.get('/draft/media/:mediaId', authenticate, isLandlordOrAgent, propertyDrafts.download);
 router.post(
   '/',
   authenticate,

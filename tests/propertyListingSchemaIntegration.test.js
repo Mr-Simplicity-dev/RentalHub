@@ -4,10 +4,16 @@ const { PGlite } = require('@electric-sql/pglite');
 const db = require('../config/middleware/database');
 const { cloudinary } = require('../config/middleware/upload');
 const propertyService = require('../services/propertyService');
+const draftService = require('../services/propertyDraftService');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const response = () => ({
   statusCode: 200,
   body: null,
+  set() { return this; },
+  type() { return this; },
+  send(body) { this.body=body;return this; },
   status(code) {
     this.statusCode = code;
     return this;
@@ -237,6 +243,20 @@ test('valid listing saves against landlord_id, links photos, retries once, and a
     assert.equal(duplicateStage.body.success, true);
     assert.ok(cleanedUploads.includes('test/duplicate-stage'));
     assert.ok(!cleanedUploads.includes('test/staged-photo'));
+
+    await pg.exec(fs.readFileSync(path.join(__dirname,'../migrations/2066_private_property_drafts.sql'),'utf8'));
+    const draftPayload={submissionKey:'draft-listing-key-2026',form:{title:'Unfinished listing',amenities:'Borehole'},structuredFeatures:{},media:[{id:'photo-draft-media-2026',kind:'photo',token:stagedToken,mimeType:'image/jpeg',name:'photo.jpg',expiresAt:Date.now()+60000}]};
+    const draftReq=(body={},params={},file)=>({...landlordRequest(body),params,file});
+    const savedDraft=response();await draftService.save(draftReq({actor:'7',scope:'7',revision:0,draft:draftPayload}),savedDraft);
+    assert.equal(savedDraft.body.success,true);assert.equal(savedDraft.body.data.revision,1);
+    const staleDraft=response();await draftService.save(draftReq({actor:'7',scope:'7',revision:0,draft:draftPayload}),staleDraft);assert.equal(staleDraft.statusCode,409);
+    const wrongActor=response();await draftService.save(draftReq({actor:'8',scope:'7',revision:1,draft:draftPayload}),wrongActor);assert.equal(wrongActor.statusCode,409);
+    const jpeg=Buffer.from([255,216,255,224,1,2,3]);
+    const uploaded=response();await draftService.upload(draftReq({actor:'7',submission_key:draftPayload.submissionKey},{mediaId:draftPayload.media[0].id},{mimetype:'image/jpeg',size:jpeg.length,buffer:jpeg}),uploaded);assert.equal(uploaded.body.success,true);
+    const loaded=response();await draftService.get(draftReq(),loaded);assert.equal(loaded.body.data.form.title,'Unfinished listing');assert.deepEqual(loaded.body.data.uploadedMedia,[draftPayload.media[0].id]);
+    const downloaded=response();await draftService.download(draftReq({}, {mediaId:draftPayload.media[0].id}),downloaded);assert.deepEqual(Buffer.from(downloaded.body),jpeg);
+    const unauthorized=response();await draftService.download({...draftReq({}, {mediaId:draftPayload.media[0].id}),user:{id:999,user_type:'landlord'}},unauthorized);assert.equal(unauthorized.statusCode,404);
+    const removed=response();await draftService.remove(draftReq({actor:'7',scope:'7',revision:1,submissionKey:draftPayload.submissionKey}),removed);assert.equal(removed.body.success,true);assert.equal(Number((await pg.query('SELECT COUNT(*) FROM property_listing_draft_media')).rows[0].count),0);
     const stagedBody = { ...validBody, submission_key: 'staged-listing-submit-key-2026', image_capture_tokens: JSON.stringify([stagedToken]), staged_photos: 'true' };
     const stagedRequest = { ...landlordRequest(stagedBody), files: {} };
     const stagedResult = response();

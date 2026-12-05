@@ -607,7 +607,7 @@ app.use('/api/', limiter);
 
 // Request timeout — prevents hung connections from exhausting resources
 const requestTimeout = (timeoutMs) => (req, res, next) => {
-  const propertyMediaUpload = req.method === 'POST' && /^\/api\/properties(?:\/\d+\/(?:photos|clips)|\/live-capture\/photo)?\/?$/i.test(req.path);
+  const propertyMediaUpload = (req.method === 'POST' && /^\/api\/properties(?:\/\d+\/(?:photos|clips)|\/live-capture\/photo)?\/?$/i.test(req.path)) || (req.method === 'PUT' && /^\/api\/properties\/draft\/media\/[A-Za-z0-9._:-]{16,80}\/?$/i.test(req.path));
   const deadline = propertyMediaUpload ? Math.max(timeoutMs, 240000) : timeoutMs;
   const timer = setTimeout(() => {
     if (!res.headersSent) {
