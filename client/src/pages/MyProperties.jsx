@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FaGavel } from 'react-icons/fa';
 import { propertyService } from '../services/propertyService';
 import Loader from '../components/common/Loader';
@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import AppealModal from '../components/common/AppealModal';
 import PropertyUpdateEditor from '../components/properties/PropertyUpdateEditor';
 import ListingAssistancePanel from '../components/properties/ListingAssistancePanel';
+import DamageReportButton from '../components/damage/DamageReportButton';
 
 const MyProperties = () => {
   const { user } = useAuth();
@@ -18,6 +19,8 @@ const MyProperties = () => {
   const [loading, setLoading] = useState(true);
   const [appealProperty, setAppealProperty] = useState(null);
   const [editingProperty, setEditingProperty] = useState(null);
+  const [busyId,setBusyId]=useState(null);
+  const actionBusy=useRef(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -34,6 +37,19 @@ const MyProperties = () => {
   useEffect(() => {
     load();
   }, [load]);
+
+  const changeAvailability=async(property,unlist=false)=>{
+    if(actionBusy.current)return;
+    if(unlist&&!window.confirm(t('my_properties.unlist_confirm','Unlist this property? It will remain in My Properties but will no longer appear in public searches or tenants’ saved lists.')))return;
+    actionBusy.current=true;setBusyId(property.id);
+    try{
+      const response=unlist?await propertyService.unlistProperty(property.id):await propertyService.toggleAvailability(property.id,!property.is_available);
+      if(!response?.success||typeof response.data?.is_available!=='boolean')throw new Error(response?.message||'Could not update availability');
+      setItems(current=>current.map(item=>item.id===property.id?{...item,is_available:response.data.is_available}:item));
+      toast.success(unlist?t('my_properties.unlisted','Property unlisted'):response.data.is_available?t('my_properties.activated','Property is now available'):t('my_properties.paused','Property marked unavailable'));
+    }catch(error){toast.error(error.response?.data?.message||error.message||t('my_properties.action_failed','Could not update the property'));}
+    finally{actionBusy.current=false;setBusyId(null);}
+  };
 
   if (loading) return <Loader />;
 
@@ -87,6 +103,11 @@ const MyProperties = () => {
                     <FaGavel size={11} /> {t('appeal.submit')}
                   </button>
                 )}
+              </div>
+              <div className="flex w-full flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+                <button type="button" disabled={busyId!==null||!p.is_verified} onClick={()=>changeAvailability(p)} className="btn btn-secondary disabled:opacity-50">{p.is_available?t('my_properties.pause','Pause'):t('my_properties.activate','Activate')}</button>
+                <DamageReportButton propertyId={p.id} variant="secondary" onReportSaved={load} />
+                <button type="button" disabled={busyId!==null} onClick={()=>changeAvailability(p,true)} className="rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-700 disabled:opacity-50">{t('my_properties.unlist','Unlist')}</button>
               </div>
             </div>
           );

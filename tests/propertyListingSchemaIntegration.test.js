@@ -35,6 +35,8 @@ test('valid listing saves against landlord_id, links photos, retries once, and a
     CREATE TABLE users (
       id INTEGER PRIMARY KEY,
       user_type TEXT NOT NULL,
+      full_name TEXT,
+      assigned_state TEXT,
       identity_verified BOOLEAN NOT NULL DEFAULT FALSE
     );
     CREATE TABLE states (
@@ -92,6 +94,7 @@ test('valid listing saves against landlord_id, links photos, retries once, and a
       property_id INTEGER NOT NULL REFERENCES properties(id),
       rating INTEGER NOT NULL
     );
+    CREATE TABLE saved_properties (property_id INTEGER NOT NULL REFERENCES properties(id),tenant_id INTEGER NOT NULL);
     INSERT INTO users (id, user_type, identity_verified) VALUES (7, 'landlord', TRUE);
     INSERT INTO states (id, state_name, state_code) VALUES (1, 'Lagos', 'LA');
   `);
@@ -273,8 +276,21 @@ test('valid listing saves against landlord_id, links photos, retries once, and a
     assert.equal(stagedRetry.body.already_submitted, true);
     assert.equal(Number((await pg.query('SELECT COUNT(*) FROM properties')).rows[0].count), 2);
     assert.ok(!cleanedUploads.includes('test/staged-photo'));
+    const actionReq=(body={},params={},user={id:7,user_type:'landlord'})=>({...landlordRequest(body),params,user});
+    const pendingPause=response();await propertyService.toggleAvailability(actionReq({is_available:true},{propertyId:stagedId}),pendingPause);assert.equal(pendingPause.statusCode,409);
     const approved = await pg.query(`UPDATE properties SET is_verified=TRUE,status='available',verified_by=$2,verified_at=NOW() WHERE id=$1 AND deleted_at IS NULL RETURNING status,is_verified`,[stagedId,7]);
     assert.equal(approved.rows[0].status,'available');assert.equal(approved.rows[0].is_verified,true);
+    await pg.query('INSERT INTO saved_properties(property_id,tenant_id) VALUES($1,999)',[stagedId]);
+    const paused=response();await propertyService.toggleAvailability(actionReq({is_available:false},{propertyId:stagedId}),paused);assert.equal(paused.body.data.is_available,false);
+    const repeatedPause=response();await propertyService.toggleAvailability(actionReq({is_available:false},{propertyId:stagedId}),repeatedPause);assert.equal(repeatedPause.body.data.is_available,false);
+    assert.equal(Number((await pg.query('SELECT COUNT(*) FROM saved_properties')).rows[0].count),1);
+    await pg.query("INSERT INTO users(id,user_type,assigned_state) VALUES(8,'agent','Lagos')");
+    await pg.query('INSERT INTO landlord_agents(landlord_user_id,agent_user_id) VALUES(7,8)');
+    const agentActivated=response();await propertyService.toggleAvailability(actionReq({is_available:true},{propertyId:stagedId},{id:8,user_type:'agent'}),agentActivated);assert.equal(agentActivated.body.data.is_available,true);
+    const stranger=response();await propertyService.unlistProperty(actionReq({},{id:stagedId},{id:999,user_type:'landlord'}),stranger);assert.equal(stranger.statusCode,404);
+    const unlisted=response();await propertyService.unlistProperty(actionReq({},{id:stagedId},{id:8,user_type:'agent'}),unlisted);assert.equal(unlisted.body.data.is_available,false);
+    assert.equal(Number((await pg.query('SELECT COUNT(*) FROM saved_properties')).rows[0].count),0);
+    assert.equal(Number((await pg.query('SELECT COUNT(*) FROM properties WHERE id=$1',[stagedId])).rows[0].count),1);
     const rejected = await pg.query(`UPDATE properties SET status='rejected',is_verified=FALSE,rejection_reason=$2 WHERE id=$1 AND deleted_at IS NULL RETURNING status,is_verified`,[stagedId,'Isolated review test']);
     assert.equal(rejected.rows[0].status,'rejected');assert.equal(rejected.rows[0].is_verified,false);
   } finally {

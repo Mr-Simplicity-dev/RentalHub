@@ -474,7 +474,15 @@
     "pending_verification": "vérification en attente",
     "empty": "Vous n'avez encore publié aucun bien.",
     "empty_agent": "Aucun bien n'est actuellement disponible sous votre propriétaire assigné.",
-    "load_failed": "Échec du chargement des biens"
+    "load_failed": "Échec du chargement des biens",
+    "pause": "Suspendre",
+    "activate": "Activer",
+    "unlist": "Retirer",
+    "unlisted": "Bien retiré",
+    "activated": "Le bien est disponible",
+    "paused": "Bien marqué indisponible",
+    "action_failed": "Impossible de mettre à jour le bien",
+    "unlist_confirm": "Retirer ce bien ? Il restera dans Mes biens mais ne figurera plus dans les recherches publiques ni les favoris des locataires."
   },
   "messages": {
     "title": "Messages internes",

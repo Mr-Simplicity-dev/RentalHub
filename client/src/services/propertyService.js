@@ -148,10 +148,12 @@ export const propertyService = {
   },
 
   // Toggle availability
-  toggleAvailability: async (id) => {
-    const response = await api.patch(`/properties/${id}/availability`);
+  toggleAvailability: async (id, isAvailable) => {
+    const response = await api.patch(`/properties/${id}/availability`, typeof isAvailable==='boolean'?{is_available:isAvailable}:{});
     return response.data;
   },
+
+  unlistProperty: async (id) => (await api.patch(`/properties/${id}/unlist`)).data,
 
   // Save property
   saveProperty: async (id) => {

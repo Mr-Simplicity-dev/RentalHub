@@ -2196,7 +2196,7 @@ exports.getMyProperties = async (req, res) => {
     const { page = 1, limit = 20, status } = req.query;
     const offset = (page - 1) * limit;
 
-    let whereClause = 'WHERE p.landlord_id = $1';
+    let whereClause = 'WHERE p.landlord_id = $1 AND p.deleted_at IS NULL';
     const params = [landlordUserId];
     let paramCount = 2;
 
@@ -2254,21 +2254,24 @@ exports.getMyProperties = async (req, res) => {
 exports.toggleAvailability = async (req, res) => {
   try {
     const { propertyId } = req.params;
-    const userId = req.user.id;
+    const manager = await resolvePropertyManagerContext(req, res, {propertyId, requiredPermission:'can_manage_properties'});
+    if (!manager) return;
+    const desired = req.body?.is_available;
+    if (desired !== undefined && typeof desired !== 'boolean') return res.status(400).json({success:false,message:'Choose a valid availability state.'});
 
     const result = await db.query(
       `UPDATE properties
-       SET is_available = NOT is_available,
+       SET is_available = COALESCE($3::boolean, NOT COALESCE(is_available,FALSE)),
            updated_at = CURRENT_TIMESTAMP
-       WHERE id = $1 AND landlord_id = $2
+       WHERE id = $1 AND landlord_id = $2 AND deleted_at IS NULL AND is_verified = TRUE
        RETURNING is_available`,
-      [propertyId, userId]
+      [propertyId, manager.landlordUserId, desired ?? null]
     );
 
     if (result.rows.length === 0) {
-      return res.status(404).json({
+      return res.status(409).json({
         success: false,
-        message: 'Property not found or unauthorized'
+        message: 'Only approved properties can be paused or activated.'
       });
     }
 
@@ -2291,31 +2294,37 @@ exports.toggleAvailability = async (req, res) => {
 // Unlist Property (Landlord)
 // -----------------------------------------------------
 exports.unlistProperty = async (req, res) => {
+  let client;
   try {
     const { id } = req.params;
-    const userId = req.user.id;
+    const manager = await resolvePropertyManagerContext(req, res, {propertyId:id, requiredPermission:'can_manage_properties'});
+    if (!manager) return;
+    client=await db.connect();
+    await client.query('BEGIN');
 
-    const result = await db.query(
+    const result = await client.query(
       `UPDATE properties
        SET is_available = FALSE,
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $1
-         AND landlord_id = $2
+         AND landlord_id = $2 AND deleted_at IS NULL
        RETURNING id, is_available`,
-      [id, userId]
+      [id, manager.landlordUserId]
     );
 
     if (!result.rows.length) {
+      await client.query('ROLLBACK');
       return res.status(404).json({
         success: false,
         message: 'Property not found or unauthorized',
       });
     }
 
-    await db.query(
+    await client.query(
       'DELETE FROM saved_properties WHERE property_id = $1',
       [id]
     );
+    await client.query('COMMIT');
 
     res.json({
       success: true,
@@ -2323,12 +2332,13 @@ exports.unlistProperty = async (req, res) => {
       data: result.rows[0],
     });
   } catch (error) {
+    if(client) await client.query('ROLLBACK').catch(()=>{});
     req.logger.error('Unlist property error:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to unlist property',
     });
-  }
+  } finally { if(client)client.release(); }
 };
 
 

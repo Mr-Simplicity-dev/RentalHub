@@ -479,7 +479,15 @@
     "pending_verification": "na-echere nyocha nkwenye",
     "empty": "I depụtabeghị ụlọ ọ bụla.",
     "empty_agent": "Ọnweghị ụlọ dị n'okpuru onye nwe ụlọ e kenye gị ugbu a.",
-    "load_failed": "Ibudata ụlọ dara"
+    "load_failed": "Ibudata ụlọ dara",
+    "pause": "Kwụsị nwa oge",
+    "activate": "Mee ka ọ rụọ ọrụ",
+    "unlist": "Wepụ mgbasa ozi",
+    "unlisted": "E wepụla ụlọ na mgbasa ozi",
+    "activated": "Ụlọ dị ugbu a",
+    "paused": "Ụlọ adịghị maka mgbazinye",
+    "action_failed": "Enweghị ike imelite ụlọ",
+    "unlist_confirm": "Wepụ ụlọ a na mgbasa ozi? Ọ ga-anọ na Ụlọ M mana ọ gaghị apụta na nchọ ọha ma ọ bụ ndepụta ndị mgbazinye chekwara."
   },
   "messages": {
     "title": "Ozi N'ime",

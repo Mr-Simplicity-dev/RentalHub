@@ -474,7 +474,15 @@
     "pending_verification": "待验证",
     "empty": "您还没有发布任何房产。",
     "empty_agent": "您指定的房东名下目前没有可用房产。",
-    "load_failed": "加载房产失败"
+    "load_failed": "加载房产失败",
+    "pause": "暂停",
+    "activate": "启用",
+    "unlist": "下架",
+    "unlisted": "房源已下架",
+    "activated": "房源现已可租",
+    "paused": "房源已设为不可租",
+    "action_failed": "无法更新房源",
+    "unlist_confirm": "下架此房源？房源仍保留在我的房源中，但不再出现在公开搜索和租客收藏列表中。"
   },
   "messages": {
     "title": "内部消息",

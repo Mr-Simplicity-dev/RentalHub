@@ -479,7 +479,15 @@
     "pending_verification": "jiran tabbatarwa",
     "empty": "Ba ku jera kowane gida ba tukuna.",
     "empty_agent": "Babu gidaje a halin yanzu a ƙarƙashin mai gidan da aka sanya muku.",
-    "load_failed": "An kasa lodawa gidaje"
+    "load_failed": "An kasa lodawa gidaje",
+    "pause": "Dakata",
+    "activate": "Kunna",
+    "unlist": "Cire daga talla",
+    "unlisted": "An cire dukiyar daga talla",
+    "activated": "Dukiyar tana samuwa",
+    "paused": "An sanya dukiyar ba ta samuwa",
+    "action_failed": "An kasa sabunta dukiyar",
+    "unlist_confirm": "Cire dukiyar daga talla? Za ta kasance a Dukiyoyina amma ba za ta bayyana a binciken jama'a ko jerin masu haya ba."
   },
   "messages": {
     "title": "Saƙon Cikin Gida",

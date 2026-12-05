@@ -479,7 +479,15 @@
     "pending_verification": "ń dúró fún ìmúdájú",
     "empty": "O kò tíì kọ ohun-inì kankan sílẹ̀.",
     "empty_agent": "Kò sí ohun-inì tó wà lọ́wọ́lọ́wọ́ lábẹ́ onílé tí a yàn fún ọ.",
-    "load_failed": "Àwọn ohun-inì kò ṣeé gbàjáde"
+    "load_failed": "Àwọn ohun-inì kò ṣeé gbàjáde",
+    "pause": "Dádúró",
+    "activate": "Mú ṣiṣẹ́",
+    "unlist": "Yọ ìpolówó",
+    "unlisted": "A ti yọ ìpolówó",
+    "activated": "Ohun-ìní wà fún yíyá",
+    "paused": "Ohun-ìní kò sí fún yíyá",
+    "action_failed": "A kò lè ṣe àtúnṣe ohun-ìní",
+    "unlist_confirm": "Yọ ohun-ìní yìí kúrò ní ìpolówó? Yóò wà nínú Àwọn Ohun-ìní Mi, ṣùgbọ́n kò ní hàn nínú àwárí gbogbo ènìyàn tàbí àkójọ ayálégbé."
   },
   "messages": {
     "title": "Àwọn Ifiranṣẹ́ Inú",

@@ -481,7 +481,15 @@
     "pending_verification": "pending verification",
     "empty": "You have not listed any properties yet.",
     "empty_agent": "No properties are currently available under your assigned landlord.",
-    "load_failed": "Failed to load properties"
+    "load_failed": "Failed to load properties",
+    "pause": "Pause",
+    "activate": "Activate",
+    "unlist": "Unlist",
+    "unlisted": "Property unlisted",
+    "activated": "Property is now available",
+    "paused": "Property marked unavailable",
+    "action_failed": "Could not update the property",
+    "unlist_confirm": "Unlist this property? It will remain in My Properties but will no longer appear in public searches or tenants’ saved lists."
   },
   "messages": {
     "title": "Internal Messages",
