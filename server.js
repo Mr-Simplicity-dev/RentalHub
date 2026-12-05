@@ -608,10 +608,11 @@ app.use('/api/', limiter);
 // Request timeout — prevents hung connections from exhausting resources
 const requestTimeout = (timeoutMs) => (req, res, next) => {
   const propertyMediaUpload = (req.method === 'POST' && /^\/api\/properties(?:\/\d+\/(?:photos|clips)|\/live-capture\/photo)?\/?$/i.test(req.path)) || (req.method === 'PUT' && /^\/api\/properties\/draft\/media\/[A-Za-z0-9._:-]{16,80}\/?$/i.test(req.path));
-  const deadline = propertyMediaUpload ? Math.max(timeoutMs, 240000) : timeoutMs;
+  const propertyAssessment = req.method === 'POST' && /^\/api\/properties\/(?:damage-analysis|\d+\/damage-report)\/?$/i.test(req.path);
+  const deadline = propertyMediaUpload ? Math.max(timeoutMs, 240000) : propertyAssessment ? Math.max(timeoutMs, 90000) : timeoutMs;
   const timer = setTimeout(() => {
     if (!res.headersSent) {
-      res.status(408).json({ success: false, message: propertyMediaUpload ? 'The upload took too long. Your listing may already be saved. Retry using the same form to avoid a duplicate.' : 'Request timeout' });
+      res.status(408).json({ success: false, message: propertyMediaUpload ? 'The upload took too long. Your listing may already be saved. Retry using the same form to avoid a duplicate.' : propertyAssessment ? 'The photo assessment took too long. You can retry the analysis or complete the report manually.' : 'Request timeout' });
     }
   }, deadline);
   res.once('finish', () => clearTimeout(timer));

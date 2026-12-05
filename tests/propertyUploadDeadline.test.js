@@ -19,6 +19,8 @@ test('only listing media POSTs receive extended deadlines; timer clears on disco
     ['POST', '/api/properties', 240000],
     ['POST', '/api/properties/12/clips', 240000],
     ['POST', '/api/properties/12/photos', 240000],
+    ['POST', '/api/properties/damage-analysis', 90000],
+    ['POST', '/api/properties/12/damage-report', 90000],
     ['GET', '/api/properties', 30000],
     ['POST', '/api/properties/12/review', 30000],
     ['POST', '/api/auth/login', 30000],

@@ -4,6 +4,7 @@ const db = require('../config/middleware/database');
 const crypto = require('crypto');
 const { validationResult } = require('express-validator');
 const { cloudinary } = require('../config/middleware/upload');
+const { analyzeDamagePhotoUrls } = require('./propertyDamageImageAnalysis');
 
 const { getFrontendUrl } = require('../config/utils/frontendUrl');
 const { getPropertyDisputeParticipants } = require('../config/utils/propertyDisputeParticipants');
@@ -389,81 +390,6 @@ const addTenantLocationScope = async ({
   }
 
   return { blocked: false, paramCount, access };
-};
-
-const buildDamageAiPrompt = () => `You are a property damage assessment expert. Analyze this damage photo and provide a JSON response with these fields:
-{
-  "damage_type": "type of damage (scratch/crack/hole/dent/stain/water_damage/mold/other)",
-  "severity": "minor/moderate/severe",
-  "estimated_width_cm": number or null,
-  "estimated_height_cm": number or null,
-  "depth_level": "surface/shallow/deep/structural",
-  "description": "clear description of the damage in 1-2 sentences",
-  "repair_recommendation": "brief repair suggestion",
-  "urgency": "low/medium/high"
-}
-Return only valid JSON, no extra text.`;
-
-const analyzeDamagePhotoUrls = async (photoUrls = []) => {
-  if (!photoUrls.length) return null;
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return {
-      error: 'AI analysis unavailable',
-      raw: 'ANTHROPIC_API_KEY is not configured',
-    };
-  }
-
-  try {
-    const axios = require('axios');
-    const photoResponse = await axios.get(photoUrls[0], {
-      responseType: 'arraybuffer',
-    });
-    const base64Image = Buffer.from(photoResponse.data).toString('base64');
-
-    const claudeResponse = await axios.post(
-      'https://api.anthropic.com/v1/messages',
-      {
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1024,
-        messages: [
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'image',
-                source: {
-                  type: 'base64',
-                  media_type: 'image/jpeg',
-                  data: base64Image,
-                },
-              },
-              {
-                type: 'text',
-                text: buildDamageAiPrompt(),
-              },
-            ],
-          },
-        ],
-      },
-      {
-        headers: {
-          'x-api-key': process.env.ANTHROPIC_API_KEY,
-          'anthropic-version': '2023-06-01',
-          'Content-Type': 'application/json',
-        },
-      }
-    );
-
-    const rawText = claudeResponse.data?.content?.[0]?.text || '{}';
-    const cleanText = rawText.replace(/```json|```/g, '').trim();
-    return JSON.parse(cleanText);
-  } catch (error) {
-    logger.error('AI damage analysis error:', error.message);
-    return {
-      error: 'AI analysis unavailable',
-      raw: error.message,
-    };
-  }
 };
 
 
