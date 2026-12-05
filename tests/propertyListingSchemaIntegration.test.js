@@ -56,7 +56,6 @@ test('valid listing saves against landlord_id, links photos, retries once, and a
       bedrooms INTEGER NOT NULL,
       bathrooms INTEGER NOT NULL,
       parking_spaces INTEGER NOT NULL DEFAULT 0,
-      price DECIMAL(12, 2),
       rent_amount DECIMAL(12, 2) NOT NULL,
       payment_frequency VARCHAR(20) DEFAULT 'yearly',
       title VARCHAR(255) NOT NULL,
@@ -65,7 +64,6 @@ test('valid listing saves against landlord_id, links photos, retries once, and a
       structured_features JSONB DEFAULT '{}',
       is_available BOOLEAN DEFAULT TRUE,
       is_verified BOOLEAN DEFAULT FALSE,
-      status VARCHAR(32) NOT NULL DEFAULT 'pending',
       video_url VARCHAR(500),
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -97,6 +95,7 @@ test('valid listing saves against landlord_id, links photos, retries once, and a
     INSERT INTO users (id, user_type, identity_verified) VALUES (7, 'landlord', TRUE);
     INSERT INTO states (id, state_name, state_code) VALUES (1, 'Lagos', 'LA');
   `);
+  await pg.exec(fs.readFileSync(path.join(__dirname,'../migrations/2068_property_listing_review_columns.sql'),'utf8'));
 
   const query = async (sql, params = []) => {
     const statement = String(sql);
@@ -264,6 +263,7 @@ test('valid listing saves against landlord_id, links photos, retries once, and a
     await propertyService.createProperty(stagedRequest, stagedResult);
     assert.equal(stagedResult.statusCode, 201);
     assert.equal(stagedResult.body.data.property_type, 'short_let');
+    assert.equal(stagedResult.body.data.status, 'pending');
     const stagedId = stagedResult.body.data.id;
     const statusResult = response();
     await propertyService.getPropertySubmission({ ...stagedRequest, params: { submissionKey: stagedBody.submission_key } }, statusResult);
@@ -273,6 +273,10 @@ test('valid listing saves against landlord_id, links photos, retries once, and a
     assert.equal(stagedRetry.body.already_submitted, true);
     assert.equal(Number((await pg.query('SELECT COUNT(*) FROM properties')).rows[0].count), 2);
     assert.ok(!cleanedUploads.includes('test/staged-photo'));
+    const approved = await pg.query(`UPDATE properties SET is_verified=TRUE,status='available',verified_by=$2,verified_at=NOW() WHERE id=$1 AND deleted_at IS NULL RETURNING status,is_verified`,[stagedId,7]);
+    assert.equal(approved.rows[0].status,'available');assert.equal(approved.rows[0].is_verified,true);
+    const rejected = await pg.query(`UPDATE properties SET status='rejected',is_verified=FALSE,rejection_reason=$2 WHERE id=$1 AND deleted_at IS NULL RETURNING status,is_verified`,[stagedId,'Isolated review test']);
+    assert.equal(rejected.rows[0].status,'rejected');assert.equal(rejected.rows[0].is_verified,false);
   } finally {
     db.query = originalQuery;
     db.connect = originalConnect;

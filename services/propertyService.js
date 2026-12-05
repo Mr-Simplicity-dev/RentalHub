@@ -1408,6 +1408,7 @@ exports.stagePropertyPhoto = async (req, res) => {
 
 exports.getPropertySubmission = async (req, res) => {
   try {
+    res.set('Cache-Control', 'no-store');
     await ensurePropertySchema();
     const manager = await resolvePropertyManagerContext(req, res, { requiredPermission: 'can_manage_properties' });
     if (!manager) return;
@@ -1754,12 +1755,12 @@ exports.createProperty = async (req, res) => {
           landlord_id, state, state_id, lga_name, city, area, full_address,
          latitude, longitude,
          property_type, bedrooms, bathrooms, parking_spaces,
-         price, rent_amount, payment_frequency,
+         rent_amount, payment_frequency,
          title, description, amenities, structured_features, is_available, is_verified, status, video_url,
          submission_key, submission_fingerprint
        )
        VALUES (
-          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26
+          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25
        )
       RETURNING *`,
       [
@@ -1776,7 +1777,6 @@ exports.createProperty = async (req, res) => {
         Number(bedrooms) || 0,
         Number(bathrooms) || 0,
         resolvedParkingSpaces,
-        rent_amount,
         rent_amount,
         payment_frequency || 'yearly',
         title,
