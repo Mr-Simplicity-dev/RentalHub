@@ -15,7 +15,7 @@ import { useAuth } from '../hooks/useAuth';
 import { getAuthToken } from '../services/authStorage';
 import CallNotification from '../components/calls/CallNotification';
 import AudioCallPanel from '../components/calls/AudioCallPanel';
-import { loadWebRtcIceServers } from '../config/webrtcConfig';
+import { getCallAudioConstraints, loadWebRtcIceServers } from '../config/webrtcConfig';
 import { createCallSignalBuffer } from '../utils/callSignalBuffer.cjs';
 
 export const SocketContext = createContext(null);
@@ -197,7 +197,7 @@ export const SocketProvider = ({ children }) => {
         const iceServers = await loadWebRtcIceServers();
         if (generation !== mediaGenerationRef.current) return null;
         const localStream = await navigator.mediaDevices.getUserMedia({
-          audio: true,
+          audio: getCallAudioConstraints(),
           video: isVideoCall
             ? {
                 facingMode: 'user',

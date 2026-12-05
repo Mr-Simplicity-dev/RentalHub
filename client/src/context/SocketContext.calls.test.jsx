@@ -26,6 +26,7 @@ describe('accepted web call connection',()=>{
  test('offer and candidates arriving during microphone permission connect once',async()=>{
   await act(async()=>{state.handlers['call:accepted'](call);});
   expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(1);
+  expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledWith(expect.objectContaining({audio:expect.objectContaining({echoCancellation:true,noiseSuppression:true,autoGainControl:true})}));
   let answering;
   await act(async()=>{answering=state.handlers['call:signal:offer']({...call,description:{type:'offer',sdp:'test'}});await state.handlers['call:signal:ice-candidate']({callId:call.callId,candidate:{candidate:'early'}});});
   await act(async()=>{resolveMedia(stream);await answering;});

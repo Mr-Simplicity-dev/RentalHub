@@ -1,0 +1,37 @@
+import React,{act} from 'react';
+import {createRoot} from 'react-dom/client';
+import {fireEvent,within} from '@testing-library/dom';
+import {beforeEach,afterEach,test,expect,vi} from 'vitest';
+import Messages from './Messages';
+import {messageService} from '../services/messageService';
+
+const mocked=vi.hoisted(()=>({t:key=>key,roles:[{value:'lga_admin',label:'LGA Admin'},{value:'state_admin',label:'State Admin'},{value:'recruitment_admin',label:'Recruitment Admin'},{value:'tenant',label:'Tenant'},{value:'landlord',label:'Landlord'}]}));
+vi.mock('../context/SocketContext',async()=>({SocketContext:(await import('react')).createContext(null)}));
+vi.mock('../hooks/useAuth',()=>({useAuth:()=>({user:{id:1,user_type:'super_admin'}})}));
+vi.mock('react-i18next',()=>({useTranslation:()=>({t:mocked.t,i18n:{language:'en'}})}));
+vi.mock('../services/messageService',()=>({messageService:{getConversations:vi.fn(async()=>({data:[]})),getEscalations:vi.fn(async()=>({data:[]})),getRecipients:vi.fn(async()=>({success:true,data:[],recipient_roles:mocked.roles}))}}));
+vi.mock('../services/multilingualService',()=>({multilingualService:{getConfig:vi.fn(async()=>({data:{}}))}}));
+vi.mock('../components/common/DisputeHandoverPanel',()=>({default:()=>null}));
+vi.mock('../components/common/SupportContactForms',()=>({default:()=>null}));
+vi.mock('../components/common/BackToDashboard',()=>({default:()=>null}));
+vi.mock('../components/common/TranslationResult',()=>({default:()=>null}));
+vi.mock('react-toastify',()=>({toast:{error:vi.fn(),success:vi.fn()}}));
+let host,root;
+beforeEach(()=>{globalThis.IS_REACT_ACT_ENVIRONMENT=true;host=document.createElement('div');document.body.append(host);root=createRoot(host);vi.clearAllMocks();});
+afterEach(async()=>{await act(async()=>root.unmount());host.remove();});
+const delay=()=>new Promise(resolve=>setTimeout(resolve,280));
+test('recipient roles are supplied by the server without duplicate LGA entries, and recipient search is sent to the server',async()=>{
+  await act(async()=>root.render(<Messages/>));
+  await act(async()=>delay());
+  const filter=Array.from(host.querySelectorAll('select')).find(select=>Array.from(select.options).some(option=>option.value==='state_admin'));
+  expect(filter).toBeTruthy();
+  const values=Array.from(filter.options,option=>option.value);
+  expect(values.filter(value=>value==='lga_admin')).toHaveLength(1);
+  expect(values).toEqual(expect.arrayContaining(['state_admin','recruitment_admin','tenant','landlord']));
+  await act(async()=>fireEvent.change(filter,{target:{value:'landlord'}}));
+  await act(async()=>delay());
+  expect(messageService.getRecipients).toHaveBeenLastCalledWith({role:'landlord',q:''});
+  await act(async()=>fireEvent.change(within(host).getByLabelText('Search recipients'),{target:{value:'Emeka'}}));
+  await act(async()=>delay());
+  expect(messageService.getRecipients).toHaveBeenLastCalledWith({role:'landlord',q:'Emeka'});
+});

@@ -18,6 +18,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Device } from '@twilio/voice-sdk';
 import { useAuth } from './useAuth';
 import { fetchVoiceToken, fetchDeskScope } from '../services/voiceApi';
+import { getCallAudioConstraints } from '../config/webrtcConfig';
 
 const AGENT_IDENTITY = 'support_agent_1';
 const TOKEN_REFRESH_LEAD_MS = 60 * 1000; // refresh ~1 min before expiry
@@ -196,8 +197,13 @@ const useTwilioVoice = () => {
       const device = new Device(token, {
         logLevel: 0,
         codecPreferences: ['opus', 'pcmu'],
+        rtcConstraints: { audio: getCallAudioConstraints() },
       });
       deviceRef.current = device;
+      // Apply before registration/queue connection so inbound and outbound desk
+      // calls use the same browser microphone processing as internal calls.
+      try { await device.audio?.setAudioConstraints(getCallAudioConstraints()); } catch { /* unsupported browser; keep the voice line usable */ }
+      if (deviceRef.current !== device) return;
 
       device.on('registered', () => {
         setStatus('ready');

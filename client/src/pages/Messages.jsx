@@ -54,6 +54,9 @@ const Messages = () => {
   const [translatingMessageId, setTranslatingMessageId] = useState(null);
 
   const [recipientRoleFilter, setRecipientRoleFilter] = useState('');
+  const [recipientRoles, setRecipientRoles] = useState(null);
+  const [recipientSearch, setRecipientSearch] = useState('');
+  const recipientRequest = useRef(0);
   const [compose, setCompose] = useState({
     receiver_id: '',
     subject: '',
@@ -66,7 +69,7 @@ const Messages = () => {
   const userRole = String(user?.user_type || '').trim().toLowerCase();
   const isLgaAdmin = ['admin', 'lga_admin'].includes(userRole);
   const isTenantOrLandlord = ['tenant', 'landlord'].includes(userRole);
-  const canCompose = isLgaAdmin || userRole === 'super_admin' || isTenantOrLandlord;
+  const canCompose = recipientRoles !== null ? recipientRoles.length > 0 : isLgaAdmin || userRole === 'super_admin' || isTenantOrLandlord;
   const canUseEscalation = isLgaAdmin;
   const canViewEscalations = isLgaAdmin || userRole === 'super_admin';
   const otherRole = String(selectedConversation?.other_user_type || '').trim().toLowerCase();
@@ -76,17 +79,13 @@ const Messages = () => {
 
   const roleOptions = useMemo(() => {
     if (!userRole || !canCompose) return [];
-    if (userRole === 'super_admin') {
-      return ['', 'admin', 'lga_admin', 'tenant', 'landlord'];
-    }
-    if (isLgaAdmin) {
-      return ['', 'tenant', 'landlord', 'super_admin'];
-    }
-    if (isTenantOrLandlord) {
-      return ['', 'admin', 'lga_admin', 'super_admin'];
-    }
-    return [];
-  }, [canCompose, isLgaAdmin, userRole, isTenantOrLandlord]);
+    const fallback = userRole === 'super_admin' ? ['lga_admin', 'tenant', 'landlord'] :
+      isLgaAdmin ? ['tenant', 'landlord', 'super_admin'] : isTenantOrLandlord ? ['lga_admin', 'super_admin'] : [];
+    const roles = recipientRoles ?? fallback.map(value => ({value,label:roleLabel(value,t)}));
+    return [{value:'',label:t('messages.all_allowed_roles')}, ...roles.map(option=>({
+      ...option, label: ['lga_admin','super_admin','tenant','landlord'].includes(option.value) ? roleLabel(option.value,t) : option.label,
+    }))];
+  }, [canCompose, isLgaAdmin, userRole, isTenantOrLandlord, recipientRoles, t]);
 
   /* ---------------- LOADERS ---------------- */
 
@@ -124,16 +123,19 @@ const Messages = () => {
     }
   }, [t]);
 
-  const loadRecipients = useCallback(async (role = '') => {
+  const loadRecipients = useCallback(async (role = '', q = '') => {
+    const request = ++recipientRequest.current;
     setLoadingRecipients(true);
     try {
-      const res = await messageService.getRecipients({ role });
+      const res = await messageService.getRecipients({ role, q });
+      if (request !== recipientRequest.current) return;
       setRecipients(res?.data || []);
+      if (Array.isArray(res?.recipient_roles)) setRecipientRoles(res.recipient_roles);
     } catch (error) {
       toast.error(error?.response?.data?.message || t('messages.load_recipients_failed'));
-      setRecipients([]);
+      if (request === recipientRequest.current) setRecipients([]);
     } finally {
-      setLoadingRecipients(false);
+      if (request === recipientRequest.current) setLoadingRecipients(false);
     }
   }, [t]);
 
@@ -155,13 +157,18 @@ const Messages = () => {
 
   useEffect(() => {
     loadConversations();
-    if (canCompose) {
-      loadRecipients(recipientRoleFilter);
-    } else {
-      setRecipients([]);
-    }
     loadEscalations();
-  }, [loadConversations, loadRecipients, loadEscalations, recipientRoleFilter, canCompose]);
+  }, [loadConversations, loadEscalations]);
+  useEffect(() => {
+    setRecipientRoles(null); setRecipients([]); setRecipientRoleFilter(''); setRecipientSearch('');
+    setCompose({receiver_id:'',subject:'',message_text:'',message_type:'general'});
+    recipientRequest.current++;
+  }, [user?.id]);
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    const timer = setTimeout(() => loadRecipients(recipientRoleFilter, recipientSearch), 220);
+    return () => { clearTimeout(timer); recipientRequest.current++; };
+  }, [loadRecipients, recipientRoleFilter, recipientSearch, user?.id]);
 
   useEffect(() => {
     let timer;
@@ -207,6 +214,7 @@ const Messages = () => {
     setCompose((prev) => ({
       ...prev,
       receiver_id: String(conversation.other_user_id),
+      message_type: isLgaAdmin && conversation.other_user_type === 'super_admin' ? 'escalation' : 'general',
     }));
     await loadConversationMessages(conversation.other_user_id);
   };
@@ -250,7 +258,7 @@ const Messages = () => {
       const payload = {
         receiver_id: receiverId,
         message_text: compose.message_text.trim(),
-        subject: compose.subject.trim() || null,
+        ...(compose.subject.trim() ? {subject: compose.subject.trim()} : {}),
         message_type: compose.message_type,
       };
 
@@ -449,12 +457,13 @@ const Messages = () => {
                       value={recipientRoleFilter}
                       onChange={(e) => {
                         setRecipientRoleFilter(e.target.value);
-                        setCompose((prev) => ({ ...prev, receiver_id: '' }));
+                        setRecipients([]); setRecipientSearch('');
+                        setCompose((prev) => ({ ...prev, receiver_id: '', message_type: isLgaAdmin && e.target.value === 'super_admin' ? 'escalation' : 'general' }));
                       }}
                     >
                       {roleOptions.map((role) => (
-                        <option key={role || 'all'} value={role}>
-                          {role ? roleLabel(role, t) : t('messages.all_allowed_roles')}
+                        <option key={role.value || 'all'} value={role.value}>
+                          {role.label}
                         </option>
                       ))}
                     </select>
@@ -462,17 +471,22 @@ const Messages = () => {
 
                   <div>
                     <label className="block text-sm font-medium mb-1">{t('messages.recipient')}</label>
+                    <input className="input mb-2" aria-label="Search recipients" placeholder="Search recipient name" value={recipientSearch} onChange={e=>{setRecipientSearch(e.target.value);setRecipients([]);setCompose(prev=>({...prev,receiver_id:''}));}} />
                     <select
                       className="input"
                       value={compose.receiver_id}
-                      onChange={(e) => setCompose((prev) => ({ ...prev, receiver_id: e.target.value }))}
+                      disabled={loadingRecipients}
+                      onChange={(e) => {
+                        const target = recipients.find(item => String(item.id) === e.target.value);
+                        setCompose(prev=>({...prev,receiver_id:e.target.value,message_type:isLgaAdmin&&target?.user_type==='super_admin'?'escalation':'general'}));
+                      }}
                     >
                       <option value="">
                         {loadingRecipients ? t('messages.loading_recipients') : t('messages.select_recipient')}
                       </option>
                       {recipients.map((recipient) => (
                         <option key={recipient.id} value={recipient.id}>
-                          {recipient.full_name} ({roleLabel(recipient.user_type, t)})
+                          {recipient.full_name} ({recipient.role_label || roleLabel(recipient.user_type, t)})
                         </option>
                       ))}
                     </select>

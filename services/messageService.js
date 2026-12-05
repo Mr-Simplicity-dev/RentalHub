@@ -5,6 +5,7 @@ const { detectPhoneNumber } = require('../config/utils/phoneNumberFilter');
 const { emitToUser } = require('../config/utils/realtimeEmitter');
 const { sendOrdinaryPush: sendPushToUser } = require('../config/utils/notificationDelivery');
 const { publishUnreadActivityChanged } = require('../config/utils/unreadActivityService');
+const recipientPolicy = require('./messageRecipientPolicy');
 const logger = require('../config/utils/logger');
 
 let messageSchemaReady = false;
@@ -171,25 +172,7 @@ const getEscalationForActor = async (messageId, actorId, actorRole) => {
   return result.rows[0] || null;
 };
 
-const canSendMessage = (senderRole, receiverRole, messageType) => {
-  // Super admin can send to admins, tenants, and landlords.
-  if (senderRole === 'super_admin') {
-    return ['admin', 'lga_admin', 'tenant', 'landlord'].includes(receiverRole);
-  }
-
-  // Admin can message tenants/landlords and can escalate to super admin.
-  if (isLgaAdminRole(senderRole)) {
-    if (messageType === 'escalation') return receiverRole === 'super_admin';
-    return ['tenant', 'landlord'].includes(receiverRole);
-  }
-
-  // Tenant and landlord can message admins for support.
-  if (['tenant', 'landlord'].includes(senderRole)) {
-    return ['admin', 'lga_admin', 'super_admin'].includes(receiverRole);
-  }
-
-  return false;
-};
+const { canSendMessage } = recipientPolicy;
 
 // Send message
 exports.sendMessage = async (req, res) => {
@@ -216,7 +199,7 @@ exports.sendMessage = async (req, res) => {
 
     // Verify receiver exists
     const receiverResult = await db.query(
-      'SELECT id, email, full_name, user_type FROM users WHERE id = $1',
+      'SELECT id, email, full_name, user_type FROM users WHERE id = $1 AND deleted_at IS NULL AND COALESCE(is_active, TRUE) = TRUE',
       [receiver_id]
     );
 
@@ -244,7 +227,7 @@ exports.sendMessage = async (req, res) => {
       });
     }
 
-    if (!canSendMessage(senderRole, receiver.user_type, messageType)) {
+    if (Number(senderId) === Number(receiver.id) || !canSendMessage(senderRole, receiver.user_type, messageType)) {
       return res.status(403).json({
         success: false,
         message: 'You are not allowed to send messages to this user',
@@ -744,28 +727,19 @@ exports.getEligibleRecipients = async (req, res) => {
     const { role = '', q = '' } = req.query;
     const userId = req.user.id;
     const userRole = String(req.user.user_type || '').trim().toLowerCase();
-    const requestedRole = String(role || '').trim().toLowerCase();
-    const search = String(q || '').trim();
+    const requestedRole = recipientPolicy.canonicalRole(role);
+    const search = String(q || '').trim().slice(0, 100);
 
-    let allowedRoles = [];
-    if (userRole === 'super_admin') {
-      allowedRoles = ['admin', 'lga_admin', 'tenant', 'landlord'];
-    } else if (isLgaAdminRole(userRole)) {
-      allowedRoles = ['tenant', 'landlord', 'super_admin'];
-    } else if (['tenant', 'landlord'].includes(userRole)) {
-      // Receive-only roles do not get sender recipient list.
-      allowedRoles = [];
-    } else {
-      return res.json({ success: true, data: [] });
-    }
+    const allowedRoles = recipientPolicy.eligibleRoles(userRole);
+    const recipient_roles = recipientPolicy.roleOptions(userRole);
 
     if (requestedRole && !allowedRoles.includes(requestedRole)) {
-      return res.json({ success: true, data: [] });
+      return res.json({ success: true, data: [], recipient_roles });
     }
 
-    const rolesFilter = requestedRole ? [requestedRole] : allowedRoles;
+    const rolesFilter = recipientPolicy.databaseRoles(requestedRole ? [requestedRole] : allowedRoles);
     if (!rolesFilter.length) {
-      return res.json({ success: true, data: [] });
+      return res.json({ success: true, data: [], recipient_roles });
     }
     const params = [userId, rolesFilter];
     let idx = 3;
@@ -774,19 +748,20 @@ exports.getEligibleRecipients = async (req, res) => {
       WHERE u.id <> $1
         AND u.user_type = ANY($2)
         AND COALESCE(u.is_active, TRUE) = TRUE
+        AND u.deleted_at IS NULL
     `;
 
     if (search) {
       where += ` AND (
         u.full_name ILIKE $${idx}
-        OR u.email ILIKE $${idx}
+        ${userRole === 'super_admin' ? `OR u.email ILIKE $${idx}` : ''}
       )`;
       params.push(`%${search}%`);
       idx += 1;
     }
 
     const result = await db.query(
-      `SELECT u.id, u.full_name, u.email, u.user_type
+      `SELECT u.id, u.full_name, u.user_type
        FROM users u
        ${where}
        ORDER BY
@@ -805,7 +780,8 @@ exports.getEligibleRecipients = async (req, res) => {
 
     res.json({
       success: true,
-      data: result.rows,
+      data: result.rows.map(row => ({ ...row, role_label: recipientPolicy.roleLabel(row.user_type) })),
+      recipient_roles,
     });
   } catch (error) {
     req.logger.error('Get eligible recipients error:', error);

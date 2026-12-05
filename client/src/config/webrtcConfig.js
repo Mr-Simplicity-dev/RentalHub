@@ -1,5 +1,14 @@
 import api from '../services/api';
 
+// Preferred microphone processing for every browser call. A browser may ignore
+// a feature it cannot provide; these are preferences rather than hard demands.
+export const getCallAudioConstraints = () => ({
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true,
+  channelCount: 1,
+});
+
 export const getWebRtcIceServers = () => [
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun1.l.google.com:19302' },
