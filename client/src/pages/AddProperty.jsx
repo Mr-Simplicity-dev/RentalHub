@@ -218,7 +218,11 @@ const AddProperty = () => {
       }
     } catch (error) {
       if (error?.response?.data?.code === 'CAPTURE_SESSION_EXPIRED') { submissionAttempted.current = false; setStep(1); }
-      toast.error(error?.response?.data?.errors?.[0]?.msg || error?.response?.data?.message || t('add_property.failed'));
+      if (!error.response || [408, 502, 504].includes(error.response?.status)) {
+        toast.error(t('add_property.submission_uncertain', 'We could not confirm submission. Keep this form open and retry safely without creating a duplicate listing.'));
+      } else {
+        toast.error(error?.response?.data?.errors?.[0]?.msg || error?.response?.data?.message || t('add_property.failed'));
+      }
     } finally {
       submitting.current = false;
       setLoading(false);

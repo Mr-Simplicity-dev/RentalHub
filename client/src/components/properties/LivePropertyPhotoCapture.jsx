@@ -206,8 +206,11 @@ const LivePropertyPhotoCapture = ({
       return;
     }
 
-    const width = video.videoWidth || 1280;
-    const height = video.videoHeight || 720;
+    const sourceWidth = video.videoWidth || 1280;
+    const sourceHeight = video.videoHeight || 720;
+    const scale = Math.min(1, 1600 / Math.max(sourceWidth, sourceHeight));
+    const width = Math.round(sourceWidth * scale);
+    const height = Math.round(sourceHeight * scale);
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
@@ -231,7 +234,7 @@ const LivePropertyPhotoCapture = ({
         await verifyPendingPhoto(file);
       },
       'image/jpeg',
-      0.92
+      0.8
     );
   }, [captureLoading, maxPhotos, pendingPhoto, photos, t, verifyPendingPhoto]);
 

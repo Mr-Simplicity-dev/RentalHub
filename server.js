@@ -607,12 +607,15 @@ app.use('/api/', limiter);
 
 // Request timeout — prevents hung connections from exhausting resources
 const requestTimeout = (timeoutMs) => (req, res, next) => {
+  const propertyMediaUpload = req.method === 'POST' && /^\/api\/properties(?:\/\d+\/(?:photos|clips))?\/?$/i.test(req.path);
+  const deadline = propertyMediaUpload ? Math.max(timeoutMs, 240000) : timeoutMs;
   const timer = setTimeout(() => {
     if (!res.headersSent) {
-      res.status(408).json({ success: false, message: 'Request timeout' });
+      res.status(408).json({ success: false, message: propertyMediaUpload ? 'The upload took too long. Your listing may already be saved. Retry using the same form to avoid a duplicate.' : 'Request timeout' });
     }
-  }, timeoutMs);
-  res.on('finish', () => clearTimeout(timer));
+  }, deadline);
+  res.once('finish', () => clearTimeout(timer));
+  res.once('close', () => clearTimeout(timer));
   next();
 };
 
@@ -806,13 +809,26 @@ app.get('/api/auth/verify-email', async (req, res) => {
 });
 
 // Build standard per-route limiter
-const buildRouteLimiter = (max, windowMinutes = 15) => rateLimit({
+const buildRouteLimiter = (max, windowMinutes = 15) => {
+  const charged = Symbol('routeLimitCharged');
+  const limit = rateLimit({
   windowMs: windowMinutes * 60 * 1000,
   max,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: (req) => `${req.baseUrl.toLowerCase()}:${req.ip}`,
   message: { success: false, message: 'Too many requests for this service. Please slow down.' },
-});
+  });
+  return (req, res, next) => {
+    if (req[charged]) return next();
+    req[charged] = true;
+    return limit(req, res, next);
+  };
+};
+
+// Routers mounted at /api must only charge requests they actually serve.
+const limitMatchingPaths = (pattern, limiter) => (req, res, next) =>
+  pattern.test(req.path) ? limiter(req, res, next) : next();
 
 const adminLimiter = buildRouteLimiter(isProduction ? 200 : 500);
 const generalOpsLimiter = buildRouteLimiter(isProduction ? 500 : 2000);
@@ -859,7 +875,7 @@ app.use('/api/super/property-tour-music', adminLimiter, propertyTourMusicRoutes)
 app.use('/api/platform-ratings', generalOpsLimiter, platformRatingRoutes);
 app.use('/api/recruitment', generalOpsLimiter, recruitmentRoutes);
 app.use('/api/referrals', generalOpsLimiter, referralRoutes);
-app.use('/api', generalOpsLimiter, require('./routes/rentStats'));
+app.use('/api', limitMatchingPaths(/^\/rent-stats\/?$/i, generalOpsLimiter), require('./routes/rentStats'));
 
 app.use('/api/disputes', generalOpsLimiter, disputesRoutes);
 app.use('/api/disputes', generalOpsLimiter, disputeRoutes);
@@ -893,8 +909,8 @@ app.use('/api/damage-reports', generalOpsLimiter, damageReportRoutes);
 app.use('/api/rent-savings', generalOpsLimiter, rentSavingsRoutes);
 app.use('/api/rent-calculator', generalOpsLimiter, rentCalculatorRoutes);
 app.use('/api/admin/inspections', adminLimiter, adminInspectionRoutes);
-app.use('/api', generalOpsLimiter, appealRoutes);
-app.use('/api', generalOpsLimiter, locationRoutes);
+app.use('/api', limitMatchingPaths(/^\/(?:admin\/)?appeals(?:\/|$)/i, generalOpsLimiter), appealRoutes);
+app.use('/api', limitMatchingPaths(/^\/(?:nigeria|areas)(?:\/|$)/i, generalOpsLimiter), locationRoutes);
 
 const tourMusicPresetsPath = path.join(__dirname, 'Video-Presets_290_Royalty_Free_Background_Music_Tracks');
 if (fs.existsSync(tourMusicPresetsPath)) {
