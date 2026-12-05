@@ -35,6 +35,7 @@ const allowedPropertyTypes = [
   'bungalow',
   'flat',
   'room',
+  'short_let',
 ];
 
 const PAYSTACK_BASE_URL = 'https://api.paystack.co';

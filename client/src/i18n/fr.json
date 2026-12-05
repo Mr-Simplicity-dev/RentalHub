@@ -347,7 +347,8 @@
     "studio": "Studio",
     "bungalow": "Bungalow",
     "flat": "Appartement",
-    "room": "Chambre"
+    "room": "Chambre",
+    "short_let": "Location courte durée"
   },
   "properties": {
     "title": "Parcourir les biens",

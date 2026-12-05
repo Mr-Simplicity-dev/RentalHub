@@ -725,6 +725,7 @@ const Properties = () => {
                 <option value="bungalow">{t('property_types.bungalow')}</option>
                 <option value="flat">{t('property_types.flat')}</option>
                 <option value="room">{t('property_types.room')}</option>
+                <option value="short_let">{t('property_types.short_let', 'Shortlet')}</option>
               </select>
               <select
                 name="state_id"

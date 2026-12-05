@@ -768,7 +768,7 @@ const PropertyDetail = () => {
             <div className="space-y-3 text-sm">
               <div className="flex justify-between">
                 <span className="text-gray-600">{t('property_detail.property_type')}</span>
-                <span className="font-semibold capitalize">{property.property_type}</span>
+                <span className="font-semibold capitalize">{t(`property_types.${property.property_type}`, property.property_type === 'short_let' ? 'Shortlet' : property.property_type)}</span>
               </div>
               {property.caution_deposit && (
                 <div className="flex justify-between">

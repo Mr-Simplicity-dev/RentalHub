@@ -12,8 +12,9 @@ import LivePropertyClipCapture from '../components/properties/LivePropertyClipCa
 import PropertyFeaturesForm from '../components/properties/PropertyFeaturesForm';
 import ListingAssistancePanel from '../components/properties/ListingAssistancePanel';
 import usePropertyDraft from '../hooks/usePropertyDraft';
+import { normalizeRentInput, formatRentInput } from '../utils/rentAmountInput';
 
-const PROPERTY_TYPES = ['apartment', 'house', 'bungalow', 'duplex', 'studio', 'flat', 'room'];
+const PROPERTY_TYPES = ['apartment', 'house', 'bungalow', 'duplex', 'studio', 'flat', 'room', 'short_let'];
 const createSubmissionKey = () =>
   globalThis.crypto?.randomUUID?.() ||
   `web-${Date.now()}-${Math.random().toString(36).slice(2, 18)}`;
@@ -142,6 +143,10 @@ const AddProperty = () => {
   const handleChange = (e) => {
     setValidationMessage('');
     const { name, value, type, checked } = e.target;
+    if (name === 'rent_amount') {
+      setForm(prev => ({ ...prev, rent_amount: normalizeRentInput(value, prev.rent_amount) }));
+      return;
+    }
 
     if (name === 'state_id') {
       const nextState = locationOptions.find(
@@ -332,9 +337,9 @@ const AddProperty = () => {
             <input name="area" value={form.area} onChange={handleChange} className="input" placeholder={t('add_property.form.area')} />
           </div>
           <input name="full_address" value={form.full_address} onChange={handleChange} className="input" placeholder="Full address (optional)" maxLength={500} />
-          <select name="property_type" value={form.property_type} onChange={handleChange} className="input"><option value="">{t('add_property.form.type')}</option>{PROPERTY_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}</select>
+          <select name="property_type" value={form.property_type} onChange={handleChange} className="input"><option value="">{t('add_property.form.type')}</option>{PROPERTY_TYPES.map((type) => <option key={type} value={type}>{t(`property_types.${type}`, type === 'short_let' ? 'Shortlet' : type)}</option>)}</select>
           <div className="grid grid-cols-2 gap-4">
-            <input type="number" name="rent_amount" value={form.rent_amount} onChange={handleChange} className="input" placeholder={t('add_property.form.rent')} />
+            <input type="text" inputMode="decimal" name="rent_amount" value={formatRentInput(form.rent_amount)} onChange={handleChange} className="input" placeholder={t('add_property.form.rent')} />
             <select name="payment_frequency" value={form.payment_frequency} onChange={handleChange} className="input"><option value="yearly">{t('add_property.form.yearly')}</option><option value="monthly">{t('add_property.form.monthly')}</option></select>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -405,7 +410,7 @@ const AddProperty = () => {
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700 space-y-1">
             <p className="font-semibold text-slate-900">Review your listing</p>
-            <p>{form.title} — {form.property_type}</p>
+            <p>{form.title} — {t(`property_types.${form.property_type}`, form.property_type === 'short_let' ? 'Shortlet' : form.property_type)}</p>
             <p>{form.area}, {form.city}, {form.lga_name}, {form.state}</p>
             <p>₦{Number(form.rent_amount).toLocaleString('en-NG')} / {form.payment_frequency}</p>
             <p>{images.length} live photo(s) · {clips.length} optional clip(s)</p>

@@ -186,6 +186,7 @@ router.post(
       'bungalow',
       'flat',
       'room',
+      'short_let',
     ]),
     body('bedrooms').isInt({ min: 0 }),
     body('bathrooms').isInt({ min: 0 }),
@@ -229,7 +230,7 @@ router.put(
     body('latitude').optional().isFloat({ min: -90, max: 90 }),
     body('longitude').optional().isFloat({ min: -180, max: 180 }),
     body('property_type').optional().isIn([
-      'apartment', 'house', 'duplex', 'studio', 'bungalow', 'flat', 'room',
+      'apartment', 'house', 'duplex', 'studio', 'bungalow', 'flat', 'room', 'short_let',
     ]),
     body('bedrooms').optional().isInt({ min: 0 }),
     body('bathrooms').optional().isInt({ min: 0 }),

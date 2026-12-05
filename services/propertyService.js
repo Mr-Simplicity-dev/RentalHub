@@ -1500,6 +1500,7 @@ exports.createProperty = async (req, res) => {
       'bungalow',
       'flat',
       'room',
+      'short_let',
     ];
 
     if (!/^[a-zA-Z0-9._:-]{16,80}$/.test(submissionKey)) {

@@ -354,7 +354,8 @@
     "studio": "Studio",
     "bungalow": "Bungalow",
     "flat": "Flat",
-    "room": "Room"
+    "room": "Room",
+    "short_let": "Shortlet"
   },
   "properties": {
     "title": "Browse Properties",

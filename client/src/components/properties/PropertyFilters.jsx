@@ -44,6 +44,7 @@ const PROPERTY_TYPES = [
   { value: 'apartment', label: 'Apartment' },
   { value: 'bungalow', label: 'Bungalow' },
   { value: 'duplex', label: 'Duplex' },
+  { value: 'short_let', label: 'Shortlet' },
   { value: 'detached', label: 'Detached House' },
   { value: 'semi-detached', label: 'Semi-Detached' },
   { value: 'terrace', label: 'Terrace' },
@@ -188,7 +189,7 @@ return (
             <option value="">{t('property_filters.all_types', 'All Types')}</option>
             {PROPERTY_TYPES.map((type) => (
               <option key={type.value} value={type.value}>
-                {t(`property_filters.type_${type.value}`, type.label)}
+                {type.value === 'short_let' ? t('property_types.short_let', type.label) : t(`property_filters.type_${type.value}`, type.label)}
               </option>
             ))}
           </select>

@@ -257,11 +257,13 @@ test('valid listing saves against landlord_id, links photos, retries once, and a
     const downloaded=response();await draftService.download(draftReq({}, {mediaId:draftPayload.media[0].id}),downloaded);assert.deepEqual(Buffer.from(downloaded.body),jpeg);
     const unauthorized=response();await draftService.download({...draftReq({}, {mediaId:draftPayload.media[0].id}),user:{id:999,user_type:'landlord'}},unauthorized);assert.equal(unauthorized.statusCode,404);
     const removed=response();await draftService.remove(draftReq({actor:'7',scope:'7',revision:1,submissionKey:draftPayload.submissionKey}),removed);assert.equal(removed.body.success,true);assert.equal(Number((await pg.query('SELECT COUNT(*) FROM property_listing_draft_media')).rows[0].count),0);
-    const stagedBody = { ...validBody, submission_key: 'staged-listing-submit-key-2026', image_capture_tokens: JSON.stringify([stagedToken]), staged_photos: 'true' };
+    await pg.exec(fs.readFileSync(path.join(__dirname,'../migrations/2067_shortlet_property_type.sql'),'utf8'));
+    const stagedBody = { ...validBody, property_type: 'short_let', submission_key: 'staged-listing-submit-key-2026', image_capture_tokens: JSON.stringify([stagedToken]), staged_photos: 'true' };
     const stagedRequest = { ...landlordRequest(stagedBody), files: {} };
     const stagedResult = response();
     await propertyService.createProperty(stagedRequest, stagedResult);
     assert.equal(stagedResult.statusCode, 201);
+    assert.equal(stagedResult.body.data.property_type, 'short_let');
     const stagedId = stagedResult.body.data.id;
     const statusResult = response();
     await propertyService.getPropertySubmission({ ...stagedRequest, params: { submissionKey: stagedBody.submission_key } }, statusResult);

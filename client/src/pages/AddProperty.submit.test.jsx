@@ -131,7 +131,8 @@ test('valid form sends the captured listing and shows review status after the AP
   const selects = container.querySelectorAll('select');
   await act(async () => fireEvent.change(selects[0], { target: { value: '1' } }));
   await act(async () => fireEvent.change(selects[1], { target: { value: 'Ikeja' } }));
-  await act(async () => fireEvent.change(selects[2], { target: { value: 'apartment' } }));
+  await act(async () => fireEvent.change(selects[2], { target: { value: 'short_let' } }));
+  expect(ui.getByPlaceholderText('add_property.form.rent').value).toBe('1,200,000');
   await act(async () => fireEvent.click(ui.getByRole('button', { name: 'Set test coordinates' })));
   await act(async () => fireEvent.click(ui.getByRole('button', { name: 'Capture test photo' })));
   await act(async () => fireEvent.click(ui.getByRole('button', { name: 'add_property.continue' })));
@@ -140,6 +141,8 @@ test('valid form sends the captured listing and shows review status after the AP
   expect(propertyService.createProperty).toHaveBeenCalledTimes(1);
   const [submittedForm] = propertyService.createProperty.mock.calls[0];
   expect(submittedForm.get('state_id')).toBe('1');
+  expect(submittedForm.get('property_type')).toBe('short_let');
+  expect(submittedForm.get('rent_amount')).toBe('1200000');
   expect(submittedForm.get('lga_name')).toBe('Ikeja');
   expect(submittedForm.get('image_capture_source')).toBe('live_camera');
   expect(submittedForm.get('image_capture_tokens')).toBe('["isolated-capture-ticket"]');

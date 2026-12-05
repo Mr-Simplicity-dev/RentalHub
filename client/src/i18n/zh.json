@@ -347,7 +347,8 @@
     "studio": "单间",
     "bungalow": "平房",
     "flat": "公寓",
-    "room": "房间"
+    "room": "房间",
+    "short_let": "短期租赁"
   },
   "properties": {
     "title": "浏览房产",

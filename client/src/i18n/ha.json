@@ -352,7 +352,8 @@
     "studio": "Studio",
     "bungalow": "Bungalow",
     "flat": "Flat",
-    "room": "Ɗaki"
+    "room": "Ɗaki",
+    "short_let": "Hayar ɗan gajeren lokaci"
   },
   "properties": {
     "title": "Bincika Gidaje",

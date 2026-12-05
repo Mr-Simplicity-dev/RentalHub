@@ -23,7 +23,7 @@ const normalize = body => {
       const max = key === 'latitude' ? 90 : key === 'longitude' ? 180 : 1e12;
       if (value < min || value > max) throw fail(400, `Invalid ${key}.`);
     } else if (key === 'property_type') {
-      if (!['apartment','house','duplex','studio','bungalow','flat','room'].includes(value)) throw fail(400,'Invalid property type.');
+      if (!['apartment','house','duplex','studio','bungalow','flat','room','short_let'].includes(value)) throw fail(400,'Invalid property type.');
     } else if (key === 'payment_frequency') {
       if (!['monthly','yearly'].includes(value)) throw fail(400,'Invalid payment frequency.');
     } else if (key === 'amenities') {
