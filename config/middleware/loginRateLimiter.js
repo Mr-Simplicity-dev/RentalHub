@@ -38,6 +38,10 @@ const recordFailedLogin = async (email) => {
 
   if (redis) {
     try {
+      if (typeof redis.incrementWithExpiry === "function") {
+        await redis.incrementWithExpiry(key, WINDOW_SECONDS * 1000);
+        return;
+      }
       const count = await redis.incr(key);
       if (count === 1) await redis.expire(key, WINDOW_SECONDS);
       return;

@@ -221,9 +221,32 @@ const Header = () => {
   useEffect(() => {
     setUnreadTotal(0); setUnreadMessages(0); setNotifUnreadCount(0); setNotifications([]);
     fetchNotifications();
-    const intervalId = setInterval(fetchNotifications, 30000);
-    return () => { clearInterval(intervalId); unreadRequest.current++; };
+    return () => { unreadRequest.current++; };
   }, [fetchNotifications]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id) return undefined;
+    let active = true;
+    let timer;
+    let generation = 0;
+    const schedule = () => {
+      clearTimeout(timer);
+      const attempt = ++generation;
+      const delay = (socket?.connected ? 120000 : 30000) + Math.floor(Math.random() * 5000);
+      timer = setTimeout(async () => {
+        if (!active || attempt !== generation) return;
+        if (document.visibilityState !== 'hidden') await fetchNotifications();
+        if (active && attempt === generation) schedule();
+      }, delay);
+    };
+    schedule();
+    socket?.on('disconnect', schedule);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      socket?.off('disconnect', schedule);
+    };
+  }, [socket, isAuthenticated, user?.id, fetchNotifications]);
 
   useEffect(() => {
     if (!isAuthenticated || !user?.id) return undefined;

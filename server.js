@@ -699,7 +699,7 @@ app.get('/api/health', async (req, res) => {
     healthStatus = 'DEGRADED';
   }
 
-  if (healthStatus === 'OK' && process.env.REDIS_URL) {
+  if (healthStatus === 'OK' && process.env.SHARED_REDIS_ENABLED === 'true') {
     try {
       const redis = require('./config/utils/redis');
       if (redis && typeof redis.ping === 'function') {
@@ -710,6 +710,14 @@ app.get('/api/health', async (req, res) => {
     }
   }
 
+  if (healthStatus === 'OK' && process.env.NODE_ENV === 'test' &&
+      process.env.CAPACITY_TEST_MODE === 'true' && process.env.BACKGROUND_JOBS_ENABLED === 'false' &&
+      !db.isMockActive()) {
+    try {
+      const result = await db.query('SELECT current_database() AS name');
+      if (String(result.rows[0]?.name || '').endsWith('_capacity_test')) res.set('X-RentalHub-Isolated-Capacity', 'true');
+    } catch {}
+  }
   const statusCode = healthStatus === 'OK' ? 200 : 503;
   res.status(statusCode).json(buildHealthCheckPayload({ status: healthStatus }));
 });
@@ -1080,11 +1088,11 @@ const startServer = () => {
 
 ensureStartupSchema().then(() => {
   startServer();
-  require('./services/backgroundJobRuntime').start(startBackgroundServices);
+  if (process.env.BACKGROUND_JOBS_ENABLED !== 'false') require('./services/backgroundJobRuntime').start(startBackgroundServices);
 }).catch((err) => {
   logger.error('Startup schema migration failed:', err.message);
   startServer();
-  require('./services/backgroundJobRuntime').start(startBackgroundServices);
+  if (process.env.BACKGROUND_JOBS_ENABLED !== 'false') require('./services/backgroundJobRuntime').start(startBackgroundServices);
 });
 
 // Graceful shutdown — drain connections, stop jobs, close DB
@@ -1108,6 +1116,7 @@ const gracefulShutdown = async (signal) => {
     await new Promise(resolve=>io.close(resolve));
     await closeTranslationLimiter().catch((err) => logger.error('Translation limiter close error:', err.message));
     // Close DB pool
+    await require('./config/utils/redis').quit().catch(() => {});
     await db.end().catch((err) => logger.error('DB pool close error:', err.message));
     logger.info('Database pool closed.');
 

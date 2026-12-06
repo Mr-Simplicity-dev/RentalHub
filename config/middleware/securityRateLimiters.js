@@ -3,8 +3,8 @@ const crypto = require('crypto');
 const redis = require('../utils/redis');
 const { createTranslationLimiter } = require('./translationRateLimiter');
 
-// The existing Redis-compatible adapter is currently process-local. Named
-// buckets isolate limits; persistent account lockouts remain database-backed.
+// Named Redis or process-local buckets isolate limits; persistent
+// account lockouts remain database-backed.
 const { MemoryStore } = rateLimit;
 
 class RedisRateLimitStore {
@@ -31,6 +31,10 @@ class RedisRateLimitStore {
     if (!redis) return this.memory.increment(key);
     try {
       const hashed = this._hash(key);
+      if (typeof redis.incrementWithExpiry === "function") {
+        const { count, ttl } = await redis.incrementWithExpiry(hashed, this.windowMs);
+        return { totalHits: count, resetTime: new Date(Date.now() + ttl) };
+      }
       const count = await redis.incr(hashed);
       if (count === 1) await redis.pexpire(hashed, this.windowMs);
       let ttl=typeof redis.pttl === 'function' ? await redis.pttl(hashed) : this.windowMs;

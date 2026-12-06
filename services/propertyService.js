@@ -1,3 +1,4 @@
+const { normalizePropertyPagination } = require('../config/utils/propertyPagination');
 const logger=require('../config/utils/logger');
 // ====================== IMPORTS ======================
 const db = require('../config/middleware/database');
@@ -441,8 +442,7 @@ exports.getAllStates = async (req, res) => {
 // -----------------------------------------------------
 exports.browseProperties = async (req, res) => {
   try {
-    const { page = 1, limit = 20 } = req.query;
-    const offset = (page - 1) * limit;
+    const { page, limit, offset } = normalizePropertyPagination(req.query);
     const params = [];
     let paramCount = 1;
     const whereConditions = [
@@ -505,6 +505,7 @@ exports.browseProperties = async (req, res) => {
       }
     });
   } catch (error) {
+    if (error.code === "INVALID_PROPERTY_PAGINATION") return res.status(400).json({ success: false, message: error.message });
     req.logger.error('Browse properties error:', error);
     res.status(500).json({
       success: false,
@@ -519,7 +520,7 @@ exports.browseProperties = async (req, res) => {
 // -----------------------------------------------------
 exports.getFeaturedProperties = async (req, res) => {
   try {
-    const { limit = 10 } = req.query;
+    const { limit } = normalizePropertyPagination({ limit: req.query.limit }, { limit: 10 });
     const params = [];
     let paramCount = 1;
     const whereConditions = [
@@ -591,6 +592,7 @@ exports.getFeaturedProperties = async (req, res) => {
       data: rows
     });
   } catch (error) {
+    if (error.code === "INVALID_PROPERTY_PAGINATION") return res.status(400).json({ success: false, message: error.message });
     res.status(500).json({
       success: false,
       message: 'Failed to fetch featured properties'
@@ -619,13 +621,11 @@ exports.searchProperties = async (req, res) => {
       bathrooms,
       amenities,
       features,
-      page = 1,
-      limit = 20,
       sort_by = 'created_at',
       sort_order = 'DESC'
     } = req.query;
 
-    const offset = (page - 1) * limit;
+    const { page, limit, offset } = normalizePropertyPagination(req.query);
     const params = [];
     let paramCount = 1;
 
@@ -818,6 +818,7 @@ exports.searchProperties = async (req, res) => {
       }
     });
   } catch (error) {
+    if (error.code === "INVALID_PROPERTY_PAGINATION") return res.status(400).json({ success: false, message: error.message });
     req.logger.error('Search properties error:', error);
     res.status(error.statusCode || 500).json({
       success: false,
