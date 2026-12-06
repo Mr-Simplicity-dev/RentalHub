@@ -1365,6 +1365,7 @@ exports.approveProperty = async (req, res) => {
             verified_at = NOW()
         WHERE id = $1
           AND deleted_at IS NULL
+          AND is_verified = FALSE AND status = 'pending'
           ${stateClause}
         RETURNING id, title, landlord_id, property_type, state_id, city, area, rent_amount, bedrooms, bathrooms
         `,
@@ -1374,7 +1375,7 @@ exports.approveProperty = async (req, res) => {
     if (!result.rows.length) {
       return res.status(404).json({
         success: false,
-        message: 'Property not found',
+        message: 'Property not found or already reviewed',
       });
     }
 
@@ -1450,7 +1451,8 @@ exports.rejectProperty = async (req, res) => {
       });
     }
 
-    const queryParams = [id, assignedState ? 'Rejected by state admin review' : 'Rejected by admin review'];
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 1000) : '';
+    const queryParams = [id, reason || (assignedState ? 'Rejected by state admin review' : 'Rejected by admin review')];
     const extraClauses = [];
 
     if (assignedState) {
@@ -1475,6 +1477,7 @@ exports.rejectProperty = async (req, res) => {
     rejection_reason = $2
       WHERE id = $1
         AND deleted_at IS NULL
+          AND is_verified = FALSE AND status = 'pending'
         ${stateClause}
       RETURNING id, title, landlord_id
       `,
@@ -1485,12 +1488,13 @@ exports.rejectProperty = async (req, res) => {
     if (!result.rows.length) {
       return res.status(404).json({
         success: false,
-        message: 'Property not found',
+        message: 'Property not found or already reviewed',
       });
     }
 
     const property = result.rows[0];
 
+void require('../config/utils/notificationService').createNotification(property.landlord_id, 'property_rejected', 'Property needs changes', 'Your property was not approved. Please review the decision.').catch(() => {});
 const landlord = await db.query(
   'SELECT email, full_name FROM users WHERE id = $1',
   [property.landlord_id]
@@ -2091,6 +2095,8 @@ exports.getPropertyById = async (req, res) => {
 
     const result = await db.query(
       `SELECT p.*, u.full_name AS landlord_name, u.email AS landlord_email,
+              s.state_name, u.phone AS landlord_phone,
+              COALESCE((SELECT json_agg(json_build_object('photo_url', pp.photo_url) ORDER BY pp.is_primary DESC, pp.id) FROM property_photos pp WHERE pp.property_id = p.id), '[]'::json) AS photos,
               COALESCE(ops.operations, '[]'::json) AS operations
        FROM properties p
        LEFT JOIN users u ON p.landlord_id = u.id
@@ -2105,7 +2111,7 @@ exports.getPropertyById = async (req, res) => {
            LIMIT 5
          ) operation_rows
        ) ops ON TRUE
-       WHERE p.id = $1
+       WHERE p.id = $1 AND p.deleted_at IS NULL
          ${stateClause}`,
       queryParams
     );

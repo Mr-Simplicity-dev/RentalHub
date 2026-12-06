@@ -149,3 +149,7 @@ __pycache__/
 
 # Private environment copy created locally
 /.env copy
+
+# Public web release staging and rollback directories
+/client/.build-stage.*/
+/client/.build-backup.*/

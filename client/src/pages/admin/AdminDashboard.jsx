@@ -266,6 +266,7 @@ const AdminDashboard = () => {
             badge={Number(stats.pendingVerifications || 0) > 0 ? `${stats.pendingVerifications} pending` : ''}
           />
           <QuickCard title="View Properties" href="/admin/properties" />
+          <QuickCard title="Property Approvals" href="/admin/properties?review=pending" />
           <QuickCard title="View Applications" href="/admin/applications" />
           <QuickCard
             title="Lawyer Invites"

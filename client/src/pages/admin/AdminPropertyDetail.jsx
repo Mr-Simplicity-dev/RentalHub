@@ -47,6 +47,8 @@ const AdminPropertyDetail = () => {
 
   const openActionDialog = (action) => {
     const labels = {
+      approve: "Approve Property",
+      reject: "Reject Property",
       unlist: "Unlist Property",
       relist: "Relist Property",
       feature: "Feature Property",
@@ -109,6 +111,7 @@ const AdminPropertyDetail = () => {
   }
 
   const isActive = Boolean(property.is_available);
+  const pending = !property.is_verified && property.status === "pending" && !property.deleted_at;
 
   return (
 
@@ -146,7 +149,7 @@ const AdminPropertyDetail = () => {
                 }
               `}
             >
-              {isActive ? "available" : "unlisted"}
+              {pending ? "Pending review" : property.status === "rejected" ? "Rejected" : isActive ? "available" : "unlisted"}
             </span>
 
             {property.featured && (
@@ -160,7 +163,8 @@ const AdminPropertyDetail = () => {
 
           {/* ADMIN ACTIONS */}
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {pending && <><button className="btn btn-primary" disabled={working} onClick={() => openActionDialog("approve")}>Approve property</button><button className="btn btn-danger" disabled={working} onClick={() => openActionDialog("reject")}>Reject property</button></>}
 
             {isActive ? (
 
@@ -257,6 +261,16 @@ const AdminPropertyDetail = () => {
 </div>
 
 
+      <div className="bg-white border border-soft rounded-xl2 shadow-card p-6 space-y-3">
+        <h3 className="text-lg font-semibold text-center">Property evidence</h3>
+        <p className="text-sm">Address: {property.full_address || property.area || "Not provided"}</p>
+        <p className="text-sm">Amenities: {Array.isArray(property.amenities) ? property.amenities.join(", ") : "Not provided"}</p>
+        <p className="text-sm">Coordinates: {property.latitude ?? "—"}, {property.longitude ?? "—"}</p>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          {(property.photos || []).map((photo, index) => <a key={index} href={photo.photo_url} target="_blank" rel="noreferrer"><img className="w-full h-32 object-cover rounded-lg" src={photo.photo_url} alt={`Property photo ${index + 1}`} /></a>)}
+        </div>
+        {property.video_url && <video controls src={property.video_url} className="w-full rounded-lg" />}
+      </div>
 {/* DESCRIPTION */}
 
 {property.description && (
@@ -362,7 +376,7 @@ const AdminPropertyDetail = () => {
                 onClick={submitPropertyAction}
                 disabled={working}
                 className={
-                  actionDialog.action === "unlist"
+                  ["unlist", "reject"].includes(actionDialog.action)
                     ? "btn btn-danger"
                     : "btn btn-primary"
                 }

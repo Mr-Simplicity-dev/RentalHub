@@ -325,6 +325,7 @@ const StateAdminDashboard = ({ initialTab = 'overview' }) => {
               >
                 Property Requests
               </button>
+              <a href="/admin/properties?review=pending" className="btn btn-secondary">Property Approvals</a>
             </div>
             <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
               <div className="flex flex-wrap items-center justify-between gap-2">

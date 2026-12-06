@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "../../services/api";
 import Loader from "../../components/common/Loader";
 import { useAuth } from '../../hooks/useAuth';
@@ -10,6 +10,9 @@ const PAGE_SIZE = 20;
 const AdminProperties = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const pending = searchParams.get("review") === "pending" && user?.user_type !== "zonal_admin";
+
 
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -27,7 +30,7 @@ const AdminProperties = () => {
     setLoading(true);
 
     try {
-      const res = await api.get(user?.user_type === 'zonal_admin' ? '/zonal-admin/properties' : '/admin/properties', {
+      const res = await api.get(user?.user_type === 'zonal_admin' ? '/zonal-admin/properties' : pending ? '/admin/properties/pending' : '/admin/properties', {
         params: {
           search: query,
           page: p,
@@ -36,15 +39,17 @@ const AdminProperties = () => {
       });
 
       if (res.data?.success) {
-        setProperties(res.data.data || []);
-        setPagination(res.data.pagination || { total: 0, pages: 1 });
+        const rows = res.data.data || [];
+        const filtered = pending ? rows.filter(row => [row.title, row.landlord_name, row.city].some(value => String(value || "").toLowerCase().includes(query.toLowerCase()))) : rows;
+        setProperties(pending ? filtered.slice((p - 1) * PAGE_SIZE, p * PAGE_SIZE) : filtered);
+        setPagination(pending ? { total: filtered.length, pages: Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)) } : res.data.pagination || { total: 0, pages: 1 });
       }
     } catch (err) {
       console.error("Failed to load properties:", err);
     } finally {
       setLoading(false);
     }
-  }, [user?.user_type]);
+  }, [user?.user_type, pending]);
 
   useEffect(() => {
     const delay = setTimeout(() => {
@@ -72,7 +77,7 @@ const AdminProperties = () => {
 
         <div className="text-center">
           <h1 className="text-2xl font-semibold text-gray-900">
-            Property Management
+            {pending ? "Property Approvals" : "Property Management"}
           </h1>
 
           <p className="text-sm text-gray-500">
