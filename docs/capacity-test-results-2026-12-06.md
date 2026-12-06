@@ -38,3 +38,7 @@ The test database accumulated 1,812 audit rows during 1,800 load requests and th
 4. Add persistent operational measurements and alerts, then grow application workers, background workers, database/storage and media/call infrastructure only as demand requires.
 
 The isolated database is available for subsequent approved tests; it is not connected to the production app. The isolated HTTP test listener was confirmed stopped.
+
+## Production rollout
+
+The owner separately approved shared Redis activation and the graceful backend reload. The website build was published using the readable staging procedure; migration 2069 was not rerun. SHARED_REDIS_ENABLED is now true, the existing local Redis endpoint responded PONG, both RentalHub workers reloaded, public homepage and property browse returned HTTP 200, API health reported OK, and the elected job leader heartbeat was fresh. A private rollback copy of the prior server configuration was kept. In-flight one-time codes issued before the rollout can require a new request. No APK was built or changed.
