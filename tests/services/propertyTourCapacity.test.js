@@ -58,6 +58,86 @@ test('routine access split is opt in, only successful anonymous public read URLs
   assert.equal(isRoutinePublicRead(req,{statusCode:200},'financial.review','system',enabled),false);
 });
 
+const runTourJobCase = async ({ videoUrl = null, forceRefresh = false, forceAgain = false } = {}) => {
+  const calls = [];
+  let generated = null;
+  const jobs = [{
+    id: 1,
+    property_id: 10,
+    attempts: 1,
+    force_refresh: forceRefresh,
+    request_version: forceRefresh ? 1 : 0,
+  }];
+  const db = {
+    query: async (sql, params = []) => {
+      calls.push({ sql, params });
+      if (sql.includes('FOR UPDATE SKIP LOCKED')) {
+        return { rows: jobs.length ? [jobs.shift()] : [] };
+      }
+      if (sql.startsWith('SELECT video_url')) return { rows: [{ video_url: videoUrl }] };
+      if (sql.startsWith('SELECT force_refresh')) {
+        return {
+          rows: [{
+            force_refresh: forceAgain,
+            request_version: forceAgain && forceRefresh ? 2 : forceRefresh ? 1 : 0,
+          }],
+        };
+      }
+      return { rows: [] };
+    },
+  };
+  const module = { exports: {} };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../../jobs/propertyTourJobs'), 'utf8'), {
+    module,
+    exports: module.exports,
+    process: { env: {} },
+    require: (name) => {
+      if (name.includes('backgroundJobRuntime')) return { timeout: () => {}, interval: () => {} };
+      if (name.includes('database')) return db;
+      if (name.includes('logger')) return { warn() {}, error() {} };
+      if (name.includes('propertyTourService')) {
+        return {
+          generatePropertyTour: async (options) => {
+            generated = options;
+            return true;
+          },
+        };
+      }
+      throw Error(name);
+    },
+  });
+  const result = await module.exports.runPropertyTourJobs();
+  return { calls, generated, result };
+};
+
+test('a forced tour refresh regenerates only tours this platform generated', async () => {
+  const generatedTour = await runTourJobCase({
+    videoUrl: 'https://res.cloudinary.com/demo/video/upload/property_tour_123.mp4',
+    forceRefresh: true,
+  });
+  assert.equal(generatedTour.generated.force, true);
+  assert.equal(generatedTour.result.succeeded, 1);
+
+  const landlordVideo = await runTourJobCase({
+    videoUrl: 'https://res.cloudinary.com/demo/video/upload/property_vid_123.mp4',
+    forceRefresh: true,
+  });
+  assert.equal(landlordVideo.generated, null);
+  assert.equal(landlordVideo.result.succeeded, 1);
+});
+
+test('a clip arriving during a render leaves the tour job pending for another pass', async () => {
+  const outcome = await runTourJobCase({
+    videoUrl: 'https://res.cloudinary.com/demo/video/upload/property_tour_123.mp4',
+    forceRefresh: true,
+    forceAgain: true,
+  });
+  assert.equal(outcome.result.succeeded, 1);
+  assert.ok(outcome.calls.some(({ sql }) =>
+    sql.includes("SET status = 'pending'") && sql.includes('attempts = 0')
+  ));
+});
+
 test('tour queue prevents overlapping sweeps and claims one distinct pending job per render', async () => {
   const source=fs.readFileSync(require.resolve('../../jobs/propertyTourJobs'),'utf8');
   let release, rendered=0, firstStarted;

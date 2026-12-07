@@ -2120,7 +2120,39 @@ exports.getPropertyById = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Property not found' });
     }
 
-    res.json({ success: true, data: result.rows[0] });
+    const property = result.rows[0];
+
+    try {
+      const clips = await db.query(
+        `SELECT id, clip_url, clip_order, shot_key, created_at
+         FROM property_clips
+         WHERE property_id = $1
+         ORDER BY clip_order ASC, id ASC`,
+        [id]
+      );
+      property.clips = clips.rows;
+    } catch (error) {
+      property.clips = [];
+      req.logger?.warn?.('Property clips could not be loaded for admin detail', {
+        propertyId: id,
+        code: error.code || 'CLIPS_UNAVAILABLE',
+      });
+    }
+
+    try {
+      const tour = await db.query(
+        `SELECT status, attempts, last_error, updated_at
+         FROM property_tour_jobs
+         WHERE property_id = $1
+         LIMIT 1`,
+        [id]
+      );
+      property.tour_job = tour.rows[0] || null;
+    } catch {
+      property.tour_job = null;
+    }
+
+    res.json({ success: true, data: property });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to load property' });
   }

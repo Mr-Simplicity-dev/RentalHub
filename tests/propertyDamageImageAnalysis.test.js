@@ -6,7 +6,7 @@ const photo='https://res.cloudinary.com/test/image/upload/photo.png';
 test('maintenance analysis calls an active model and sends the real image MIME type',async()=>{
   const calls=[];const http={get:async(url,config)=>{calls.push({url,config});return{data:png};},post:async(url,body,config)=>{calls.push({url,body,config});return{data:{content:[{type:'text',text:JSON.stringify({damage_type:'crack',severity:'moderate',depth_level:'surface',description:'A visible crack.',repair_recommendation:'Arrange inspection.',urgency:'medium',estimated_width_cm:25})}]}};}};
   const analyze=createDamageImageAnalyzer({http,env:{ANTHROPIC_API_KEY:'test-key'},log:{error(){}}});
-  const result=await analyze([photo]);assert.equal(result.damage_type,'crack');assert.equal(result.estimated_width_cm,null);assert.equal(calls[1].body.model,'claude-sonnet-4-6');assert.equal(calls[1].body.messages[0].content[0].source.media_type,'image/png');assert.equal(calls[1].config.timeout,35000);
+  const result=await analyze([photo]);assert.equal(result.damage_type,'crack');assert.equal(result.estimated_width_cm,null);assert.equal(calls[1].body.model,'claude-sonnet-5-5');assert.equal(calls[1].body.messages[0].content[0].source.media_type,'image/png');assert.equal(calls[1].config.timeout,35000);
 });
 test('unconfigured, rejected or invalid images never fabricate an assessment or expose secrets',async()=>{
   const create=(env,http)=>createDamageImageAnalyzer({env,http,log:{error(){}}});

@@ -1936,7 +1936,7 @@ exports.uploadPropertyPhotos = async (req, res) => {
     if (currentCount + results.length >= 2) {
       try {
         const { enqueuePropertyTour } = require('../jobs/propertyTourJobs');
-        enqueuePropertyTour(propertyId).catch((error) =>
+        enqueuePropertyTour(propertyId, { force: true }).catch((error) =>
           req.logger.error('Queue property tour after photo upload failed:', error)
         );
       } catch (error) {
@@ -2093,7 +2093,7 @@ exports.uploadPropertyClips = async (req, res) => {
 
     try {
       const { enqueuePropertyTour } = require('../jobs/propertyTourJobs');
-      enqueuePropertyTour(propertyId).catch((error) =>
+      enqueuePropertyTour(propertyId, { force: true }).catch((error) =>
         req.logger.error('Queue property tour after clip upload failed:', error)
       );
     } catch (error) {

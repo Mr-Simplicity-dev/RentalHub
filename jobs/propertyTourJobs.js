@@ -30,11 +30,19 @@ const ensureTourJobSchema = async () => {
       property_id INTEGER NOT NULL,
       status VARCHAR(20) NOT NULL DEFAULT 'pending',
       attempts INTEGER NOT NULL DEFAULT 0,
+      force_refresh BOOLEAN NOT NULL DEFAULT FALSE,
+      request_version INTEGER NOT NULL DEFAULT 0,
       last_error TEXT,
       created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       UNIQUE (property_id)
     )
+  `);
+
+  await db.query(`
+    ALTER TABLE property_tour_jobs
+      ADD COLUMN IF NOT EXISTS force_refresh BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN IF NOT EXISTS request_version INTEGER NOT NULL DEFAULT 0
   `);
 
   await db.query(`
@@ -45,18 +53,34 @@ const ensureTourJobSchema = async () => {
   schemaReady = true;
 };
 
+const isGeneratedTourUrl = (url) => /\/property_tour_/i.test(String(url || ''));
+
 /** Queue a property for a tour video. Safe to call more than once. */
-const enqueuePropertyTour = async (propertyId) => {
+const enqueuePropertyTour = async (propertyId, { force = false } = {}) => {
   const id = Number(propertyId);
   if (!Number.isInteger(id) || id <= 0) return false;
 
   try {
     await ensureTourJobSchema();
     await db.query(
-      `INSERT INTO property_tour_jobs (property_id, status)
-       VALUES ($1, 'pending')
-       ON CONFLICT (property_id) DO NOTHING`,
-      [id]
+      `INSERT INTO property_tour_jobs (property_id, status, force_refresh)
+       VALUES ($1, 'pending', $2)
+       ON CONFLICT (property_id) DO UPDATE
+       SET status = CASE
+             WHEN property_tour_jobs.status = 'processing' THEN 'processing'
+             ELSE 'pending'
+           END,
+           force_refresh = property_tour_jobs.force_refresh OR EXCLUDED.force_refresh,
+           request_version = property_tour_jobs.request_version +
+             CASE WHEN EXCLUDED.force_refresh THEN 1 ELSE 0 END,
+           attempts = CASE
+             WHEN property_tour_jobs.status = 'processing' THEN property_tour_jobs.attempts
+             ELSE 0
+           END,
+           last_error = NULL,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE property_tour_jobs.status <> 'done' OR EXCLUDED.force_refresh`,
+      [id, Boolean(force)]
     );
     return true;
   } catch (error) {
@@ -81,7 +105,7 @@ const claimJobs = async (limit, excluded = []) => {
        LIMIT $2
        FOR UPDATE SKIP LOCKED
      )
-     RETURNING id, property_id, attempts`,
+     RETURNING id, property_id, attempts, force_refresh, request_version`,
     [MAX_ATTEMPTS, limit, excluded]
   );
 
@@ -115,16 +139,50 @@ const runPropertyTourJobs = async () => {
       let produced = false;
       try {
         const current = await db.query('SELECT video_url FROM properties WHERE id = $1', [job.property_id]);
-        if (current.rows[0]?.video_url) produced = true;
-        else produced = await generatePropertyTour({ propertyId: job.property_id, logger });
+        const currentVideo = current.rows[0]?.video_url;
+        const forceRefresh = Boolean(job.force_refresh);
+        const canReplaceGeneratedTour = forceRefresh && isGeneratedTourUrl(currentVideo);
+
+        if (currentVideo && !canReplaceGeneratedTour) produced = true;
+        else produced = await generatePropertyTour({
+          propertyId: job.property_id,
+          force: canReplaceGeneratedTour,
+          logger,
+        });
       } catch (error) {
         logger.warn('Property tour attempt failed', { code: error.code || 'TOUR_FAILED' });
       }
+
+      // A clip or photo may have arrived while this render was running. Keep
+      // the job pending so that new evidence is included in the next pass.
+      const claimedVersion = Number(job.request_version) || 0;
+      const latest = await db.query(
+        'SELECT force_refresh, request_version FROM property_tour_jobs WHERE id = $1',
+        [job.id]
+      );
+      const requestedAgain =
+        Boolean(latest.rows[0]?.force_refresh) &&
+        Number(latest.rows[0]?.request_version) > claimedVersion;
+      if (requestedAgain) {
+        if (produced) succeeded += 1;
+        await db.query(
+          `UPDATE property_tour_jobs
+           SET status = 'pending', attempts = 0, last_error = NULL,
+               updated_at = CURRENT_TIMESTAMP
+           WHERE id = $1`,
+          [job.id]
+        );
+        continue;
+      }
+
       if (produced) {
         succeeded += 1;
         await db.query(
-          `UPDATE property_tour_jobs SET status = 'done', last_error = NULL,
-           updated_at = CURRENT_TIMESTAMP WHERE id = $1`, [job.id]
+          `UPDATE property_tour_jobs
+           SET status = 'done', force_refresh = FALSE, last_error = NULL,
+               updated_at = CURRENT_TIMESTAMP
+           WHERE id = $1`,
+          [job.id]
         );
       } else {
         const exhausted = Number(job.attempts) >= MAX_ATTEMPTS;
@@ -173,5 +231,6 @@ module.exports = {
   runPropertyTourJobs,
   enqueuePropertyTour,
   ensureTourJobSchema,
+  isGeneratedTourUrl,
   MAX_ATTEMPTS,
 };

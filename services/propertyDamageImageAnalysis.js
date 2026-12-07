@@ -1,7 +1,7 @@
 const axios = require('axios');
 const logger = require('../config/utils/logger');
 
-const DEFAULT_MODEL = 'claude-sonnet-4-6';
+const DEFAULT_MODEL = 'claude-sonnet-5-5';
 const MAX_IMAGE_BYTES = 3500000;
 const unavailable = code => ({ error: 'AI analysis unavailable', code });
 

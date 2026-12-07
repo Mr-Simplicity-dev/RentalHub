@@ -112,6 +112,14 @@ const AdminPropertyDetail = () => {
 
   const isActive = Boolean(property.is_available);
   const pending = !property.is_verified && property.status === "pending" && !property.deleted_at;
+  const clips = Array.isArray(property.clips) ? property.clips : [];
+  const tourStatus = property.tour_job?.status;
+  const tourMessage =
+    tourStatus === "pending" || tourStatus === "processing"
+      ? "The automatic tour video is still being prepared."
+      : tourStatus === "failed"
+        ? "The automatic tour video could not be generated."
+        : "No automatic tour video has been generated yet.";
 
   return (
 
@@ -269,7 +277,35 @@ const AdminPropertyDetail = () => {
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
           {(property.photos || []).map((photo, index) => <a key={index} href={photo.photo_url} target="_blank" rel="noreferrer"><img className="w-full h-32 object-cover rounded-lg" src={photo.photo_url} alt={`Property photo ${index + 1}`} /></a>)}
         </div>
-        {property.video_url && <video controls src={property.video_url} className="w-full rounded-lg" />}
+        {property.video_url ? (
+          <video controls src={property.video_url} className="w-full rounded-lg" />
+        ) : (
+          <div className="rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            <p>{tourMessage}{clips.length ? " Captured clips are shown below." : ""}</p>
+            {tourStatus === "failed" && property.tour_job?.last_error && (
+              <p className="mt-1 text-xs text-amber-700">{property.tour_job.last_error}</p>
+            )}
+          </div>
+        )}
+        {clips.length > 0 && (
+          <div className="space-y-2">
+            <h4 className="text-sm font-semibold">Captured clips</h4>
+            <p className="text-xs text-gray-500">These live clips are used to build the automatic tour video.</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {clips.map((clip, index) => (
+                <video
+                  key={clip.id || index}
+                  controls
+                  src={clip.clip_url}
+                  className="w-full rounded-lg"
+                />
+              ))}
+            </div>
+          </div>
+        )}
+        {!property.video_url && clips.length === 0 && (
+          <p className="text-sm text-gray-500">No captured clips have been attached to this property.</p>
+        )}
       </div>
 {/* DESCRIPTION */}
 
