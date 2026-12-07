@@ -1,3 +1,4 @@
+const { getPublicPropertyCount } = require('../config/utils/publicPropertyCountCache');
 const { normalizePropertyPagination } = require('../config/utils/propertyPagination');
 const logger=require('../config/utils/logger');
 // ====================== IMPORTS ======================
@@ -487,13 +488,14 @@ exports.browseProperties = async (req, res) => {
       [...params, limit, offset]
     );
 
-    const countResult = await db.query(
-      `SELECT COUNT(*)
+    const countQuery = `SELECT COUNT(*)
        FROM properties p
        JOIN states s ON p.state_id = s.id
-       WHERE ${whereConditions.join(' AND ')}`,
-      params
-    );
+       WHERE ${whereConditions.join(' AND ')}`;
+    const countResult = await getPublicPropertyCount({
+      sql: countQuery, params, anonymous: !req.user?.id,
+      load: () => db.query(countQuery, params),
+    });
 
     res.json({
       success: true,
@@ -806,7 +808,8 @@ exports.searchProperties = async (req, res) => {
       JOIN states s ON p.state_id = s.id
       WHERE ${whereConditions.join(' AND ')}
     `;
-    const countResult = await db.query(countQuery, params.slice(0, -2));
+    const countParams = params.slice(0, -2);
+    const countResult = await getPublicPropertyCount({ sql: countQuery, params: countParams, anonymous: !req.user?.id, load: () => db.query(countQuery, countParams) });
 
     res.json({
       success: true,

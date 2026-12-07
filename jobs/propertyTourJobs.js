@@ -16,7 +16,8 @@ const { generatePropertyTour } = require('../config/utils/propertyTourService');
  */
 
 const MAX_ATTEMPTS = Math.max(1, Number(process.env.PROPERTY_TOUR_MAX_ATTEMPTS) || 3);
-const BATCH_SIZE = Math.max(1, Number(process.env.PROPERTY_TOUR_BATCH_SIZE) || 3);
+const BATCH_SIZE = Math.max(1, Math.min(10, Math.floor(Number(process.env.PROPERTY_TOUR_BATCH_SIZE) || 3)));
+const STALE_MINUTES = Math.max(120, Math.min(1440, Math.floor(Number(process.env.PROPERTY_TOUR_STALE_MINUTES) || 120)));
 
 let schemaReady = false;
 
@@ -64,7 +65,7 @@ const enqueuePropertyTour = async (propertyId) => {
   }
 };
 
-const claimJobs = async (limit) => {
+const claimJobs = async (limit, excluded = []) => {
   // Claim atomically so two pm2 workers never encode the same property.
   const result = await db.query(
     `UPDATE property_tour_jobs
@@ -75,65 +76,73 @@ const claimJobs = async (limit) => {
        SELECT id FROM property_tour_jobs
        WHERE status = 'pending'
          AND attempts < $1
+         AND NOT (id = ANY($3::int[]))
        ORDER BY created_at ASC
        LIMIT $2
        FOR UPDATE SKIP LOCKED
      )
      RETURNING id, property_id, attempts`,
-    [MAX_ATTEMPTS, limit]
+    [MAX_ATTEMPTS, limit, excluded]
   );
 
   return result.rows;
 };
 
+let running = false;
+const recoverInterruptedJobs = async () => {
+  await db.query(`
+    UPDATE property_tour_jobs
+    SET status = CASE WHEN attempts >= $1 THEN 'failed' ELSE 'pending' END,
+        last_error = 'Interrupted video processing; recovered by worker',
+        updated_at = CURRENT_TIMESTAMP
+    WHERE status = 'processing' AND updated_at < NOW() - ($2 * INTERVAL '1 minute')
+  `, [MAX_ATTEMPTS, STALE_MINUTES]);
+};
+
 const runPropertyTourJobs = async () => {
+  if (running) return { skipped: true, reason: 'TOUR_ALREADY_RUNNING' };
+  running = true;
   try {
     await ensureTourJobSchema();
-
-    const jobs = await claimJobs(BATCH_SIZE);
-    if (!jobs.length) return { processed: 0, succeeded: 0 };
-
-    let succeeded = 0;
-
-    for (const job of jobs) {
-      const produced = await generatePropertyTour({
-        propertyId: job.property_id,
-        logger,
-      });
-
+    await recoverInterruptedJobs();
+    let processed = 0, succeeded = 0;
+    const attempted = [];
+    for (let index = 0; index < BATCH_SIZE; index++) {
+      const [job] = await claimJobs(1, attempted);
+      if (!job) break;
+      attempted.push(job.id);
+      processed += 1;
+      let produced = false;
+      try {
+        const current = await db.query('SELECT video_url FROM properties WHERE id = $1', [job.property_id]);
+        if (current.rows[0]?.video_url) produced = true;
+        else produced = await generatePropertyTour({ propertyId: job.property_id, logger });
+      } catch (error) {
+        logger.warn('Property tour attempt failed', { code: error.code || 'TOUR_FAILED' });
+      }
       if (produced) {
         succeeded += 1;
         await db.query(
-          `UPDATE property_tour_jobs
-           SET status = 'done',
-               last_error = NULL,
-               updated_at = CURRENT_TIMESTAMP
-           WHERE id = $1`,
-          [job.id]
+          `UPDATE property_tour_jobs SET status = 'done', last_error = NULL,
+           updated_at = CURRENT_TIMESTAMP WHERE id = $1`, [job.id]
         );
       } else {
         const exhausted = Number(job.attempts) >= MAX_ATTEMPTS;
         await db.query(
-          `UPDATE property_tour_jobs
-           SET status = $1,
-               last_error = $2,
-               updated_at = CURRENT_TIMESTAMP
-           WHERE id = $3`,
-          [
-            exhausted ? 'failed' : 'pending',
-            exhausted
-              ? 'Video could not be generated after repeated attempts'
-              : 'Attempt did not produce a video; will retry',
-            job.id,
-          ]
+          `UPDATE property_tour_jobs SET status = $1, last_error = $2,
+           updated_at = CURRENT_TIMESTAMP WHERE id = $3`,
+          [exhausted ? 'failed' : 'pending',
+            exhausted ? 'Video could not be generated after repeated attempts' : 'Attempt did not produce a video; will retry',
+            job.id]
         );
       }
     }
-
-    return { processed: jobs.length, succeeded };
+    return { processed, succeeded };
   } catch (error) {
     logger.error('Property tour job error:', error);
-    return { processed: 0, succeeded: 0 };
+    return { processed: 0, succeeded: 0, errors: 1 };
+  } finally {
+    running = false;
   }
 };
 

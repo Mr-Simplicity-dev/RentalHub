@@ -1,7 +1,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const logger = require('./logger');
 
 /**
@@ -205,31 +205,59 @@ const buildFactsLine = ({ rentAmount, paymentFrequency, bedrooms, bathrooms, pro
 let binaryPathCache;
 let binaryChecked = false;
 
+const supportsTourEncoding = (binary, probe = spawnSync) => {
+  try {
+    const options = { encoding: 'utf8', timeout: 5000, maxBuffer: 2 * 1024 * 1024, windowsHide: true };
+    const filters = probe(binary, ['-hide_banner', '-filters'], options);
+    const encoders = probe(binary, ['-hide_banner', '-encoders'], options);
+    if (filters.status !== 0 || encoders.status !== 0) return false;
+    const filterNames = new Set(String(filters.stdout || '').split(/\s+/));
+    const encoderNames = new Set(String(encoders.stdout || '').split(/\s+/));
+    return ['drawtext', 'drawbox', 'overlay', 'scale', 'crop', 'zoompan', 'xfade'].every(name => filterNames.has(name)) &&
+      encoderNames.has('libx264');
+  } catch {
+    return false;
+  }
+};
+
+const selectTourEncoder = (candidates, probe = supportsTourEncoding) =>
+  [...new Set(candidates.filter(Boolean))].find(candidate => probe(candidate)) || null;
+
 const resolveFfmpegPath = () => {
   if (binaryChecked) return binaryPathCache;
   binaryChecked = true;
+  let bundled = null;
+  try { bundled = require('ffmpeg-static'); } catch {}
+  const candidates = [
+    process.env.PROPERTY_TOUR_FFMPEG_PATH,
+    bundled,
+    '/usr/bin/ffmpeg',
+    '/usr/local/bin/ffmpeg',
+    'ffmpeg',
+  ];
+  binaryPathCache = selectTourEncoder(candidates);
+  if (!binaryPathCache) logger.warn('No FFmpeg binary with the required tour filters and H.264 encoder was found');
+  return binaryPathCache;
+};
 
-  binaryPathCache = null;
-
-  try {
-    const candidate = require('ffmpeg-static');
-    if (candidate && fs.existsSync(candidate)) {
-      binaryPathCache = candidate;
-      return binaryPathCache;
-    }
-  } catch (error) {
-    logger.warn(`ffmpeg-static not resolvable: ${error.message}`);
+const getTourThreadLimit = (raw = process.env.PROPERTY_TOUR_FFMPEG_THREADS) => {
+  const parsed = Number(raw);
+  return Math.max(1, Math.min(4, Number.isInteger(parsed) && parsed > 0 ? parsed : 2));
+};
+const boundTourFfmpegArgs = (args, threadLimit = getTourThreadLimit()) => {
+  const limited = ['-nostdin', '-filter_threads', String(threadLimit), '-filter_complex_threads', String(threadLimit), ...args];
+  const codecIndex = limited.lastIndexOf('-c:v');
+  if (codecIndex >= 0 && limited[codecIndex + 1] === 'libx264') {
+    limited.splice(codecIndex, 0, '-threads', String(threadLimit));
   }
+  return limited;
+};
 
-  // A system ffmpeg is a fine substitute if the bundled binary did not install.
-  for (const candidate of ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg']) {
-    if (fs.existsSync(candidate)) {
-      binaryPathCache = candidate;
-      return binaryPathCache;
-    }
+const activeTourEncoders = new Set();
+const stopActiveTourEncoders = () => {
+  for (const child of activeTourEncoders) {
+    try { child.kill('SIGKILL'); } catch {}
   }
-
-  return null;
 };
 
 const isFfmpegAvailable = () => Boolean(resolveFfmpegPath());
@@ -295,7 +323,12 @@ const labelWindows = (labels) => {
 
 const runProcess = (binary, args, { timeoutMs = 300000 } = {}) =>
   new Promise((resolve, reject) => {
-    const child = spawn(binary, args, { windowsHide: true });
+    const limitedArgs = boundTourFfmpegArgs(args);
+    const lowPriority = process.platform !== 'win32' && fs.existsSync('/usr/bin/nice');
+    const child = spawn(lowPriority ? '/usr/bin/nice' : binary,
+      lowPriority ? ['-n', '10', binary, ...limitedArgs] : limitedArgs,
+      { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+    activeTourEncoders.add(child);
     let stderr = '';
 
     const timer = setTimeout(() => {
@@ -310,11 +343,13 @@ const runProcess = (binary, args, { timeoutMs = 300000 } = {}) =>
     });
 
     child.on('error', (error) => {
+      activeTourEncoders.delete(child);
       clearTimeout(timer);
       reject(error);
     });
 
     child.on('close', (code) => {
+      activeTourEncoders.delete(child);
       clearTimeout(timer);
       if (code === 0) resolve({ stderr });
       else reject(new Error(`ffmpeg exited with code ${code}: ${stderr.slice(-600)}`));
@@ -1171,7 +1206,7 @@ const createTourVideo = async ({
     const clipDuration = clipPath
       ? Math.max(
           0,
-          downloadedClips.length * CLIP_SLOT_SECONDS - Math.max(0, downloadedClips.length - 1) * CROSSFADE
+          clipPaths.length * CLIP_SLOT_SECONDS - Math.max(0, clipPaths.length - 1) * CROSSFADE
         )
       : 0;
     const estimatedDuration =
@@ -1213,7 +1248,10 @@ const createTourVideo = async ({
       }
     }
 
-    return mixed;
+    if (mixed && path.resolve(mixed) !== path.resolve(outputPath)) {
+      fs.copyFileSync(mixed, outputPath);
+    }
+    return mixed && fs.existsSync(outputPath) ? outputPath : null;
   } catch (error) {
     reqLogger.warn?.(`Property tour encoding failed: ${error.message}`);
     return null;
@@ -1260,6 +1298,11 @@ module.exports = {
   makeScratchDir,
   cleanupScratchDir,
   resolveFfmpegPath,
+  supportsTourEncoding,
+  selectTourEncoder,
+  boundTourFfmpegArgs,
+  getTourThreadLimit,
+  stopActiveTourEncoders,
   findMarkPath,
   findFontPath,
   buildIntroArgs,

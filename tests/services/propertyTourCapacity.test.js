@@ -1,0 +1,93 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const { supportsTourEncoding, selectTourEncoder, boundTourFfmpegArgs, getTourThreadLimit } = require('../../config/utils/propertyTourVideo');
+const { createPublicPropertyCountCache } = require('../../config/utils/publicPropertyCountCache');
+const { isRoutinePublicRead } = require('../../config/middleware/auditMiddleware');
+
+test('tour encoder must support text, transitions and H.264 before selection', () => {
+  const probe = (binary, args) => ({
+    status: 0,
+    stdout: args.includes('-filters') ?
+      (binary === 'working' ? 'drawtext drawbox overlay scale crop zoompan xfade' : 'drawbox overlay scale crop zoompan xfade') :
+      'libx264',
+  });
+  assert.equal(supportsTourEncoding('broken', probe), false);
+  assert.equal(supportsTourEncoding('working', probe), true);
+  assert.equal(selectTourEncoder(['broken', 'working'], name => supportsTourEncoding(name, probe)), 'working');
+  assert.equal(selectTourEncoder(['broken'], name => supportsTourEncoding(name, probe)), null);
+});
+
+test('encoder thread bounds preserve resolution and apply output and filter limits', () => {
+  assert.equal(getTourThreadLimit('99'), 4);
+  assert.equal(getTourThreadLimit('invalid'), 2);
+  const args = boundTourFfmpegArgs(['-i','source.jpg','-c:v','libx264','-s','3840x2160','out.mp4'], 2);
+  assert.ok(args.includes('3840x2160'));
+  assert.deepEqual(args.slice(0, 5), ['-nostdin','-filter_threads','2','-filter_complex_threads','2']);
+  assert.equal(args[args.indexOf('-c:v') - 2], '-threads');
+  assert.equal(args[args.indexOf('-c:v') - 1], '2');
+});
+
+test('public count cache coalesces concurrent loads, isolates filters and expires; private requests always read directly', async () => {
+  let calls=0, time=0;
+  const cache = createPublicPropertyCountCache({ ttlMs: 1000, maxEntries: 2, now:()=>time });
+  const load = async () => ({ rows: [{ count: String(++calls) }] });
+  const q = (params, anonymous=true) => cache.get({sql:'SELECT COUNT(*) WHERE state=$1',params,anonymous,load});
+  const results=await Promise.all([q([1]),q([1]),q([1])]);
+  assert.equal(calls,1);
+  assert.equal(results[0].rows[0].count,'1');
+  assert.equal((await q([2])).rows[0].count,'2');
+  assert.equal((await q([1],false)).rows[0].count,'3');
+  time=1001;
+  assert.equal((await q([1])).rows[0].count,'4');
+  const broken=()=>cache.get({sql:'bad',params:[],anonymous:true,load:()=>Promise.reject(Error('failed'))});
+  await assert.rejects(broken(),/failed/);
+  await assert.rejects(broken(),/failed/);
+});
+
+test('routine access split is opt in, only successful anonymous public read URLs qualify', () => {
+  const enabled={PUBLIC_READ_ACCESS_LOG_ENABLED:'true'};
+  const req={method:'GET',originalUrl:'/api/properties/search?search=private',headers:{}};
+  assert.equal(isRoutinePublicRead(req,{statusCode:200},'API Request','system',enabled),true);
+  assert.equal(isRoutinePublicRead(req,{statusCode:200},'API Request','system',{}),false);
+  for(const bad of [{...req,user:{id:2}},{...req,headers:{authorization:'token'}},{...req,headers:{cookie:'session'}},{...req,method:'POST'},{...req,originalUrl:'/api/admin/properties'}]){
+    assert.equal(isRoutinePublicRead(bad,{statusCode:200},'API Request','system',enabled),false);
+  }
+  assert.equal(isRoutinePublicRead(req,{statusCode:403},'API Request','system',enabled),false);
+  assert.equal(isRoutinePublicRead(req,{statusCode:200},'financial.review','system',enabled),false);
+});
+
+test('tour queue prevents overlapping sweeps and claims one distinct pending job per render', async () => {
+  const source=fs.readFileSync(require.resolve('../../jobs/propertyTourJobs'),'utf8');
+  let release, rendered=0, firstStarted;
+  const started=new Promise(resolve=>{firstStarted=resolve});
+  const jobs=[{id:1,property_id:10,attempts:1},{id:2,property_id:20,attempts:1}];
+  const claims=[];
+  const db={query:async(sql,params=[])=>{
+    if(sql.includes('FOR UPDATE SKIP LOCKED')){
+      claims.push(params);
+      const found=jobs.find(job=>!params[2].includes(job.id));
+      return {rows:found?[found]:[]};
+    }
+    if(sql.startsWith('SELECT video_url'))return{rows:[{video_url:params[0]===20?'existing-video':null}]};
+    return {rows:[]};
+  }};
+  const module={exports:{}};
+  vm.runInNewContext(source,{module,exports:module.exports,process:{env:{}},require:name=>{
+    if(name.includes('backgroundJobRuntime'))return{timeout:()=>{},interval:()=>{}};
+    if(name.includes('database'))return db;
+    if(name.includes('logger'))return{warn(){},error(){}};
+    if(name.includes('propertyTourService'))return{generatePropertyTour:async()=>{rendered++;firstStarted();await new Promise(resolve=>{release=resolve});return true;}};
+    throw Error(name);
+  }});
+  const first=module.exports.runPropertyTourJobs();
+  await started;
+  assert.equal((await module.exports.runPropertyTourJobs()).skipped,true);
+  release();
+  const result=await first;
+  assert.equal(result.processed,2);
+  assert.equal(result.succeeded,2);
+  assert.equal(rendered,1);
+  assert.ok(claims.every(params=>params[1]===1));
+});

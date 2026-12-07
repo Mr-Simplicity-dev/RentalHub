@@ -1111,7 +1111,7 @@ const gracefulShutdown = async (signal) => {
 
   try {
     const jobsDrained=await require('./services/backgroundJobRuntime').stop();
-    if(!jobsDrained)process.exit(0);
+    if(!jobsDrained){require('./config/utils/propertyTourVideo').stopActiveTourEncoders();process.exit(0);}
     await require('./services/callStateBridge').getBridge().stop();
     await new Promise(resolve=>io.close(resolve));
     await closeTranslationLimiter().catch((err) => logger.error('Translation limiter close error:', err.message));

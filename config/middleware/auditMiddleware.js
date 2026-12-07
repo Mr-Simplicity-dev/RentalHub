@@ -10,6 +10,14 @@ const safeInt = (value) => {
   return Number.isFinite(n) ? n : null;
 };
 
+const PUBLIC_READ_PATHS = new Set(['/api/health', '/api/properties/browse', '/api/properties/featured', '/api/properties/search']);
+const isRoutinePublicRead = (req, res, action, targetType, env = process.env) => {
+  return env.PUBLIC_READ_ACCESS_LOG_ENABLED === 'true' &&
+    action === 'API Request' && targetType === 'system' &&
+    ['GET', 'HEAD'].includes(req.method) && res.statusCode >= 200 && res.statusCode < 400 &&
+    !req.user && !req.headers?.authorization && !req.headers?.cookie &&
+    PUBLIC_READ_PATHS.has(String(req.originalUrl || '').split('?')[0].replace(/\/$/, ''));
+};
 const audit = (action, targetType) => {
   const sanitizeBody = (body) => {
     if (!body || typeof body !== 'object') return body;
@@ -29,6 +37,13 @@ const audit = (action, targetType) => {
 
     res.on('finish', async () => {
       try {
+        if (isRoutinePublicRead(req, res, action, targetType)) {
+          logger.info('Public read access', {
+            method: req.method, route: String(req.originalUrl || '').split('?')[0],
+            statusCode: res.statusCode, responseTimeMs: Date.now() - start,
+          });
+          return;
+        }
         const actorId = safeInt(req.user ? req.user.id : null);
 
         // Get previous hash
@@ -113,4 +128,5 @@ const audit = (action, targetType) => {
 };
 
 module.exports = audit;
+module.exports.isRoutinePublicRead = isRoutinePublicRead;
 
