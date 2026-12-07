@@ -127,12 +127,12 @@ const AdminDashboard = () => {
                   Process pending identity checks quickly to reduce refund and dispute delays.
                 </p>
               </div>
-              <a
-                href="/admin/verifications"
+              <Link
+                to="/admin/verifications"
                 className="rounded-md bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-700"
               >
                 Review Verifications
-              </a>
+              </Link>
             </div>
           </div>
         )}
@@ -305,7 +305,7 @@ const StatCard = ({ title, value, icon, className = '' }) => (
 );
 
 const QuickCard = ({ title, href, icon = null, badge = '', className = '' }) => (
-  <a href={href} className={`card block text-center ${className}`.trim()}>
+  <Link to={href} className={`card block text-center ${className}`.trim()}>
     {badge && (
       <div className="mb-2 inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800">
         {badge}
@@ -314,7 +314,7 @@ const QuickCard = ({ title, href, icon = null, badge = '', className = '' }) => 
     {icon && <div className="mb-2 flex justify-center text-2xl">{icon}</div>}
     <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
     <p className="mt-1 text-sm text-gray-600">Open</p>
-  </a>
+  </Link>
 );
 
 export default AdminDashboard;

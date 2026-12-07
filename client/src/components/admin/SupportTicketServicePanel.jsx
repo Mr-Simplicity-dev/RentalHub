@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { FaClock, FaExchangeAlt, FaExternalLinkAlt, FaInfoCircle, FaRoute, FaSprayCan, FaSyncAlt } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
@@ -194,9 +195,9 @@ const SupportTicketServicePanel = ({ ticket, onTicketUpdated }) => {
       <ContextFields context={relatedContext} />
 
       {effectiveTicket?.related_admin_path && (
-        <a href={effectiveTicket.related_admin_path} className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50">
+        <Link to={effectiveTicket.related_admin_path} className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50">
           <FaExternalLinkAlt /> Open related operational record
-        </a>
+        </Link>
       )}
 
       <div className="grid gap-3 lg:grid-cols-[1fr_1fr_auto]">

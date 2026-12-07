@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useAuth } from "../../hooks/useAuth";
 import { approvalService } from "../../services/approvalService";
@@ -19,6 +20,7 @@ const ESCALATION_TICKET_OPTIONS = [
 
 export default function PendingAdminApprovalsTab() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const isSuperAdmin = user?.user_type === "super_admin";
 
   const [pending, setPending] = useState([]);
@@ -140,7 +142,7 @@ export default function PendingAdminApprovalsTab() {
       toast.error("Unable to open thread for this escalation");
       return;
     }
-    window.location.href = `/messages?conversationUser=${userId}`;
+    navigate(`/messages?conversationUser=${userId}`);
   };
 
   const markEscalationHandled = async (entryId) => {

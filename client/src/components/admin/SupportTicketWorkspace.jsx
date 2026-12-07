@@ -1,6 +1,7 @@
 import languageCatalog from '../../data/nigerianLanguages.json';
 import api from '../../services/api';
 import React, { useMemo, useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 
 import { FaArrowUp, FaCheckCircle, FaFilter, FaReply, FaSearch, FaUserCheck } from 'react-icons/fa';
 
@@ -23,7 +24,7 @@ const serviceSummary = (ticket) => (
   </div>
 );
 
-const TicketActions = ({ ticket, user, onOpen, onAction }) => ticket.is_whatsapp ? <a href="/admin/whatsapp-support" className="rounded-lg border border-green-300 px-3 py-2 text-sm font-semibold text-green-800">WhatsApp inbox</a> : (
+const TicketActions = ({ ticket, user, onOpen, onAction }) => ticket.is_whatsapp ? <Link to="/admin/whatsapp-support" className="rounded-lg border border-green-300 px-3 py-2 text-sm font-semibold text-green-800">WhatsApp inbox</Link> : (
   <div className="flex flex-wrap items-center gap-2">
     <button onClick={() => onOpen(ticket)} className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"><FaReply size={12} /> View</button>
     <button onClick={() => onAction('assign_me', ticket)} disabled={Number(ticket.assigned_to) === Number(user?.id)} className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"><FaUserCheck size={12} /> Assign</button>

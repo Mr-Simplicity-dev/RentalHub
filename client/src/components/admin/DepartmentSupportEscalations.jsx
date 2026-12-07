@@ -1,4 +1,5 @@
 import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { FaCheckCircle, FaClipboardCheck, FaExternalLinkAlt, FaExclamationTriangle, FaEye, FaSyncAlt, FaUserPlus } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
@@ -170,9 +171,9 @@ const DepartmentSupportEscalations = ({ department = '', title = 'Support Escala
 
               <div className="mt-3 flex flex-wrap gap-2">
                 {ticket.related_admin_path && (
-                  <a href={ticket.related_admin_path} className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50">
+                  <Link to={ticket.related_admin_path} className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50">
                     <FaExternalLinkAlt /> Open Related Work
-                  </a>
+                  </Link>
                 )}
                 <button
                   onClick={() => setConversationTicket(ticket)}

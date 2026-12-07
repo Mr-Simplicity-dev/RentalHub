@@ -1,6 +1,6 @@
 import PropertyProtectionEntry from '../../components/common/PropertyProtectionEntry';
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   LineChart, Line, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
@@ -325,7 +325,7 @@ const StateAdminDashboard = ({ initialTab = 'overview' }) => {
               >
                 Property Requests
               </button>
-              <a href="/admin/properties?review=pending" className="btn btn-secondary">Property Approvals</a>
+              <Link to="/admin/properties?review=pending" className="btn btn-secondary">Property Approvals</Link>
             </div>
             <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
               <div className="flex flex-wrap items-center justify-between gap-2">

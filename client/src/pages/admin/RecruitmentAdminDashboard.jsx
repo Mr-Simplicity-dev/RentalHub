@@ -1,6 +1,6 @@
 import VolunteerRecruitmentControls from '../../components/admin/VolunteerRecruitmentControls';
 import React, { useCallback, useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { FaToggleOn, FaToggleOff, FaSyncAlt } from 'react-icons/fa';
 import api from '../../services/api';
@@ -141,7 +141,7 @@ export default function RecruitmentAdminDashboard() {
 
       <div className="mx-auto max-w-7xl">
         <div className="space-y-6">
-          <a href="/admin/code-of-conduct" className="inline-block rounded border p-3">Review admin Code of Conduct submissions</a>
+          <Link to="/admin/code-of-conduct" className="inline-block rounded border p-3">Review admin Code of Conduct submissions</Link>
           <VolunteerRecruitmentControls status={status} analytics={analytics} onUpdated={loadCore} disabled={loading} />
           {/* ── Page Header ────────────────────────────── */}
           <PageHeader

@@ -1505,7 +1505,7 @@ function SuperAdminDashboardContent() {
 
       {tab === "properties" && (
         <>
-          <a className="btn btn-primary mb-4 inline-flex" href="/admin/properties?review=pending">Property Approvals</a>
+          <Link className="btn btn-primary mb-4 inline-flex" to="/admin/properties?review=pending">Property Approvals</Link>
           <PropertiesTab
             properties={pagedProperties}
             selectedProps={selectedProps}

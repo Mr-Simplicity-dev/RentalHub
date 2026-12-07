@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 
 const PropertiesTab = ({
   properties,
@@ -187,7 +188,7 @@ const PropertiesTab = ({
                 {/* TITLE */}
 
                 <td className="p-3 font-medium">
-                  {p.title}<a href={`/admin/properties/${p.id}`} className="mt-1 block text-sm text-blue-700 underline">View property details</a>
+                  {p.title}<Link to={`/admin/properties/${p.id}`} className="mt-1 block text-sm text-blue-700 underline">View property details</Link>
                 </td>
 
                 {/* LANDLORD */}
