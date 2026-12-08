@@ -138,8 +138,8 @@ export default function BankTransfersTab() {
     <div className="space-y-4">
       <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
         Confirm each transfer against the bank statement before approving. Approving a registration
-        creates the account and emails the Paystack-format receipt; approving a wallet transfer credits
-        the wallet and emails the same receipt.
+        creates the account, a wallet transfer credits the wallet, and a featured listing activates the
+        badge. Each approval emails the Paystack-format receipt.
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -176,7 +176,13 @@ export default function BankTransfersTab() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-gray-900">
-                      {transfer.payment_type === 'registration' ? 'Registration' : 'Wallet funding'}
+                      {transfer.payment_type === 'registration'
+                        ? 'Registration'
+                        : transfer.payment_type === 'agent_access_fee'
+                          ? 'Listing assistance fee'
+                          : transfer.payment_type === 'landlord_listing'
+                            ? 'Featured listing'
+                            : 'Wallet funding'}
                       <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUS_STYLES[transfer.status] || 'bg-gray-100 text-gray-600'}`}>
                         {transfer.status.replace(/_/g, ' ')}
                       </span>
@@ -207,7 +213,13 @@ export default function BankTransfersTab() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-teal-600">
-                  {selected.payment_type === 'registration' ? 'Registration transfer' : 'Wallet funding transfer'}
+                  {selected.payment_type === 'registration'
+                    ? 'Registration transfer'
+                    : selected.payment_type === 'agent_access_fee'
+                      ? 'Listing assistance fee transfer'
+                      : selected.payment_type === 'landlord_listing'
+                        ? 'Featured listing transfer'
+                        : 'Wallet funding transfer'}
                 </p>
                 <h2 className="mt-1 text-xl font-bold text-gray-900">{money(selected.amount)}</h2>
                 <p className="font-mono text-xs text-gray-500">{selected.reference}</p>

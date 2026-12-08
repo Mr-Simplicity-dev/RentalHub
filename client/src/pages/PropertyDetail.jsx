@@ -453,6 +453,8 @@ const PropertyDetail = () => {
               <img
                 src={property.photos[0]}
                 alt={property.title}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover rounded-lg"
               />
             </div>
@@ -461,6 +463,8 @@ const PropertyDetail = () => {
                 <img
                   src={photo}
                   alt={property.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover rounded-lg"
                 />
               </div>
@@ -635,6 +639,8 @@ const PropertyDetail = () => {
                 <h2 className="text-xl font-semibold mb-3">{t('property_detail.video_tour')}</h2>
                 <video
                   controls
+                  preload="metadata"
+                  playsInline
                   className="w-full rounded-lg"
                   src={property.video_url}
                 />

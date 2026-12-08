@@ -15,6 +15,10 @@ const { resolveLocationSelection } = require('../config/utils/locationDirectory'
 const { resolveTenantPropertyLocationAccess } = require('../config/utils/tenantLocationAccess');
 const { statesMatch } = require('../config/utils/stateScope');
 const { validateStructuredFeatures } = require('../config/utils/propertyFeatureSchema');
+const {
+  effectiveFeaturedExpression,
+  effectiveFeaturedSelect,
+} = require('../config/utils/featuredListing');
 const { resolveParkingSpaces, syncStructuredParking } = require('../config/utils/parkingInfo');
 const { getTenantPropertyUnlock } = require('../config/utils/propertyEntitlement');
 const {
@@ -473,7 +477,7 @@ exports.browseProperties = async (req, res) => {
       `SELECT 
         p.id, p.title, p.property_type, p.bedrooms, p.bathrooms, p.parking_spaces,
         p.rent_amount, p.payment_frequency, p.city, p.area, p.lga_name,
-        p.amenities, p.structured_features, p.featured, p.created_at,
+        p.amenities, p.structured_features, ${effectiveFeaturedSelect('p')} AS featured, p.created_at,
         s.state_name, s.state_code,
         (SELECT photo_url FROM property_photos 
          WHERE property_id = p.id AND is_primary = TRUE LIMIT 1) AS primary_photo,
@@ -483,7 +487,7 @@ exports.browseProperties = async (req, res) => {
       FROM properties p
       JOIN states s ON p.state_id = s.id
       WHERE ${whereConditions.join(' AND ')}
-      ORDER BY p.featured DESC, p.created_at DESC
+      ORDER BY ${effectiveFeaturedExpression('p')} DESC, p.created_at DESC
       LIMIT $${paramCount} OFFSET $${paramCount + 1}`,
       [...params, limit, offset]
     );
@@ -528,7 +532,7 @@ exports.getFeaturedProperties = async (req, res) => {
     const whereConditions = [
       'p.is_available = TRUE',
       'p.is_verified = TRUE',
-      'p.featured = TRUE',
+      `${effectiveFeaturedExpression('p')}`,
       '(p.expires_at IS NULL OR p.expires_at > CURRENT_TIMESTAMP)',
     ];
 
@@ -553,7 +557,7 @@ exports.getFeaturedProperties = async (req, res) => {
       `SELECT 
         p.id, p.title, p.property_type, p.bedrooms, p.bathrooms, p.parking_spaces,
         p.rent_amount, p.payment_frequency, p.city, p.area,
-        p.amenities, p.structured_features, p.featured, p.created_at,
+        p.amenities, p.structured_features, ${effectiveFeaturedSelect('p')} AS featured, p.created_at,
         s.state_name, s.state_code,
         (SELECT photo_url FROM property_photos 
          WHERE property_id = p.id AND is_primary = TRUE LIMIT 1) AS primary_photo,
@@ -569,12 +573,13 @@ exports.getFeaturedProperties = async (req, res) => {
     let rows = result.rows || [];
     if (rows.length === 0) {
       // Fallback: If no properties are specifically flagged featured=TRUE, show latest verified available properties
-      const fallbackConditions = whereConditions.filter((c) => c !== 'p.featured = TRUE');
+      const featuredCondition = effectiveFeaturedExpression('p');
+      const fallbackConditions = whereConditions.filter((c) => c !== featuredCondition);
       const fallbackResult = await db.query(
         `SELECT 
           p.id, p.title, p.property_type, p.bedrooms, p.bathrooms, p.parking_spaces,
           p.rent_amount, p.payment_frequency, p.city, p.area,
-          p.amenities, p.structured_features, p.featured, p.created_at,
+          p.amenities, p.structured_features, ${effectiveFeaturedSelect('p')} AS featured, p.created_at,
           s.state_name, s.state_code,
           (SELECT photo_url FROM property_photos 
            WHERE property_id = p.id AND is_primary = TRUE LIMIT 1) AS primary_photo,
@@ -643,7 +648,7 @@ exports.searchProperties = async (req, res) => {
       String(featured) === '1';
 
     if (featuredOnly) {
-      whereConditions.push('p.featured = TRUE');
+      whereConditions.push(effectiveFeaturedExpression('p'));
     }
 
     const tenantScope = await addTenantLocationScope({
@@ -783,7 +788,7 @@ exports.searchProperties = async (req, res) => {
       SELECT 
         p.id, p.title, p.property_type, p.bedrooms, p.bathrooms, p.parking_spaces,
         p.rent_amount, p.payment_frequency, p.city, p.area, p.lga_name,
-        p.amenities, p.structured_features, p.featured, p.created_at,
+        p.amenities, p.structured_features, ${effectiveFeaturedSelect('p')} AS featured, p.created_at,
         s.state_name, s.state_code,
         (SELECT photo_url FROM property_photos 
          WHERE property_id = p.id AND is_primary = TRUE LIMIT 1) AS primary_photo,
@@ -793,7 +798,7 @@ exports.searchProperties = async (req, res) => {
       FROM properties p
       JOIN states s ON p.state_id = s.id
       WHERE ${whereConditions.join(' AND ')}
-      ORDER BY p.featured DESC, p.${sortField} ${sortDirection}
+      ORDER BY ${effectiveFeaturedExpression('p')} DESC, p.${sortField} ${sortDirection}
       LIMIT $${paramCount} OFFSET $${paramCount + 1}
     `;
 
@@ -844,7 +849,7 @@ exports.getPropertyById = async (req, res) => {
       `SELECT 
         p.id, p.title, p.property_type, p.bedrooms, p.bathrooms, p.parking_spaces,
         p.rent_amount, p.payment_frequency, p.city, p.area,
-        p.amenities, p.structured_features, p.featured, p.created_at,
+        p.amenities, p.structured_features, ${effectiveFeaturedSelect('p')} AS featured, p.created_at,
         s.state_name, s.state_code,
         (SELECT AVG(rating) FROM reviews WHERE property_id = p.id) AS avg_rating,
         (SELECT COUNT(*) FROM reviews WHERE property_id = p.id) AS review_count
@@ -1039,7 +1044,7 @@ exports.getSavedProperties = async (req, res) => {
       `SELECT 
         p.id, p.title, p.property_type, p.bedrooms, p.bathrooms, p.parking_spaces,
         p.rent_amount, p.payment_frequency, p.city, p.area,
-        p.amenities, p.structured_features, p.featured, p.created_at, sp.created_at AS saved_at,
+        p.amenities, p.structured_features, ${effectiveFeaturedSelect('p')} AS featured, p.created_at, sp.created_at AS saved_at,
         s.state_name, s.state_code,
         (SELECT photo_url FROM property_photos 
          WHERE property_id = p.id AND is_primary = TRUE LIMIT 1) AS primary_photo,
@@ -2213,6 +2218,7 @@ exports.getMyProperties = async (req, res) => {
     const result = await db.query(
       `SELECT 
         p.*, s.state_name, s.state_code,
+        ${effectiveFeaturedSelect('p')} AS featured_active,
         (SELECT status FROM property_update_requests WHERE property_id=p.id ORDER BY created_at DESC,id DESC LIMIT 1) AS update_request_status,
         (SELECT photo_url FROM property_photos 
          WHERE property_id = p.id AND is_primary = TRUE LIMIT 1) AS primary_photo,

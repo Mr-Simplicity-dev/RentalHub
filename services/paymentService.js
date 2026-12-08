@@ -46,6 +46,12 @@ const {
   verifyPaystackSignature,
 } = require('../config/utils/paystackWebhookSecurity');
 const { buildReference, matchesPrefix } = require('../config/utils/referenceGenerator');
+const {
+  FEATURED_LISTING_PLAN_ID,
+  FEATURED_LISTING_PLAN,
+  normalizeFeaturedFlag,
+  applyListingPlanToProperty,
+} = require('../config/utils/featuredListing');
 const logger = require('../config/utils/logger');
 const { sendSMS } = require('../config/utils/smsService');
 const { sendEmail } = require('../config/utils/mailer');
@@ -343,14 +349,7 @@ const LISTING_PLANS = [
     listings_count: 1,
     featured: false
   },
-  {
-    id: "featured_listing_30",
-    name: "Featured Listing - 30 Days",
-    duration_days: 30,
-    price: 5000,
-    listings_count: 1,
-    featured: true
-  },
+  FEATURED_LISTING_PLAN,
   {
     id: "multi_listing_monthly",
     name: "Multiple Listings - 30 Days",
@@ -2627,6 +2626,48 @@ exports.initializeListingPayment = async (req, res) => {
       });
     }
 
+    const propertyId = property_id ? Number(property_id) : null;
+    if (plan.id === FEATURED_LISTING_PLAN_ID && !propertyId) {
+      return res.status(400).json({
+        success: false,
+        message: "Choose the property you want to feature",
+      });
+    }
+
+    if (propertyId) {
+      const propertyResult = await db.query(
+        `SELECT id, landlord_id, is_verified, is_available, deleted_at
+           FROM properties
+          WHERE id = $1`,
+        [propertyId]
+      );
+      const property = propertyResult.rows[0];
+
+      if (!property || property.deleted_at) {
+        return res.status(404).json({
+          success: false,
+          message: "Property not found",
+        });
+      }
+
+      if (Number(property.landlord_id) !== Number(userId)) {
+        return res.status(403).json({
+          success: false,
+          message: "You can only pay for your own property",
+        });
+      }
+
+      if (
+        plan.id === FEATURED_LISTING_PLAN_ID &&
+        (!property.is_verified || !property.is_available)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Only verified and available properties can be featured",
+        });
+      }
+    }
+
     const userResult = await db.query(
       "SELECT email, full_name FROM users WHERE id = $1",
       [userId]
@@ -2635,13 +2676,15 @@ exports.initializeListingPayment = async (req, res) => {
 
     const paymentResult = await db.query(
       `INSERT INTO payments (user_id, payment_type, amount, currency,
-                             property_id, payment_method, payment_status)
-       VALUES ($1, 'landlord_listing', $2, 'NGN', $3, $4, 'pending')
+                             property_id, payment_method, payment_status,
+                             listing_plan_id, listing_duration_days)
+       VALUES ($1, 'landlord_listing', $2, 'NGN', $3, $4, 'pending', $5, $6)
        RETURNING id`,
-      [userId, plan.price, property_id || null, payment_method]
+      [userId, plan.price, propertyId, payment_method, plan.id, plan.duration_days]
     );
 
     const paymentId = paymentResult.rows[0].id;
+    const reference = buildReference('LIST', paymentId, Date.now());
 
     if (payment_method === "paystack") {
       const paystackResponse = await axios.post(
@@ -2649,17 +2692,17 @@ exports.initializeListingPayment = async (req, res) => {
         {
           email: requirePaymentEmail(user.email),
           amount: plan.price * 100,
-           reference: buildReference('LIST', paymentId, Date.now()),
-          callback_url: `${FRONTEND_URL}/payment/verify-listing`,
+          reference,
+          callback_url: `${FRONTEND_URL}/my-properties?listing_reference=${encodeURIComponent(reference)}`,
           metadata: {
             payment_id: paymentId,
             user_id: userId,
-            plan_id: plan_id,
-            property_id,
+            plan_id: plan.id,
+            property_id: propertyId,
             payment_type: "landlord_listing",
             full_name: user.full_name,
             duration_days: plan.duration_days,
-            featured: plan.featured
+            featured: Boolean(plan.featured)
           }
         },
         {
@@ -2682,7 +2725,10 @@ exports.initializeListingPayment = async (req, res) => {
           payment_id: paymentId,
           authorization_url: paystackResponse.data.data.authorization_url,
           access_code: paystackResponse.data.data.access_code,
-          reference: paystackResponse.data.data.reference
+          reference: paystackResponse.data.data.reference,
+          amount: plan.price,
+          plan_id: plan.id,
+          duration_days: plan.duration_days,
         }
       });
     }
@@ -2691,20 +2737,28 @@ exports.initializeListingPayment = async (req, res) => {
       const bankTransferService = require('./bankTransferService');
       try {
         await bankTransferService.ensureSchema();
-        const accounts = await bankTransferService.listActiveAccounts ? bankTransferService.listActiveAccounts() : [];
+        const accounts = await bankTransferService.listActiveAccounts();
         if (!Array.isArray(accounts) || accounts.length === 0) {
           return res.status(503).json({
             success: false,
             message: "Bank transfer is currently unavailable for this payment type",
           });
         }
+
+        await db.query(
+          "UPDATE payments SET transaction_reference = $1 WHERE id = $2",
+          [reference, paymentId]
+        );
+
         return res.json({
           success: true,
           message: "Please transfer to the account below",
           data: {
             payment_id: paymentId,
             amount: plan.price,
-            reference: buildReference('LIST', paymentId, Date.now()),
+            reference,
+            plan_id: plan.id,
+            duration_days: plan.duration_days,
             accounts: accounts.map(a => ({
               id: a.id,
               bank_name: a.bank_name,
@@ -2774,7 +2828,7 @@ exports.verifyListingPayment = async (req, res) => {
     }
 
     const payment = paymentResult.rows[0];
-    const metadata = transaction.metadata;
+    const metadata = transaction.metadata || {};
 
     if (payment.payment_type !== 'landlord_listing') {
       return res.status(400).json({
@@ -2797,55 +2851,102 @@ exports.verifyListingPayment = async (req, res) => {
         message: "Listing payment already verified",
         data: {
           property_id: payment.property_id,
-          amount_paid: transaction.amount / 100
+          amount_paid: transaction.amount / 100,
+          featured: payment.listing_plan_id === FEATURED_LISTING_PLAN_ID,
         }
       });
     }
 
-    // Update payment status
-    await db.query(
+    if (payment.payment_status !== 'pending') {
+      return res.status(409).json({
+        success: false,
+        message: `This payment can no longer be completed because it is ${payment.payment_status}.`,
+      });
+    }
+
+    const completion = await db.query(
       `UPDATE payments 
        SET payment_status = 'completed',
            completed_at = CURRENT_TIMESTAMP,
            gateway_response = $1,
            payment_channel = $3
-       WHERE id = $2 AND payment_status = 'pending'`,
+       WHERE id = $2 AND payment_status = 'pending'
+       RETURNING id`,
       [JSON.stringify(transaction), payment.id, transaction.channel]
     );
 
-    // Update property if needed
-    if (payment.property_id) {
-      const expiryDate = new Date();
-      expiryDate.setDate(
-        expiryDate.getDate() + parseInt(metadata.duration_days || 30)
+    if (!completion.rows[0]) {
+      const refreshed = await db.query(
+        'SELECT payment_status FROM payments WHERE id = $1',
+        [payment.id]
       );
-
-      await db.query(
-        `UPDATE properties 
-         SET expires_at = $1,
-             featured = $2,
-             updated_at = CURRENT_TIMESTAMP
-         WHERE id = $3 AND landlord_id = $4`,
-        [
-          expiryDate,
-          metadata.featured || false,
-          payment.property_id,
-          userId
-        ]
-      );
+      if (refreshed.rows[0]?.payment_status === 'completed') {
+        return res.json({
+          success: true,
+          message: "Listing payment already verified",
+          data: {
+            property_id: payment.property_id,
+            amount_paid: transaction.amount / 100,
+            featured: payment.listing_plan_id === FEATURED_LISTING_PLAN_ID,
+          }
+        });
+      }
+      return res.status(409).json({
+        success: false,
+        message: "This payment can no longer be completed. Please contact support.",
+      });
     }
 
- // Calculate commission for listing
-    await commissionService.processPaymentCommission(payment.id); // ADD THIS LINE
+    const planId =
+      payment.listing_plan_id ||
+      metadata.plan_id ||
+      (normalizeFeaturedFlag(metadata.featured) ? FEATURED_LISTING_PLAN_ID : null);
+    const days = payment.listing_duration_days || metadata.duration_days || 30;
+    const featured = planId === FEATURED_LISTING_PLAN_ID;
+    let appliedProperty = null;
 
-      res.json({
+    if (payment.property_id) {
+      appliedProperty = await applyListingPlanToProperty(db, {
+        planId,
+        propertyId: payment.property_id,
+        userId,
+        days,
+        paymentId: payment.id,
+      });
+
+      if (!appliedProperty) {
+        await db.query(
+          `UPDATE payments
+              SET payment_status = 'pending',
+                  completed_at = NULL,
+                  gateway_response = NULL,
+                  payment_channel = NULL
+            WHERE id = $1 AND payment_status = 'completed'`,
+          [payment.id]
+        );
+        req.logger.error('Listing payment could not apply the property entitlement; returned the payment to pending', {
+          paymentId: payment.id,
+          propertyId: payment.property_id,
+          userId,
+        });
+        return res.status(409).json({
+          success: false,
+          message: "Payment was received but the property is no longer available for this update. Please contact support.",
+        });
+      }
+    }
+
+    await commissionService.processPaymentCommission(payment.id);
+
+    res.json({
       success: true,
       message: "Listing payment successful!",
       data: {
         property_id: payment.property_id,
         amount_paid: transaction.amount / 100,
-        duration_days: metadata.duration_days,
-        featured: metadata.featured
+        duration_days: days,
+        featured,
+        featured_until: appliedProperty?.featured_until || null,
       }
     });
   } catch (error) {
@@ -4091,8 +4192,9 @@ exports.retryPayment = async (req, res) => {
     // Create a new payment record for this retry attempt
     const newPaymentResult = await db.query(
       `INSERT INTO payments (user_id, payment_type, amount, currency,
-                             property_id, payment_method, payment_status)
-       VALUES ($1, $2, $3, $4, $5, $6, 'pending')
+                             property_id, payment_method, payment_status,
+                             listing_plan_id, listing_duration_days)
+       VALUES ($1, $2, $3, $4, $5, $6, 'pending', $7, $8)
        RETURNING id`,
       [
         userId,
@@ -4100,7 +4202,9 @@ exports.retryPayment = async (req, res) => {
         payment.amount,
         payment.currency || 'NGN',
         payment.property_id,
-        payment.payment_method || 'paystack'
+        payment.payment_method || 'paystack',
+        payment.listing_plan_id || null,
+        payment.listing_duration_days || null,
       ]
     );
     const newPaymentId = newPaymentResult.rows[0].id;
@@ -4121,7 +4225,7 @@ exports.retryPayment = async (req, res) => {
       tenant_subscription:`${FRONTEND_URL}/payment/verify-subscription`,
       property_unlock:    `${FRONTEND_URL}/properties/${payment.property_id || ''}`,
       wallet_funding:     `${FRONTEND_URL}/payment/verify-wallet-funding`,
-      landlord_listing:   `${FRONTEND_URL}/payment/verify-listing`,
+      landlord_listing:   `${FRONTEND_URL}/my-properties?listing_reference=${encodeURIComponent(retryReference)}`,
       property_inspection_fee: `${FRONTEND_URL}/tenant/dashboard?inspection_reference=${encodeURIComponent(retryReference)}`,
     };
     const callbackUrl = CALLBACK_MAP[payment.payment_type] || `${FRONTEND_URL}/payment/verify-rent`;
@@ -4155,6 +4259,9 @@ exports.retryPayment = async (req, res) => {
           payment_type: payment.payment_type,
           tenant_name: user.full_name,
           property_title: payment.property_title,
+          plan_id: payment.listing_plan_id || null,
+          duration_days: payment.listing_duration_days || null,
+          featured: payment.listing_plan_id === FEATURED_LISTING_PLAN_ID,
         }
       },
       {
@@ -4261,7 +4368,8 @@ async function handleSuccessfulPayment(data, webhookLogger) {
     }
 
     const paymentResult = await db.query(
-      `SELECT id, payment_type, user_id, property_id, amount, payment_status
+      `SELECT id, payment_type, user_id, property_id, amount, payment_status,
+              listing_plan_id, listing_duration_days
        FROM payments
        WHERE transaction_reference = $1
        LIMIT 1`,
@@ -4385,17 +4493,41 @@ async function handleSuccessfulPayment(data, webhookLogger) {
       );
     }
 
-    if (metadata.payment_type === "landlord_listing") {
-      const expiry = new Date();
-      expiry.setDate(expiry.getDate() + (metadata.duration_days || 30));
+    if (storedPayment.payment_type === "landlord_listing") {
+      const planId =
+        storedPayment.listing_plan_id ||
+        metadata.plan_id ||
+        (normalizeFeaturedFlag(metadata.featured) ? FEATURED_LISTING_PLAN_ID : null);
+      const days = storedPayment.listing_duration_days || metadata.duration_days || 30;
+      const featured = planId === FEATURED_LISTING_PLAN_ID;
 
-      await db.query(
-        `UPDATE properties 
-         SET expires_at = $1,
-             featured = $2
-         WHERE id = $3`,
-        [expiry, metadata.featured === "true", metadata.property_id]
-      );
+      const applied = await applyListingPlanToProperty(db, {
+        planId,
+        propertyId: storedPayment.property_id,
+        userId: storedPayment.user_id,
+        days,
+        paymentId,
+      });
+
+      if (!applied && storedPayment.property_id) {
+        await db.query(
+          `UPDATE payments
+              SET payment_status = 'pending',
+                  completed_at = NULL,
+                  gateway_response = NULL,
+                  payment_channel = NULL
+            WHERE id = $1 AND payment_status = 'completed'`,
+          [paymentId]
+        );
+        webhookLogger.error('Listing payment could not apply the property entitlement; returned the payment to pending', {
+          reference,
+          paymentId,
+          propertyId: storedPayment.property_id,
+          userId: storedPayment.user_id,
+          featured,
+        });
+        return;
+      }
     }
 
     if (metadata.payment_type === "property_unlock") {

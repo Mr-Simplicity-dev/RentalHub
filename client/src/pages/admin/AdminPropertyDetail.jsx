@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import api from "../../services/api";
 import Loader from "../../components/common/Loader";
 import PropertyUpdateReview from "../../components/admin/PropertyUpdateReview";
@@ -12,6 +13,7 @@ const AdminPropertyDetail = () => {
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
+  const [tourRebuilding, setTourRebuilding] = useState(false);
   const [actionDialog, setActionDialog] = useState({
     open: false,
     action: "",
@@ -93,6 +95,19 @@ const AdminPropertyDetail = () => {
       }));
     } finally {
       setWorking(false);
+    }
+  };
+
+  const rebuildTour = async () => {
+    setTourRebuilding(true);
+    try {
+      await api.post(`/admin/properties/${id}/rebuild-tour`);
+      toast.success("Tour rebuild queued. Refresh after the background job finishes.");
+      await loadProperty();
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not queue the tour rebuild");
+    } finally {
+      setTourRebuilding(false);
     }
   };
 
@@ -275,10 +290,10 @@ const AdminPropertyDetail = () => {
         <p className="text-sm">Amenities: {Array.isArray(property.amenities) ? property.amenities.join(", ") : "Not provided"}</p>
         <p className="text-sm">Coordinates: {property.latitude ?? "—"}, {property.longitude ?? "—"}</p>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          {(property.photos || []).map((photo, index) => <a key={index} href={photo.photo_url} target="_blank" rel="noreferrer"><img className="w-full h-32 object-cover rounded-lg" src={photo.photo_url} alt={`Property photo ${index + 1}`} /></a>)}
+          {(property.photos || []).map((photo, index) => <a key={index} href={photo.photo_url} target="_blank" rel="noreferrer"><img loading="lazy" decoding="async" className="w-full h-32 object-cover rounded-lg" src={photo.photo_url} alt={`Property photo ${index + 1}`} /></a>)}
         </div>
         {property.video_url ? (
-          <video controls src={property.video_url} className="w-full rounded-lg" />
+          <video controls preload="metadata" playsInline src={property.video_url} className="w-full rounded-lg" />
         ) : (
           <div className="rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-sm text-amber-800">
             <p>{tourMessage}{clips.length ? " Captured clips are shown below." : ""}</p>
@@ -296,11 +311,21 @@ const AdminPropertyDetail = () => {
                 <video
                   key={clip.id || index}
                   controls
+                  preload="metadata"
+                  playsInline
                   src={clip.clip_url}
                   className="w-full rounded-lg"
                 />
               ))}
             </div>
+            <button
+              type="button"
+              onClick={rebuildTour}
+              disabled={tourRebuilding}
+              className="px-3 py-2 text-sm rounded-lg bg-slate-800 text-white hover:bg-slate-900 disabled:opacity-50"
+            >
+              {tourRebuilding ? "Queueing..." : "Rebuild tour video"}
+            </button>
           </div>
         )}
         {!property.video_url && clips.length === 0 && (

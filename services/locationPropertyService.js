@@ -1,6 +1,10 @@
 const {removePropertyContacts}=require('../config/utils/propertyContactPrivacy');
 // ====================== IMPORTS ======================
 const db = require('../config/middleware/database');
+const {
+  effectiveFeaturedExpression,
+  effectiveFeaturedSelect,
+} = require('../config/utils/featuredListing');
 
 // ====================== LOCATION-BASED PROPERTY FILTERING ======================
 
@@ -91,7 +95,7 @@ exports.getPropertiesByState = async (req, res) => {
         p.id, p.title, p.property_type, p.bedrooms, p.bathrooms, p.parking_spaces,
         p.rent_amount, p.payment_frequency, p.city, p.area,
         p.amenities, p.structured_features,
-        s.state_name AS state, p.featured, p.created_at,
+        s.state_name AS state, ${effectiveFeaturedSelect('p')} AS featured, p.created_at,
         u.full_name as landlord_name,
         (SELECT photo_url FROM property_photos 
          WHERE property_id = p.id AND is_primary = TRUE LIMIT 1) AS primary_photo,
@@ -103,7 +107,7 @@ exports.getPropertiesByState = async (req, res) => {
       JOIN users u ON p.landlord_id = u.id
       LEFT JOIN states s ON s.id = p.state_id
       WHERE ${whereConditions.join(' AND ')}
-      ORDER BY p.featured DESC, p.${sortField} ${sortDirection}
+      ORDER BY ${effectiveFeaturedExpression('p')} DESC, p.${sortField} ${sortDirection}
       LIMIT $${paramCount} OFFSET $${paramCount + 1}
     `;
     
@@ -123,7 +127,7 @@ exports.getPropertiesByState = async (req, res) => {
     const statsQuery = `
       SELECT 
         COUNT(*) as total_properties,
-        SUM(CASE WHEN p.featured = TRUE THEN 1 ELSE 0 END) as featured_properties,
+        SUM(CASE WHEN ${effectiveFeaturedExpression('p')} THEN 1 ELSE 0 END) as featured_properties,
         AVG(p.rent_amount) as avg_rent,
         MIN(p.rent_amount) as min_rent,
         MAX(p.rent_amount) as max_rent,
@@ -167,7 +171,7 @@ exports.getStateStatistics = async (req, res) => {
         s.state_name AS state,
         COUNT(p.id) as total_properties,
         SUM(CASE WHEN p.is_available = TRUE THEN 1 ELSE 0 END) as available_properties,
-        SUM(CASE WHEN p.featured = TRUE THEN 1 ELSE 0 END) as featured_properties,
+        SUM(CASE WHEN ${effectiveFeaturedExpression('p')} THEN 1 ELSE 0 END) as featured_properties,
         COUNT(DISTINCT p.landlord_id) as unique_landlords,
         AVG(p.rent_amount) as avg_rent,
         SUM(p.rent_amount) as total_rent_value,

@@ -66,6 +66,8 @@ test('valid listing saves against landlord_id, links photos, retries once, and a
       structured_features JSONB DEFAULT '{}',
       is_available BOOLEAN DEFAULT TRUE,
       is_verified BOOLEAN DEFAULT FALSE,
+      featured BOOLEAN DEFAULT FALSE,
+      featured_until TIMESTAMPTZ,
       video_url VARCHAR(500),
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP

@@ -7,6 +7,11 @@ const { sendReceiptForPayment } = require('../config/utils/paymentReceipt');
 const { sendEmail } = require('../config/utils/mailer');
 const { buildReference } = require('../config/utils/referenceGenerator');
 const { createNotification } = require('../config/utils/notificationService');
+const {
+  FEATURED_LISTING_PLAN_ID,
+  applyListingPlanToProperty,
+  normalizeFeaturedFlag,
+} = require('../config/utils/featuredListing');
 
 const PROOF_DIR = path.join(__dirname, '..', 'uploads', 'bank-transfer-proofs');
 fs.mkdirSync(PROOF_DIR, { recursive: true });
@@ -42,7 +47,7 @@ const ensureSchema = async () => {
       user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
       reference VARCHAR(120) NOT NULL UNIQUE,
       payment_type VARCHAR(30) NOT NULL
-        CHECK (payment_type IN ('registration', 'wallet_funding')),
+        CHECK (payment_type IN ('registration', 'wallet_funding', 'agent_access_fee', 'landlord_listing')),
       amount NUMERIC(12, 2) NOT NULL,
       currency VARCHAR(10) NOT NULL DEFAULT 'NGN',
       bank_account_id INTEGER REFERENCES bank_accounts(id) ON DELETE SET NULL,
@@ -557,6 +562,102 @@ const submitAgentAccessProof = async (req, res) => {
 
 // ─── Admin: review ──────────────────────────────────────────────────────────
 
+const submitListingProof = async (req, res) => {
+  try {
+    await ensureSchema();
+    const userId = req.user.id;
+    const { reference, bank_account_id, payer_name, payer_bank, proof_image } = req.body;
+
+    const paymentResult = await db.query(
+      `SELECT id, amount, payment_status, payment_method, property_id,
+              listing_plan_id, listing_duration_days
+         FROM payments
+        WHERE transaction_reference = $1
+          AND user_id = $2
+          AND payment_type = 'landlord_listing'
+        LIMIT 1`,
+      [reference, userId]
+    );
+    const payment = paymentResult.rows[0];
+    if (!payment || payment.payment_status !== 'pending') {
+      return res.status(404).json({ success: false, message: 'Pending listing payment not found' });
+    }
+    if (payment.payment_method !== 'bank_transfer') {
+      return res.status(400).json({ success: false, message: 'This payment was not started as a bank transfer' });
+    }
+
+    const account = await db.query(
+      `SELECT id FROM bank_accounts WHERE id = $1 AND is_active = TRUE`,
+      [bank_account_id]
+    );
+    if (!account.rows.length) {
+      return res.status(400).json({ success: false, message: 'Choose a valid bank account to pay into' });
+    }
+
+    const existing = await db.query(
+      'SELECT status FROM bank_transfer_payments WHERE reference = $1 LIMIT 1',
+      [reference]
+    );
+    if (existing.rows[0]?.status === 'approved') {
+      return res.status(409).json({ success: false, message: 'This transfer has already been approved' });
+    }
+
+    const proofPath = saveProofImage(proof_image, reference);
+    const transfer = await db.query(
+      `INSERT INTO bank_transfer_payments
+         (user_id, reference, payment_type, amount, bank_account_id, payer_name, payer_bank,
+          proof_path, proof_captured_at, status, payment_id, metadata)
+       VALUES ($1, $2, 'landlord_listing', $3, $4, $5, $6, $7, CURRENT_TIMESTAMP,
+               'awaiting_approval', $8, $9)
+       ON CONFLICT (reference) DO UPDATE
+         SET bank_account_id = EXCLUDED.bank_account_id,
+             payer_name = EXCLUDED.payer_name,
+             payer_bank = EXCLUDED.payer_bank,
+             proof_path = EXCLUDED.proof_path,
+             proof_captured_at = EXCLUDED.proof_captured_at,
+             status = 'awaiting_approval',
+             reviewed_by = NULL,
+             reviewed_at = NULL,
+             review_note = NULL,
+             updated_at = CURRENT_TIMESTAMP
+       WHERE bank_transfer_payments.status IN ('awaiting_approval', 'rejected', 'expired')
+       RETURNING id, reference, status, amount, created_at`,
+      [
+        userId,
+        reference,
+        Number(payment.amount),
+        bank_account_id,
+        payer_name ? String(payer_name).trim() : null,
+        payer_bank ? String(payer_bank).trim() : null,
+        proofPath,
+        payment.id,
+        JSON.stringify({
+          payment_type: 'landlord_listing',
+          property_id: payment.property_id || null,
+          plan_id: payment.listing_plan_id || null,
+          duration_days: payment.listing_duration_days || null,
+          featured: payment.listing_plan_id === FEATURED_LISTING_PLAN_ID,
+        }),
+      ]
+    );
+    if (!transfer.rows[0]) {
+      return res.status(409).json({ success: false, message: 'This transfer is already being reviewed' });
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: 'Transfer submitted. A super admin will confirm it shortly.',
+      data: { ...transfer.rows[0], payment_id: payment.id },
+    });
+  } catch (error) {
+    req.logger.error('Submit listing bank transfer error:', error.message);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode ? error.message : 'Failed to submit the transfer',
+    });
+  }
+};
+
 const listTransfers = async (req, res) => {
   try {
     await ensureSchema();
@@ -684,7 +785,7 @@ const approveTransfer = async (req, res) => {
       });
     }
 
-    await db.query(
+    const claimed = await db.query(
       `UPDATE bank_transfer_payments
        SET status = 'approved',
            amount_confirmed = $1,
@@ -692,9 +793,25 @@ const approveTransfer = async (req, res) => {
            reviewed_at = CURRENT_TIMESTAMP,
            review_note = $3,
            updated_at = CURRENT_TIMESTAMP
-       WHERE id = $4`,
+       WHERE id = $4
+         AND (
+           status = 'awaiting_approval'
+           OR (payment_type = 'agent_access_fee' AND status = 'approved')
+         )
+       RETURNING id`,
       [amountReceived, req.user?.id || null, note, id]
     );
+
+    if (!claimed.rows[0]) {
+      const latest = await db.query(
+        'SELECT status FROM bank_transfer_payments WHERE id = $1',
+        [id]
+      );
+      return res.status(409).json({
+        success: false,
+        message: `This transfer is already ${latest.rows[0]?.status || 'processed'}`,
+      });
+    }
 
     const approved = { ...transfer, amount_confirmed: amountReceived };
 
@@ -766,6 +883,143 @@ const approveTransfer = async (req, res) => {
         success: true,
         message: 'Bank transfer approved. Listing assistance is awaiting assignment.',
         data: { transfer_id: Number(id), payment_id: transfer.payment_id },
+      });
+    }
+
+    if (transfer.payment_type === 'landlord_listing') {
+      let metadata = {};
+      try {
+        metadata = typeof transfer.metadata === 'string'
+          ? JSON.parse(transfer.metadata || '{}')
+          : (transfer.metadata || {});
+      } catch {
+        metadata = {};
+      }
+
+      const planId =
+        metadata.plan_id ||
+        (normalizeFeaturedFlag(metadata.featured) ? FEATURED_LISTING_PLAN_ID : null);
+      const propertyId = Number(metadata.property_id || 0) || null;
+      const featured = planId === FEATURED_LISTING_PLAN_ID;
+
+      if (featured && !propertyId) {
+        await db.query(
+          `UPDATE bank_transfer_payments
+              SET status = 'awaiting_approval', reviewed_by = NULL, reviewed_at = NULL
+            WHERE id = $1`,
+          [id]
+        );
+        return res.status(400).json({ success: false, message: 'The featured property is missing from this transfer' });
+      }
+
+      if (propertyId) {
+        const owned = await db.query(
+          `SELECT id FROM properties
+            WHERE id = $1 AND landlord_id = $2 AND deleted_at IS NULL`,
+          [propertyId, transfer.user_id]
+        );
+        if (!owned.rows[0]) {
+          await db.query(
+            `UPDATE bank_transfer_payments
+                SET status = 'awaiting_approval', reviewed_by = NULL, reviewed_at = NULL
+              WHERE id = $1`,
+            [id]
+          );
+          return res.status(409).json({ success: false, message: 'The property is no longer owned by this landlord' });
+        }
+      }
+
+      const paymentId = transfer.payment_id;
+      if (!paymentId) {
+        await db.query(
+          `UPDATE bank_transfer_payments
+              SET status = 'awaiting_approval', reviewed_by = NULL, reviewed_at = NULL
+            WHERE id = $1`,
+          [id]
+        );
+        return res.status(400).json({ success: false, message: 'The listing payment record is missing' });
+      }
+
+      const completed = await db.query(
+        `UPDATE payments
+            SET payment_status = 'completed',
+                completed_at = COALESCE(completed_at, CURRENT_TIMESTAMP),
+                gateway_response = $1,
+                payment_channel = 'bank_transfer'
+          WHERE id = $2 AND payment_status = 'pending'
+          RETURNING id`,
+        [
+          JSON.stringify({ gateway: 'bank_transfer', transfer_id: Number(id), amount_confirmed: amountReceived, approved_by: req.user?.id || null }),
+          paymentId,
+        ]
+      );
+
+      if (!completed.rows[0]) {
+        const alreadyCompleted = await db.query(
+          `SELECT id FROM payments WHERE id = $1 AND payment_status = 'completed'`,
+          [paymentId]
+        );
+        if (!alreadyCompleted.rows[0]) {
+          await db.query(
+            `UPDATE bank_transfer_payments
+                SET status = 'awaiting_approval', reviewed_by = NULL, reviewed_at = NULL
+              WHERE id = $1`,
+            [id]
+          );
+          return res.status(409).json({ success: false, message: 'The listing payment is no longer pending' });
+        }
+      }
+
+      const applied = await applyListingPlanToProperty(db, {
+        planId,
+        propertyId,
+        userId: transfer.user_id,
+        days: metadata.duration_days || 30,
+        paymentId,
+      });
+
+      if (propertyId && !applied) {
+        await db.query(
+          `UPDATE payments
+              SET payment_status = 'pending',
+                  completed_at = NULL,
+                  gateway_response = NULL,
+                  payment_channel = NULL
+            WHERE id = $1 AND payment_status = 'completed'`,
+          [paymentId]
+        );
+        await db.query(
+          `UPDATE bank_transfer_payments
+              SET status = 'awaiting_approval',
+                  reviewed_by = NULL,
+                  reviewed_at = NULL,
+                  updated_at = CURRENT_TIMESTAMP
+            WHERE id = $1`,
+          [id]
+        );
+        return res.status(409).json({
+          success: false,
+          message: 'The property entitlement could not be applied. The transfer was not approved.',
+        });
+      }
+
+      const { processPaymentCommission } = require('./commissionService');
+      if (typeof processPaymentCommission === 'function') {
+        processPaymentCommission(paymentId).catch(() => {});
+      }
+      sendReceiptForPayment(paymentId).catch(() => {});
+
+      return res.json({
+        success: true,
+        message: featured
+          ? 'Bank transfer approved. The property is now featured.'
+          : 'Bank transfer approved. The listing payment is complete.',
+        data: {
+          transfer_id: Number(id),
+          payment_id: paymentId,
+          featured,
+          featured_until: applied?.featured_until || null,
+        },
       });
     }
 
@@ -900,6 +1154,7 @@ module.exports = {
   submitRegistrationProof,
   submitWalletProof,
   submitAgentAccessProof,
+  submitListingProof,
   listTransfers,
   getTransferProof,
   approveTransfer,

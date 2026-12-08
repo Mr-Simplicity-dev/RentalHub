@@ -169,6 +169,14 @@ router.patch(
   adminController.unfeatureProperty
 );
 
+router.post(
+  '/properties/:id/rebuild-tour',
+  [param('id').isInt()],
+  validateRequest,
+  requireAdminOrSuperAdmin,
+  adminController.rebuildPropertyTour
+);
+
 /**
  * =========================
  * APPLICATIONS

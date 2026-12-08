@@ -11,6 +11,8 @@ import AppealModal from '../components/common/AppealModal';
 import PropertyUpdateEditor from '../components/properties/PropertyUpdateEditor';
 import ListingAssistancePanel from '../components/properties/ListingAssistancePanel';
 import DamageReportButton from '../components/damage/DamageReportButton';
+import FeaturePropertyPanel from '../components/properties/FeaturePropertyPanel';
+import { paymentService } from '../services/paymentService';
 
 const MyProperties = () => {
   const { user } = useAuth();
@@ -20,7 +22,9 @@ const MyProperties = () => {
   const [appealProperty, setAppealProperty] = useState(null);
   const [editingProperty, setEditingProperty] = useState(null);
   const [busyId,setBusyId]=useState(null);
+  const [featuredPlan, setFeaturedPlan] = useState(null);
   const actionBusy=useRef(false);
+  const callbackHandled = useRef('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -36,6 +40,36 @@ const MyProperties = () => {
 
   useEffect(() => {
     load();
+  }, [load]);
+
+  useEffect(() => {
+    let active = true;
+    paymentService.getListingPlans()
+      .then((response) => {
+        if (!active) return;
+        const plans = Array.isArray(response?.data) ? response.data : [];
+        setFeaturedPlan(plans.find((plan) => plan.id === 'featured_listing_30') || null);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const reference = url.searchParams.get('listing_reference');
+    if (!reference || callbackHandled.current === reference) return;
+    callbackHandled.current = reference;
+
+    paymentService.verifyListingPayment(reference)
+      .then((response) => {
+        toast.success(response?.message || 'Featured payment confirmed');
+        url.searchParams.delete('listing_reference');
+        window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+        load();
+      })
+      .catch((error) => {
+        toast.error(error.response?.data?.message || 'Could not confirm the featured payment');
+      });
   }, [load]);
 
   const changeAvailability=async(property,unlist=false)=>{
@@ -104,6 +138,11 @@ const MyProperties = () => {
                   </button>
                 )}
               </div>
+              {user?.user_type === 'landlord' ? (
+                <div className="w-full border-t border-slate-200 pt-3">
+                  <FeaturePropertyPanel property={p} plan={featuredPlan} onUpdated={load} />
+                </div>
+              ) : null}
               <div className="flex w-full flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
                 <button type="button" disabled={busyId!==null||!p.is_verified} onClick={()=>changeAvailability(p)} className="btn btn-secondary disabled:opacity-50">{p.is_available?t('my_properties.pause','Pause'):t('my_properties.activate','Activate')}</button>
                 <DamageReportButton propertyId={p.id} variant="secondary" onReportSaved={load} />

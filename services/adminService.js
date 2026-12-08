@@ -2857,11 +2857,12 @@ exports.featureProperty = async (req, res) => {
       `
       UPDATE properties
       SET featured = TRUE,
+          featured_until = NULL,
           updated_at = NOW()
       WHERE id = $1
         AND deleted_at IS NULL
         ${propertyScopeClause}
-      RETURNING id, title, featured
+      RETURNING id, title, featured, featured_until
       `,
       [id, ...propertyScopeParams]
     );
@@ -2911,11 +2912,12 @@ exports.unfeatureProperty = async (req, res) => {
       `
       UPDATE properties
       SET featured = FALSE,
+          featured_until = NULL,
           updated_at = NOW()
       WHERE id = $1
         AND deleted_at IS NULL
         ${propertyScopeClause}
-      RETURNING id, title, featured
+      RETURNING id, title, featured, featured_until
       `,
       [id, ...propertyScopeParams]
     );
@@ -2947,6 +2949,48 @@ exports.unfeatureProperty = async (req, res) => {
     res.status(err.statusCode || 500).json({
       success: false,
       message: err.message || 'Failed to unfeature property',
+    });
+  }
+};
+
+// POST /api/admin/properties/:id/rebuild-tour
+exports.rebuildPropertyTour = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { clause: propertyScopeClause, params: propertyScopeParams } =
+      await buildPropertyScopeClause(req.user);
+
+    const result = await db.query(
+      `SELECT id FROM properties
+       WHERE id = $1
+         AND deleted_at IS NULL
+         ${propertyScopeClause}
+       LIMIT 1`,
+      [id, ...propertyScopeParams]
+    );
+
+    if (!result.rows.length) {
+      return res.status(404).json({ success: false, message: 'Property not found' });
+    }
+
+    const { enqueuePropertyTour } = require('../jobs/propertyTourJobs');
+    const queued = await enqueuePropertyTour(id, { force: true });
+    if (!queued) {
+      return res.status(503).json({
+        success: false,
+        message: 'The tour queue is unavailable. Please try again.',
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Tour rebuild queued',
+    });
+  } catch (err) {
+    req.logger.error('Admin rebuild property tour error:', err);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to queue tour rebuild',
     });
   }
 };
