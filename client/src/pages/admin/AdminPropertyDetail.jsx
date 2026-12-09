@@ -293,7 +293,12 @@ const AdminPropertyDetail = () => {
           {(property.photos || []).map((photo, index) => <a key={index} href={photo.photo_url} target="_blank" rel="noreferrer"><img loading="lazy" decoding="async" className="w-full h-32 object-cover rounded-lg" src={photo.photo_url} alt={`Property photo ${index + 1}`} /></a>)}
         </div>
         {property.video_url ? (
-          <video controls preload="metadata" playsInline src={property.video_url} className="w-full rounded-lg" />
+          <>
+            <video controls preload="metadata" playsInline src={property.video_url} className="w-full rounded-lg" />
+            {tourStatus === "failed" && property.tour_job?.last_error && (
+              <p className="text-xs text-amber-700">Latest rebuild failed: {property.tour_job.last_error}</p>
+            )}
+          </>
         ) : (
           <div className="rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-sm text-amber-800">
             <p>{tourMessage}{clips.length ? " Captured clips are shown below." : ""}</p>
@@ -318,19 +323,19 @@ const AdminPropertyDetail = () => {
                 />
               ))}
             </div>
-            <button
-              type="button"
-              onClick={rebuildTour}
-              disabled={tourRebuilding}
-              className="px-3 py-2 text-sm rounded-lg bg-slate-800 text-white hover:bg-slate-900 disabled:opacity-50"
-            >
-              {tourRebuilding ? "Queueing..." : "Rebuild tour video"}
-            </button>
           </div>
         )}
         {!property.video_url && clips.length === 0 && (
           <p className="text-sm text-gray-500">No captured clips have been attached to this property.</p>
         )}
+        <button
+          type="button"
+          onClick={rebuildTour}
+          disabled={tourRebuilding}
+          className="px-3 py-2 text-sm rounded-lg bg-slate-800 text-white hover:bg-slate-900 disabled:opacity-50"
+        >
+          {tourRebuilding ? "Queueing..." : "Rebuild tour video"}
+        </button>
       </div>
 {/* DESCRIPTION */}
 

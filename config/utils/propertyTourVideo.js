@@ -321,6 +321,38 @@ const labelWindows = (labels) => {
   return windows;
 };
 
+/**
+ * When each captured clip is the visible one. The clip reel uses fixed slots
+ * and crossfades, so the same timing is used here for the room label.
+ */
+const clipLabelWindows = (labels = [], clipCount = 0) => {
+  const list = Array.isArray(labels) ? labels : [];
+  const windows = [];
+  if (clipCount <= 0) return windows;
+
+  const clipDuration =
+    clipCount * CLIP_SLOT_SECONDS - Math.max(0, clipCount - 1) * CROSSFADE;
+
+  for (let index = 0; index < clipCount; index += 1) {
+    const text = String(list[index] || '').trim();
+    if (!text) continue;
+
+    const from = index === 0 ? 0 : index * (CLIP_SLOT_SECONDS - CROSSFADE) + CROSSFADE;
+    const to =
+      index === clipCount - 1
+        ? clipDuration
+        : (index + 1) * (CLIP_SLOT_SECONDS - CROSSFADE);
+
+    windows.push({
+      label: text,
+      from: Number(from.toFixed(2)),
+      to: Number(Math.max(from, to).toFixed(2)),
+    });
+  }
+
+  return windows;
+};
+
 const runProcess = (binary, args, { timeoutMs = 300000 } = {}) =>
   new Promise((resolve, reject) => {
     const limitedArgs = boundTourFfmpegArgs(args);
@@ -841,7 +873,14 @@ const CLIP_SOURCE_LIMIT_SECONDS =
 const STABILISE_CLIPS =
   String(process.env.PROPERTY_TOUR_STABILISE_CLIPS || 'true').toLowerCase() !== 'false';
 
-const buildClipArgs = ({ outputPath, clipPaths, fontPath, facts = '', phone = BRAND_PHONE }) => {
+const buildClipArgs = ({
+  outputPath,
+  clipPaths,
+  clipLabels = [],
+  fontPath,
+  facts = '',
+  phone = BRAND_PHONE,
+}) => {
   const uiScale = OUTPUT_HEIGHT / 2160;
   const stripHeight = Math.round(230 * uiScale);
   const stripY = OUTPUT_HEIGHT - stripHeight;
@@ -888,6 +927,21 @@ const buildClipArgs = ({ outputPath, clipPaths, fontPath, facts = '', phone = BR
     `[${assembled}]drawbox=x=0:y=${stripY}:w=${OUTPUT_WIDTH}:h=${stripHeight}:color=0x0b1220@0.82:t=fill[cstrip]`
   );
 
+  let layered = 'cstrip';
+
+  clipLabelWindows(clipLabels, clipPaths.length).forEach((win, index) => {
+    const next = `cliplabel${index}`;
+    const alpha = `if(lt(t,${win.from}),0,if(lt(t,${win.to}),1,0))`;
+    filters.push(
+      withFont(
+        `[${layered}]drawtext=text='${escapeDrawText(win.label)}':fontsize=${Math.round(74 * uiScale)}:fontcolor=0xfacc15:` +
+          `x=${Math.round(80 * uiScale)}:y=${stripY + Math.round(30 * uiScale)}:alpha='${alpha}':shadowcolor=black@0.6:shadowx=2:shadowy=2[${next}]`,
+        fontPath
+      )
+    );
+    layered = next;
+  });
+
   const crawlOnce = [BRAND_NAME, BRAND_DOMAIN, BRAND_EMAIL, `Call or WhatsApp ${phone}`].join(
     '     \u2022     '
   );
@@ -895,13 +949,13 @@ const buildClipArgs = ({ outputPath, clipPaths, fontPath, facts = '', phone = BR
 
   filters.push(
     withFont(
-      `[cstrip]drawtext=text='${escapeDrawText(crawl)}':fontsize=${Math.round(66 * uiScale)}:fontcolor=white:` +
+      `[${layered}]drawtext=text='${escapeDrawText(crawl)}':fontsize=${Math.round(66 * uiScale)}:fontcolor=white:` +
         `x='W-mod(t*${Math.round(330 * uiScale)}\\,W+tw)':y=${stripY + Math.round(112 * uiScale)}:shadowcolor=black@0.6:shadowx=2:shadowy=2[ccrawl]`,
       fontPath
     )
   );
 
-  let layered = 'ccrawl';
+  layered = 'ccrawl';
 
   if (facts) {
     filters.push(
@@ -944,6 +998,7 @@ const createTourVideo = async ({
   featureHighlights = [],
   propertyType = '',
   clipPaths = [],
+  clipLabels = [],
   musicTrack = null,
   musicPath = null,
   musicSettings = {},
@@ -1182,13 +1237,29 @@ const createTourVideo = async ({
       if (
         await encodeSegment(
           binary,
-          buildClipArgs({ outputPath: clipCandidate, clipPaths, fontPath, facts, phone }),
+          buildClipArgs({
+            outputPath: clipCandidate,
+            clipPaths,
+            clipLabels,
+            fontPath,
+            facts,
+            phone,
+          }),
           'clips',
           reqLogger
         )
       ) {
         clipPath = clipCandidate;
       }
+    }
+
+    // Intro and outro are branding, not the tour. If neither the photo body
+    // nor the clip reel encoded, publishing the branding alone would look like
+    // a finished tour that is only an intro. Treat it as a failed render so the
+    // job retries or reports an error instead.
+    if (!tourPath && !clipPath) {
+      reqLogger.warn?.('Property tour skipped: photo and clip sections could not be encoded');
+      return null;
     }
 
     const joined = await joinSegments({
@@ -1315,6 +1386,7 @@ module.exports = {
   getCropBias,
   shotPlan,
   labelWindows,
+  clipLabelWindows,
   totalTourSeconds,
   GUIDED_SHOTS,
   INTRO_THEMES,

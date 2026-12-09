@@ -35,6 +35,10 @@ const { buildFeatureHighlights } = require('./propertyFeatureSchema');
 
 const MIN_PHOTOS = 2;
 const DOWNLOAD_TIMEOUT_MS = 20000;
+const SHOT_LABEL_BY_KEY = new Map(GUIDED_SHOTS.map((shot) => [shot.key, shot.label]));
+
+const labelForShotKey = (key) =>
+  SHOT_LABEL_BY_KEY.get(String(key || '').trim().toLowerCase()) || '';
 
 /**
  * The number shown on the video. Each state can have its own line, so this
@@ -121,7 +125,7 @@ const fetchPropertyPhotos = async (propertyId) => {
 const fetchPropertyClips = async (propertyId) => {
   try {
     const result = await db.query(
-      `SELECT clip_url
+      `SELECT clip_url, shot_key
        FROM property_clips
        WHERE property_id = $1
        ORDER BY clip_order ASC, id ASC
@@ -129,7 +133,12 @@ const fetchPropertyClips = async (propertyId) => {
       [propertyId]
     );
 
-    return result.rows.map((row) => row.clip_url).filter(Boolean);
+    return result.rows
+      .map((row) => ({
+        url: row.clip_url,
+        shotKey: row.shot_key || null,
+      }))
+      .filter((clip) => Boolean(clip.url));
   } catch (error) {
     // The table may not exist yet on a server that has not migrated. A tour
     // without clips is still a good tour, so this never fails the job.
@@ -186,9 +195,9 @@ const generatePropertyTour = async ({ propertyId, force = false, logger: reqLogg
     if (!force && existing.rows[0].video_url) return false;
 
     const photoUrls = await fetchPropertyPhotos(id);
-    const clipUrls = await fetchPropertyClips(id);
+    const clips = await fetchPropertyClips(id);
 
-    if (photoUrls.length < MIN_PHOTOS && !clipUrls.length) {
+    if (photoUrls.length < MIN_PHOTOS && !clips.length) {
       reqLogger.warn?.(`Property tour skipped for #${id}: needs at least ${MIN_PHOTOS} photos`);
       return false;
     }
@@ -224,15 +233,17 @@ const generatePropertyTour = async ({ propertyId, force = false, logger: reqLogg
       }
 
       const downloadedClips = [];
-      for (let index = 0; index < clipUrls.length; index += 1) {
+      const clipLabels = [];
+      for (let index = 0; index < clips.length; index += 1) {
+        const clip = clips[index];
         try {
-          downloadedClips.push(
-            await downloadMedia(
-              clipUrls[index],
-              path.join(scratch, `clip_${index}${videoExtensionFor(clipUrls[index])}`),
-              index
-            )
+          const downloadedClip = await downloadMedia(
+            clip.url,
+            path.join(scratch, `clip_${index}${videoExtensionFor(clip.url)}`),
+            index
           );
+          downloadedClips.push(downloadedClip);
+          clipLabels.push(labelForShotKey(clip.shotKey));
         } catch (clipError) {
           reqLogger.warn?.(`Property tour: skipping unreadable clip ${index + 1}: ${clipError.message}`);
         }
@@ -350,6 +361,7 @@ const generatePropertyTour = async ({ propertyId, force = false, logger: reqLogg
         featureHighlights,
         propertyType: property.property_type || '',
         clipPaths: downloadedClips,
+        clipLabels,
         musicTrack,
         musicPath,
         musicSettings,

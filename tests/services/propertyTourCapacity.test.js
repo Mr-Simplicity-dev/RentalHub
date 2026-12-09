@@ -2,7 +2,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const { supportsTourEncoding, selectTourEncoder, boundTourFfmpegArgs, getTourThreadLimit } = require('../../config/utils/propertyTourVideo');
+const {
+  supportsTourEncoding,
+  selectTourEncoder,
+  boundTourFfmpegArgs,
+  getTourThreadLimit,
+  clipLabelWindows,
+  buildClipArgs,
+} = require('../../config/utils/propertyTourVideo');
 const { createPublicPropertyCountCache } = require('../../config/utils/publicPropertyCountCache');
 const { isRoutinePublicRead } = require('../../config/middleware/auditMiddleware');
 
@@ -27,6 +34,24 @@ test('encoder thread bounds preserve resolution and apply output and filter limi
   assert.deepEqual(args.slice(0, 5), ['-nostdin','-filter_threads','2','-filter_complex_threads','2']);
   assert.equal(args[args.indexOf('-c:v') - 2], '-threads');
   assert.equal(args[args.indexOf('-c:v') - 1], '2');
+});
+
+test('captured clip labels follow the clip reel crossfade timing', () => {
+  const windows = clipLabelWindows(['Kitchen', '', 'Bedroom'], 3);
+  assert.equal(windows.length, 2);
+  assert.deepEqual(windows[0], { label: 'Kitchen', from: 0, to: 3.3 });
+  assert.deepEqual(windows[1], { label: 'Bedroom', from: 7.3, to: 10.6 });
+});
+
+test('clip reel carries the captured room label into ffmpeg', () => {
+  const args = buildClipArgs({
+    outputPath: 'out.mp4',
+    clipPaths: ['kitchen.mp4', 'bedroom.mp4'],
+    clipLabels: ['Kitchen', 'Bedroom'],
+  });
+  const filters = args[args.indexOf('-filter_complex') + 1];
+  assert.match(filters, /text='Kitchen'/);
+  assert.match(filters, /text='Bedroom'/);
 });
 
 test('public count cache coalesces concurrent loads, isolates filters and expires; private requests always read directly', async () => {
