@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const {createService,windowOpen,manualPolicy,canAccess,optedCommand}=require('../../services/whatsappSupportService');
 const NOW=Date.parse('2026-11-12T09:00:00Z'),senior={id:7,user_type:'super_support_admin'},agent={id:8,user_type:'lga_support_admin'};
 const body={request_id:'34c9d2c4-34d8-4fa2-8a0d-57a4f830c285',message:'Please open Payment History and share the transaction reference.',human_confirmed:true,purpose:'support'};
-function fixture({matches=[{id:44}],optedOut=false,ticket:initial}={}){
+function fixture({matches=[{id:44}],optedOut=false,ticket:initial,phoneIds=['expected']}={}){
  let ticket=initial||null,serial=0;const replies=[],calls=[],notifications=new Map(),sent=[],audits=[];
  const query=async(sql,args=[])=>{calls.push({sql,args});const rows=[];
   if(/^(BEGIN|COMMIT|ROLLBACK)|pg_advisory_xact_lock/.test(sql))return{rows};
@@ -23,7 +23,7 @@ function fixture({matches=[{id:44}],optedOut=false,ticket:initial}={}){
   throw Error('Unexpected query: '+sql);
  };
  const db={query,connect:async()=>({query,release(){}})};
- const service=createService({db,now:()=>NOW,env:{WHATSAPP_PHONE_NUMBER_ID:'expected'},send:async x=>{sent.push(x);return{success:true,messageId:'out'+sent.length};},notify:async(...x)=>notifications.set(x[0]+':'+x[5],x),audit:async x=>audits.push(x)});
+ const service=createService({db,now:()=>NOW,env:{WHATSAPP_PHONE_NUMBER_ID:phoneIds[0],WHATSAPP_PHONE_NUMBER_IDS:phoneIds.join(',')},send:async x=>{sent.push(x);return{success:true,messageId:'out'+sent.length};},notify:async(...x)=>notifications.set(x[0]+':'+x[5],x),audit:async x=>audits.push(x)});
  const incoming=(id='in1',number='expected',text='I need a human to help with payment')=>service.webhook({object:'whatsapp_business_account',entry:[{changes:[{field:'messages',value:{metadata:{phone_number_id:number},messages:[{id,from:'2348030000000',timestamp:String(NOW/1000),type:'text',text:{body:text}}]}}]}]});
  return {service,incoming,replies,notifications,sent,calls,audits,get ticket(){return ticket;}};
 }
@@ -33,6 +33,7 @@ test('Manual policy rejects automation, tags and marketing payloads',()=>{const 
 test('Paused or closed conversations cannot send replies',()=>{for(const extra of [{whatsapp_mode:'paused'},{status:'closed'},{whatsapp_last_inbound_at:new Date(NOW-86400000)}])assert.throws(()=>manualPolicy({status:'open',whatsapp_mode:'human',whatsapp_last_inbound_at:new Date(NOW),...extra},body,NOW));});
 test('Incoming customer message reuses support tickets; duplicates do not create extra replies or notifications',async()=>{const f=fixture();await f.incoming();await f.incoming();assert.equal(f.replies.length,1);assert.equal(f.notifications.size,1);assert.equal(f.ticket.user_id,44);assert.equal(f.sent.length,0);assert.equal(f.ticket.whatsapp_mode,'human');});
 test('Only the configured WhatsApp phone ID is processed',async()=>{const f=fixture();await f.incoming('in1','other');assert.equal(f.ticket,null);assert.equal(f.replies.length,0);});
+test('All configured WhatsApp phone IDs are processed while unknown IDs are ignored',async()=>{const f=fixture({phoneIds:['first','second','third']});await f.incoming('in-first','first');await f.incoming('in-second','second');await f.incoming('in-third','third');await f.incoming('in-other','other');assert.equal(f.replies.length,3);assert.equal(f.notifications.size,3);});
 test('Ambiguous verified-phone matches stay unidentified',async()=>{const f=fixture({matches:[{id:44},{id:45}]});await f.incoming();assert.equal(f.ticket.user_id,null);});
 test('Unverified or unknown phone stays unidentified',async()=>{const f=fixture({matches:[]});await f.incoming();assert.equal(f.ticket.user_id,null);});
 test('STOP and subscription commands do not create support conversations or auto replies',async()=>{for(const text of ['STOP','unsubscribe!','START']){const f=fixture();await f.incoming('in1','expected',text);assert.equal(f.ticket,null);assert.equal(f.sent.length,0);}assert.equal(optedCommand('Stop messages.'),true);});

@@ -52,7 +52,7 @@ Changed existing endpoints: POST /api/whatsapp/webhook now also persists support
 
 ## Configuration and deployment
 
-New public setting: WHATSAPP_SUPPORT_PHONE. Set it to the actual business WhatsApp chat number, including country code. It is not WHATSAPP_PHONE_NUMBER_ID. No real value or credential was invented or changed. Existing WHATSAPP_META_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN and optional WHATSAPP_GRAPH_API_VERSION remain in use.
+New public setting: WHATSAPP_SUPPORT_PHONE. Set it to the actual business WhatsApp chat number, including country code. It is not a Meta phone-number ID. Incoming support webhooks accept the primary WHATSAPP_PHONE_NUMBER_ID plus optional comma-separated WHATSAPP_PHONE_NUMBER_IDS. Staff replies continue to use the primary WHATSAPP_PHONE_NUMBER_ID. Every configured number must be attached to the subscribed WhatsApp Business Account and usable by WHATSAPP_META_TOKEN. Existing WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN and optional WHATSAPP_GRAPH_API_VERSION remain in use.
 
 1. Back up the database and deploy the reviewed source through the normal release process.
 2. Run npm run migrate:dry-run and confirm migration 2048, then npm run migrate before starting the changed backend.

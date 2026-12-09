@@ -6,6 +6,7 @@ const clean=value=>String(value||'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\
 const optedCommand=text=>['stop','unsubscribe','cancel','end','quit','stop messages'].includes(clean(text).toLowerCase().replace(/[.!]$/,''));
 const windowOpen=(last,now=Date.now())=>Number.isFinite(new Date(last).getTime())&&new Date(last).getTime()<=now&&now-new Date(last).getTime()<86400000;
 const canAccess=(actor,ticket)=>STAFF.has(actor?.user_type)&&(SENIOR.has(actor.user_type)||Number(ticket.assigned_to)===Number(actor.id));
+const configuredPhoneNumberIds=env=>new Set([...String(env.WHATSAPP_PHONE_NUMBER_IDS||'').split(','),env.WHATSAPP_PHONE_NUMBER_ID].map(value=>String(value||'').trim()).filter(Boolean));
 const manualPolicy=(ticket,body,now)=>{
  if(body.human_confirmed!==true||body.purpose!=='support'||body.tag||body.automated||body.campaign_id)fail(400,'Only a manually written support reply is allowed.');
  if(!windowOpen(ticket.whatsapp_last_inbound_at,now))fail(409,'The 24-hour WhatsApp reply window has closed. Ask the customer to message us again. Approved templates are managed separately.');
@@ -51,8 +52,9 @@ function createService({db,send,notify,audit,env=process.env,now=Date.now}){
  };
  const webhook=async body=>{
   if(body.object!=='whatsapp_business_account')return;
+  const phoneNumberIds=configuredPhoneNumberIds(env);
   for(const entry of Array.isArray(body.entry)?body.entry:[])for(const change of Array.isArray(entry.changes)?entry.changes:[]){
-   const v=change.value||{};if(change.field!=='messages'||!env.WHATSAPP_PHONE_NUMBER_ID||v.metadata?.phone_number_id!==env.WHATSAPP_PHONE_NUMBER_ID)continue;
+   const v=change.value||{};if(change.field!=='messages'||!phoneNumberIds.has(String(v.metadata?.phone_number_id||'')))continue;
    for(const message of Array.isArray(v.messages)?v.messages:[])await inbound(v,message);
    for(const status of Array.isArray(v.statuses)?v.statuses:[]){
     if(!['sent','delivered','read','failed'].includes(status.status)||!status.id)continue;
