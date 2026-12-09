@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../../services/api";
@@ -21,10 +21,11 @@ const AdminPropertyDetail = () => {
     reason: "",
     error: "",
   });
+  const tourPollInFlight = useRef(false);
 
-  const loadProperty = useCallback(async () => {
+  const loadProperty = useCallback(async ({ silent = false } = {}) => {
 
-    setLoading(true);
+    if (!silent) setLoading(true);
 
     try {
 
@@ -37,7 +38,7 @@ const AdminPropertyDetail = () => {
     } catch (err) {
       console.error("Failed to load property", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
 
   }, [id]);
@@ -45,6 +46,26 @@ const AdminPropertyDetail = () => {
   useEffect(() => {
     loadProperty();
   }, [loadProperty]);
+
+  const tourStatus = property?.tour_job?.status;
+
+  useEffect(() => {
+    if (tourStatus !== "pending" && tourStatus !== "processing") {
+      return undefined;
+    }
+
+    const timer = setInterval(async () => {
+      if (tourPollInFlight.current) return;
+      tourPollInFlight.current = true;
+      try {
+        await loadProperty({ silent: true });
+      } finally {
+        tourPollInFlight.current = false;
+      }
+    }, 5000);
+
+    return () => clearInterval(timer);
+  }, [loadProperty, tourStatus]);
 
 
   const openActionDialog = (action) => {
@@ -102,8 +123,8 @@ const AdminPropertyDetail = () => {
     setTourRebuilding(true);
     try {
       await api.post(`/admin/properties/${id}/rebuild-tour`);
-      toast.success("Tour rebuild queued. Refresh after the background job finishes.");
-      await loadProperty();
+      toast.success("Tour rebuild queued. This page will update when the video is ready.");
+      await loadProperty({ silent: true });
     } catch (err) {
       toast.error(err.response?.data?.message || "Could not queue the tour rebuild");
     } finally {
@@ -128,13 +149,17 @@ const AdminPropertyDetail = () => {
   const isActive = Boolean(property.is_available);
   const pending = !property.is_verified && property.status === "pending" && !property.deleted_at;
   const clips = Array.isArray(property.clips) ? property.clips : [];
-  const tourStatus = property.tour_job?.status;
   const tourMessage =
     tourStatus === "pending" || tourStatus === "processing"
-      ? "The automatic tour video is still being prepared."
+      ? "The automatic tour video is still being prepared. This page updates automatically."
       : tourStatus === "failed"
         ? "The automatic tour video could not be generated."
         : "No automatic tour video has been generated yet.";
+  const tourVideoSrc = property.video_url
+    ? tourStatus === "done" && property.tour_job?.updated_at
+      ? `${property.video_url}${property.video_url.includes("?") ? "&" : "?"}v=${encodeURIComponent(property.tour_job.updated_at)}`
+      : property.video_url
+    : "";
 
   return (
 
@@ -294,7 +319,10 @@ const AdminPropertyDetail = () => {
         </div>
         {property.video_url ? (
           <>
-            <video controls preload="metadata" playsInline src={property.video_url} className="w-full rounded-lg" />
+            <video key={tourVideoSrc} controls preload="metadata" playsInline src={tourVideoSrc} className="w-full rounded-lg" />
+            {(tourStatus === "pending" || tourStatus === "processing") && (
+              <p className="text-xs text-amber-700">A new tour is being prepared. This video will update automatically.</p>
+            )}
             {tourStatus === "failed" && property.tour_job?.last_error && (
               <p className="text-xs text-amber-700">Latest rebuild failed: {property.tour_job.last_error}</p>
             )}

@@ -16,6 +16,9 @@ const buildArrivalMessage = (property) => {
     : 'A new property has arrived on Amana RentalHub. Explore the listing now.';
 };
 
+const buildLandlordApprovalMessage = (property) =>
+  `Your property (ID ${property.id}) has been approved and is now live on Amana RentalHub. Tap to view your listing.`;
+
 const loadLiveProperty = async (input, deps) => {
   const dbQuery = deps.dbQuery || db.query;
   const id = Number(input?.id ?? input);
@@ -54,7 +57,7 @@ const loadLiveProperty = async (input, deps) => {
   }
 
   const { rows } = await dbQuery(
-    `SELECT p.id, p.landlord_id, p.state_id, p.bedrooms
+    `SELECT p.id, p.landlord_id, p.state_id, p.bedrooms, p.verified_at
      FROM properties p
      WHERE ${conditions.join(' AND ')}`,
     params
@@ -74,6 +77,7 @@ exports.notifyNewPropertyArrival = async (input, deps = {}) => {
     const title = ANNOUNCEMENT_TITLE;
     const message = buildArrivalMessage(property);
     const link = `/properties/${property.id}`;
+    const approvalCycle = property.verified_at ? String(property.verified_at) : 'initial';
 
     let tenants = { matched: 0, sent: 0 };
     if (Number.isInteger(stateId)) {
