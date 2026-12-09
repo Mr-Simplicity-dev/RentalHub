@@ -1,6 +1,6 @@
 # Unified customer and WhatsApp human support
 
-Date: 12 November 2026. Implementation is in the local project. These changes have not been deployed or published over the current Android download.
+Date: 9 December 2026. Regional routing and property-request notification changes are deployed to the web/backend at commit `df0c20b`. No APK was rebuilt or republished; the Android download is unchanged.
 
 ## Audit findings and plan
 
