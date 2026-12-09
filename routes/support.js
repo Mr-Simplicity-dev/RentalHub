@@ -8,6 +8,8 @@ const crypto = require('crypto');
 const { body, param } = require('express-validator');
 const validateRequest = require('../config/middleware/validateRequest');
 const { ZONE_STATES, canonicalZone, zoneContainsState, zoneForState } = require('../config/utils/territorialZones');
+const { normalizeStateName } = require('../config/utils/stateName');
+const { normalizeLgaKey } = require('../config/utils/locationDirectory');
 
 const router = express.Router();
 router.use('/tickets/:id',(req,res,next)=>{
@@ -1081,6 +1083,21 @@ const csvEscape = (value) => {
 
 const canSupportAdminAccessTicket = (user, ticket = {}) => {
   const role = normalizeText(user?.user_type);
+  if (ticket.whatsapp_phone) {
+    if (role === 'super_admin' || role === 'super_support_admin') return true;
+    if (role === 'state_support_admin' && ticket.whatsapp_escalation_stage === 'state') {
+      return normalizeStateName(user.assigned_state) === normalizeStateName(ticket.state);
+    }
+    if (role === 'lga_support_admin' && ticket.whatsapp_escalation_stage === 'lga') {
+      return normalizeStateName(user.assigned_state) === normalizeStateName(ticket.state)
+        && normalizeLgaKey(user.assigned_city).replace(/-lga$/, '').replace(/[^a-z0-9]/g, '') === normalizeLgaKey(ticket.lga).replace(/-lga$/, '').replace(/[^a-z0-9]/g, '');
+    }
+    if (role === 'zonal_support_admin' && ticket.whatsapp_escalation_stage === 'zonal') {
+      const state = normalizeStateName(ticket.state) === 'federal capital territory' ? 'FCT' : ticket.state;
+      return Boolean(canonicalZone(user.assigned_zone) && canonicalZone(user.assigned_zone) === zoneForState(state));
+    }
+    return false;
+  }
   if (!SUPPORT_ADMIN_ROLES.has(role)) return false;
   if (role === 'super_admin' || role === 'super_support_admin') return true;
   if (ticket.assigned_to && Number(ticket.assigned_to) === Number(user.id)) return true;
@@ -1114,11 +1131,15 @@ const addSupportTicketScope = (where, params, user, alias = 'st') => {
     const assignedParam = `$${params.length}`;
     params.push(normalizeText(user.assigned_state));
     const stateParam = `$${params.length}`;
-    where.push(`(${alias}.assigned_to = ${assignedParam} OR LOWER(COALESCE(${alias}.state, '')) = ${stateParam})`);
+    params.push(normalizeStateName(user.assigned_state));
+    const whatsappStateParam = `$${params.length}`;
+    const ticketState = `CASE WHEN LOWER(TRIM(COALESCE(${alias}.state,''))) IN ('fct','abuja') THEN 'federal capital territory' ELSE regexp_replace(LOWER(TRIM(COALESCE(${alias}.state,''))), '\\s+state$', '') END`;
+    where.push(`((${alias}.whatsapp_phone IS NULL AND (${alias}.assigned_to = ${assignedParam} OR LOWER(COALESCE(${alias}.state, '')) = ${stateParam})) OR (${alias}.whatsapp_phone IS NOT NULL AND ${alias}.whatsapp_escalation_stage='state' AND ${ticketState}=${whatsappStateParam}))`);
     return;
   }
 
   if (role === 'zonal_admin') {
+    where.push(`${alias}.whatsapp_phone IS NULL`);
     const zone = canonicalZone(user.assigned_zone);
     if (!zone) { where.push('1 = 0'); return; }
     params.push(ZONE_STATES[zone].map(normalizeText));
@@ -1133,7 +1154,13 @@ const addSupportTicketScope = (where, params, user, alias = 'st') => {
     const stateParam = `$${params.length}`;
     params.push(normalizeText(user.assigned_city));
     const lgaParam = `$${params.length}`;
-    where.push(`(${alias}.assigned_to = ${assignedParam} OR (LOWER(COALESCE(${alias}.state, '')) = ${stateParam} AND LOWER(COALESCE(${alias}.lga, '')) = ${lgaParam}))`);
+    params.push(normalizeStateName(user.assigned_state));
+    const whatsappStateParam = `$${params.length}`;
+    params.push(normalizeLgaKey(user.assigned_city).replace(/-lga$/, '').replace(/[^a-z0-9]/g, ''));
+    const whatsappLgaParam = `$${params.length}`;
+    const ticketState = `CASE WHEN LOWER(TRIM(COALESCE(${alias}.state,''))) IN ('fct','abuja') THEN 'federal capital territory' ELSE regexp_replace(LOWER(TRIM(COALESCE(${alias}.state,''))), '\\s+state$', '') END`;
+    const ticketLga = `regexp_replace(regexp_replace(LOWER(TRIM(COALESCE(${alias}.lga,''))), '[^a-z0-9]+', '', 'g'), 'lga$', '')`;
+    where.push(`((${alias}.whatsapp_phone IS NULL AND (${alias}.assigned_to = ${assignedParam} OR (LOWER(COALESCE(${alias}.state, '')) = ${stateParam} AND LOWER(COALESCE(${alias}.lga, '')) = ${lgaParam}))) OR (${alias}.whatsapp_phone IS NOT NULL AND ${alias}.whatsapp_escalation_stage='lga' AND ${ticketState}=${whatsappStateParam} AND ${ticketLga}=${whatsappLgaParam}))`);
     return;
   }
 

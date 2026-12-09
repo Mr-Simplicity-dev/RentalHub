@@ -18,10 +18,12 @@ Plan followed: extend stored tickets, add protected manual inbox APIs, connect s
 - Existing protected customer card is reused. A uniquely verified phone match is labelled as a phone match, not a signed-in session. Staff must verify ownership before account changes. Unknown or ambiguous phones stay unidentified. A later changed/ambiguous phone match clears an old account link; it never links another account to the old conversation's history.
 - Customer WhatsApp entry uses server-configured channel metadata. The fixed number was removed from the assistant/support-centre navigation. In-app messages do not open a WhatsApp messaging window or transfer authentication.
 - Human requests still open the existing reviewable form. Opening the widget or selecting human help does not submit a ticket. Relevant question context is retained for the customer to review before submission.
-- AI/automated guidance is labelled separately. WhatsApp support is manual-only: the webhook does not call the AI or automatically send a reply. Open/in-progress allow human replies; pending/resolved/closed pause them. A new customer WhatsApp message reopens the conversation. No competing AI sender exists on that channel.
+- AI/automated guidance is labelled separately. WhatsApp support does not call the AI. A deterministic location prompt asks new/unknown conversations for both State and LGA; the prompt and any location-format reminder are saved in history as “Amana RentalHub NG · Automated location prompt.” All other replies remain manual-only. Open/in-progress allow human replies; pending/resolved/closed pause them. A new customer WhatsApp message reopens the conversation.
+- Location-confirmed WhatsApp conversations route through LGA support, State support, Zonal Support, Super Support, then Super Admin. Each tier has 10 minutes to respond before the next tier is notified and receives access. Missing location stays in the global queue until the customer provides State and LGA. Both super roles retain global access; local staff see conversations only while their matching geographic tier is active.
 - Drafts stay in memory on failed manual sends. Retries reuse a server-generated UUID. Uncertain sends are recorded and never automatically sent again. History and delivery receipts help staff decide what happened. Memory drafts are not promised to survive an app kill.
 - Mobile foreground/reconnection polling reloads history. Customer chat history is retained on a failed reload. Notification links open the native WhatsApp inbox for authorised staff.
-- New inbound alerts, assignments, status changes and successful human replies reuse the existing notification/push/badge infrastructure. Stable notification keys prevent duplicate stored alerts and repeated push dispatch for the same event. Physical push delivery was not tested.
+- New inbound alerts, assignments, status changes and successful human replies reuse the existing notification/push/badge infrastructure. Homepage property requests also notify both super roles and matching State/LGA support admins; requests without a state notify the global queue. Stable notification keys prevent duplicate stored alerts and repeated push dispatch for the same event. Physical push delivery was not tested.
+- Human WhatsApp replies store the replying staff member’s name and display it in conversation history instead of the generic “Human support agent” label.
 - Failed/uncertain/sending WhatsApp drafts are not presented as delivered replies in ordinary customer ticket history. Staff email addresses are not returned as reply-author emails there.
 - The existing response monitor recognises completed WhatsApp replies; failed sends do not clear the customer's waiting state. Pending WhatsApp conversations are excluded from missed-response reassignment until reopened.
 
@@ -37,7 +39,7 @@ Outside the window the server blocks free-form replies and asks for customer rec
 
 ## Database and API
 
-Migration: migrations/2048_whatsapp_support.sql. It adds WhatsApp phone/window/mode fields to support_tickets, external-message/retry/delivery fields to support_ticket_replies and a deduplication key/index to notifications. It adds only necessary indexes and missing existing response-monitor timestamp columns. No existing records are deleted; no duplicate conversation tables are added.
+Migrations: migrations/2048_whatsapp_support.sql and migrations/2071_whatsapp_regional_routing.sql. The latter adds the staged-routing and location-prompt fields and a WhatsApp escalation index. Existing response-monitor timestamp columns are still ensured by the response service. No existing records are deleted; no duplicate conversation tables are added.
 
 New endpoints:
 - GET /api/support-channels — public channel URL/configured status only, no credentials.
@@ -55,7 +57,7 @@ Changed existing endpoints: POST /api/whatsapp/webhook now also persists support
 New public setting: WHATSAPP_SUPPORT_PHONE. Set it to the actual business WhatsApp chat number, including country code. It is not a Meta phone-number ID. Incoming support webhooks accept the primary WHATSAPP_PHONE_NUMBER_ID plus optional comma-separated WHATSAPP_PHONE_NUMBER_IDS. Staff replies continue to use the primary WHATSAPP_PHONE_NUMBER_ID. Every configured number must be attached to the subscribed WhatsApp Business Account and usable by WHATSAPP_META_TOKEN. Existing WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN and optional WHATSAPP_GRAPH_API_VERSION remain in use.
 
 1. Back up the database and deploy the reviewed source through the normal release process.
-2. Run npm run migrate:dry-run and confirm migration 2048, then npm run migrate before starting the changed backend.
+2. Run npm run migrate:dry-run and confirm migrations 2048 and 2071, then npm run migrate before starting the changed backend.
 3. Configure the real public support number privately on the server. Confirm token permissions and number ownership in Meta. Keep the webhook URL https://rentalhub.com.ng/api/whatsapp/webhook, subscribe the messages field, and complete the verification challenge using the real configured secret/token.
 4. Run npm --prefix client run build and restart RentalHub through the normal controlled process.
 5. Use a test customer/number permitted by Meta to verify inbound message, manual reply, receipt, STOP/START, expired-window block, and notifications on real devices. No real WhatsApp message was sent by this task.

@@ -13,6 +13,7 @@ const { buildReference, secureToken } = require('../config/utils/referenceGenera
 const {
   ALERT_REQUEST_FEE_NGN,
   createTenantAlert,
+  notifyTenantPropertyRequestAdmins,
   createTenantAlertFromPayment,
   completeVerifiedTenantAlertPayment,
   createTenantAlertPayment,
@@ -143,6 +144,7 @@ router.post(
 
       if (!paymentRequired) {
         const alert = await createTenantAlert(payload);
+        await notifyTenantPropertyRequestAdmins(alert);
 
         return res.status(201).json({
           success: true,
@@ -263,6 +265,7 @@ router.post(
 
       if (payment.created_alert_id) {
         const existingAlert = await getTenantAlertById(payment.created_alert_id);
+        await notifyTenantPropertyRequestAdmins(existingAlert);
 
         return res.json({
           success: true,
@@ -303,10 +306,12 @@ router.post(
         }
 
         const alert = await completeVerifiedTenantAlertPayment(reference, transaction);
+        await notifyTenantPropertyRequestAdmins(alert);
         return res.json({ success: true, message: 'Request submitted. Support admin will review it and assign it to the state team before sourcing starts.', data: publicRequestResult(alert) });
       }
 
       const alert = await createTenantAlertFromPayment(payment);
+      await notifyTenantPropertyRequestAdmins(alert);
 
       res.json({
         success: true,

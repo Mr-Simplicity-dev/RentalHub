@@ -3,6 +3,8 @@ const db = require('../middleware/database');
 const { sendEmail } = require('./mailer');
 const {enqueue: enqueuePropertyNotification} = require('../../services/propertyAlertDeliveryService');
 const { createNotification } = require('./notificationService');
+const {normalizeStateName}=require('./stateName');
+const {normalizeLgaKey}=require('./locationDirectory');
 
 let schemaReady = false;
 const ALERT_REQUEST_FEE_NGN = 5000;
@@ -213,6 +215,47 @@ exports.createTenantAlert = async (payload, executor = db) => {
   );
 
   return result.rows[0];
+};
+
+exports.notifyTenantPropertyRequestAdmins = async (alert) => {
+  if (!alert?.id) return;
+  const stateRow = alert.state_id
+    ? (await db.query('SELECT state_name FROM states WHERE id=$1', [alert.state_id])).rows[0]
+    : null;
+  const state = stateRow?.state_name ? normalizeStateName(stateRow.state_name) : null;
+  const lga = normalizeLgaKey(alert.lga_name).replace(/-lga$/, '').replace(/[^a-z0-9]/g, '');
+  const stateScope = `CASE WHEN LOWER(TRIM(COALESCE(u.assigned_state,''))) IN ('fct','abuja') THEN 'federal capital territory' ELSE regexp_replace(LOWER(TRIM(COALESCE(u.assigned_state,''))), '\\s+state$', '') END`;
+  const lgaScope = `regexp_replace(regexp_replace(LOWER(TRIM(COALESCE(u.assigned_city,''))), '[^a-z0-9]+', '', 'g'), 'lga$', '')`;
+  const recipients = (await db.query(
+    `SELECT u.id,u.user_type FROM users u
+     WHERE u.is_active=TRUE AND u.deleted_at IS NULL AND u.account_suspended_at IS NULL
+       AND (u.user_type IN ('super_admin','super_support_admin')
+         OR ($1::text IS NOT NULL AND u.user_type='state_support_admin' AND ${stateScope}=$1)
+         OR ($1::text IS NOT NULL AND $2::text<>'' AND u.user_type='lga_support_admin'
+             AND ${stateScope}=$1 AND ${lgaScope}=$2))
+     ORDER BY u.id`,
+    [state, lga]
+  )).rows;
+  const location = [stateRow?.state_name, alert.lga_name].filter(Boolean).join(' · ');
+  const message = location
+    ? `A new tenant property request was submitted for ${location}. Open Property Requests to review.`
+    : 'A new tenant property request needs location review. Open Property Requests to review.';
+  const links = {
+    super_admin: '/admin?tab=property_requests',
+    super_support_admin: '/admin/super-support-dashboard',
+    state_support_admin: '/admin/state-support-dashboard',
+    lga_support_admin: '/admin/lga-support-dashboard',
+  };
+  for (const recipient of recipients) {
+    await createNotification(
+      recipient.id,
+      'tenant_property_request',
+      'New tenant property request',
+      message,
+      links[recipient.user_type] || '/admin',
+      `tenant-property-request:${alert.id}`
+    );
+  }
 };
 
 exports.ALERT_REQUEST_FEE_NGN = ALERT_REQUEST_FEE_NGN;
