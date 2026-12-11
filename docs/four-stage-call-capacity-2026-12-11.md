@@ -1,0 +1,23 @@
+# Four-stage mixed call capacity — 11 December 2026
+
+The existing VPS (6 vCPU, approximately 12 GB RAM) hosted a loopback-only Coturn test relay and the existing isolated property-search test app/database. The production relay retained its configuration (100 total allocations, 6/user, 101 relay ports, 1,048,576 bytes/s max allocation bandwidth, 20,971,520 bytes/s aggregate bandwidth). No customer calls, real records or production limit changes were made.
+
+Each stage attempted the stated number of paired voice-shaped (160-byte packets every 20 ms) and video-shaped (1200-byte packets every 10 ms) flows, 500 packets per endpoint, and 900 isolated property HTTP requests at 25 concurrent clients while generating the full eight-photo/two-clip 1080p tour and marketing copy. Synthetic client processes and loopback packet timing are not full Internet/device WebRTC calls. The report counts only batches that transmitted all intended packets with zero loss as completed pairs; successful admission with losses is separately recorded.
+
+| Stage | Voice/video requested | First test (6 endpoints/identity): fully completed pairs | Retest (4 endpoints/identity): fully completed pairs | Retest searches | Retest p95 |
+|---|---|---|---|---|---|
+| 1 | 10/5 | 1/2 | 2/0; all 15 pairs admitted; voice lost 61/10,000, video 157/5,000 | 900/900 | 854 ms |
+| 2 | 20/10 | 2/1 | 20/2; 4 video batches refused/failed | 900/900 | 374 ms |
+| 3 | 50/20 | 0/0 | 20/0; other batches rejected | 900/900 | 278 ms |
+| 4 | 100/50 | 0/0 | 26/0; other batches rejected | 900/900 | 266 ms |
+
+All 7,200 searches in both four-stage runs returned HTTP 200. First full master/promo 145.216 + 15.051 seconds; retest 147.754 + 68.647 seconds, 43.2-second marketing MP4 capped below 8 MB. Existing live health stayed OK. First test had quota failures including small stages; retest with smaller client groups improved admission. A failure to complete a group is not necessarily packet loss; quota and other allocation failures occurred.
+
+Isolated tuned profile: maximum per-allocation bandwidth 262,144 bytes/s (about 2.10 Mbps), same total bandwidth and 100 allocations. Stage 1 completed all 10 voice plus 5 video pairs (15,000 packets, zero loss), searches 900/900, p95 1,275 ms, load 7.01 on 6 CPUs. Stage 2 completed only 10 voice plus 2 video pairs with zero-loss full-group criteria, with additional partial delivery and refusals; searches 900/900, p95 743 ms. A subsequent live health fetch failed, so the tuned trial stopped before its Stage 3/4; later live health returned OK. The original and four-client retest had already attempted all four requested stages. Across all ten search waves, 9,000/9,000 succeeded. Do not raise production quota or change per-allocation cap based on these results. A 15-call burst in the tuned isolated test is not a certified safe live operating limit. Direct peer media may support more calls, but real Internet and device constraints must be established.
+
+## Implemented changes
+- Web and native source share a tested 360p/480p/720p adaptive sender controller (300/650/1300 kbps), with downgrade/upgrade hysteresis, separate screen-share bitrate/frame-rate cap and weak-connection audio-only advice. It never ends a call or automatically mutes the camera. Unsupported sender controls fall back to existing WebRTC congestion control. Existing installed APKs need their next approved release for new client behavior.
+- Authenticated accepted-call telemetry stores only bounded numeric quality/relay estimates and media mode (no IP, phone, messages, audio, video, screen content, ICE credentials). Membership checked in socket and database, one update per participant at most every 25s; client samples every 30s, active display last 90s, old samples pruned after a day. Statistics are sampled, not an exact relay byte counter.
+- Super Admin Background jobs capacity displays local approximate relay port occupancy, configured bandwidth cap, sampled relay upload estimate, sampled screen sharing, packet loss, jitter, failed sessions and warning.
+- New background renders defer at >=30% local relay port occupancy, >=30 sampled active endpoints or >=35% of configured relay bandwidth estimated from samples; existing CPU/memory/disk guard stays in place. FFmpeg remains low priority. No active call is interrupted by the video job. These are conservative admission thresholds, not certified throughput limits.
+- Migration 2077 adds the short-lived telemetry table. No production Coturn restart, limit change, new hosting, APK build or external message. Additional relay hosts, dedicated video workers and real end-to-end load tests will be needed to exceed the current demonstrated limits.

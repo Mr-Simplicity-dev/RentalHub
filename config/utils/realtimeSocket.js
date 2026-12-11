@@ -1793,6 +1793,14 @@ const configureRealtimeSocket = (io) => {
       }
     });
 
+    let lastCallQualityAt=0;
+    socket.on('call:quality',async(payload={},callback)=>{
+      const call=activeCalls.get(payload?.callId);const allowed=call?.status==='accepted'&&getOtherParticipantId(call,user.id);
+      if(!allowed||Date.now()-lastCallQualityAt<20000){if(typeof callback==='function')callback({success:false});return;}
+      lastCallQualityAt=Date.now();
+      try{const recorded=await require('../../services/callCapacityService').recordSample(payload.callId,user.id,payload);if(typeof callback==='function')callback({success:recorded});}
+      catch{if(typeof callback==='function')callback({success:false});}
+    });
     socket.on('call:signal:media-state', (payload = {}, callback) => {
       const call = activeCalls.get(payload.callId);
       const targetUserId = getOtherParticipantId(call, user.id);

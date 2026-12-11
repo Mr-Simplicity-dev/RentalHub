@@ -17,6 +17,7 @@ import CallNotification from '../components/calls/CallNotification';
 import AudioCallPanel from '../components/calls/AudioCallPanel';
 import { getCallAudioConstraints, loadWebRtcIceServers } from '../config/webrtcConfig';
 import { createCallSignalBuffer } from '../utils/callSignalBuffer.cjs';
+import { startCallQualityMonitor } from '../utils/callQualityController.cjs';
 
 export const SocketContext = createContext(null);
 
@@ -60,6 +61,8 @@ export const SocketProvider = ({ children }) => {
   const [activeCallNotice, setActiveCallNotice] = useState(null);
   const [activeMediaCall, setActiveMediaCall] = useState(null);
   const [mediaCallStatus, setMediaCallStatus] = useState('idle');
+  const [callQuality,setCallQuality]=useState(null);
+  const qualityRef=useRef(null);
   const [microphoneEnabled, setMicrophoneEnabled] = useState(true);
   const [cameraEnabled, setCameraEnabled] = useState(false);
   const [screenSharing, setScreenSharing] = useState(false);
@@ -80,6 +83,7 @@ export const SocketProvider = ({ children }) => {
   const signalBufferRef = useRef(createCallSignalBuffer());
 
   const cleanupMediaResources = useCallback(() => {
+    qualityRef.current?.stop();qualityRef.current=null;setCallQuality(null);
     mediaGenerationRef.current += 1;
     signalBufferRef.current.clear();
     if (screenStreamRef.current) {
@@ -226,6 +230,7 @@ export const SocketProvider = ({ children }) => {
           peer.addTrack(track, localStream);
         });
 
+        qualityRef.current=startCallQualityMonitor({peer,getCameraTrack:()=>cameraTrackRef.current,getScreenTrack:()=>screenStreamRef.current?.getVideoTracks?.()[0],getMode:()=>screenStreamRef.current?'screen':cameraTrackRef.current?.enabled?'camera':'off',onQuality:setCallQuality,onSample:sample=>{if(peerRef.current===peer)activeSocket.emit('call:quality',{callId:call.callId,...sample});}});
         setMediaCallStatus('connecting');
 
         if (initiator) {
@@ -303,7 +308,7 @@ export const SocketProvider = ({ children }) => {
         existing.enabled = true;
       } else {
         const peer = peerRef.current;
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        const stream = await navigator.mediaDevices.getUserMedia({ video: {facingMode:'user',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}}, audio: false });
         const track = stream.getVideoTracks()[0];
         if (!peer || peerRef.current !== peer || !track) { stream.getTracks().forEach(t => t.stop()); return; }
         try { await changeVideoTrack(track); } catch (error) { track.stop(); throw error; }
@@ -902,6 +907,7 @@ export const SocketProvider = ({ children }) => {
         call={activeMediaCall}
         currentUserId={user?.id}
         status={mediaCallStatus}
+        callQuality={callQuality}
         microphoneEnabled={microphoneEnabled}
         cameraEnabled={cameraEnabled}
         screenSharing={screenSharing}

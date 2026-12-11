@@ -218,7 +218,7 @@ const runPropertyTourJobs = async ({ canStart = () => true, concurrency = 1 } = 
     for (let index = 0; index < BATCH_SIZE;) {
       const group = [];
       while (group.length < maxParallel && index < BATCH_SIZE) {
-        if (!canStart({ reservedJobs: group.length })) { waitingForCapacity = true; break; }
+        if (!await canStart({ reservedJobs: group.length })) { waitingForCapacity = true; break; }
         const [job] = await claimJobs(1, attempted);
         if (!job) break;
         attempted.push(job.id);
@@ -252,12 +252,12 @@ const startPropertyTourJobs = () => {
     Math.max(30, Number(process.env.PROPERTY_TOUR_TICK_SECONDS) || 120) * 1000;
 
   const timer = setInterval(() => {
-    return runPropertyTourJobs({ canStart: require("../config/utils/propertyTourCapacityGuard").canStartTour, concurrency: Number(process.env.PROPERTY_TOUR_CONCURRENCY) || 2 });
+    return runPropertyTourJobs({ canStart: require("../services/callCapacityService").canStartTourWithCalls, concurrency: Number(process.env.PROPERTY_TOUR_CONCURRENCY) || 2 });
   }, intervalMs);
   if (typeof timer.unref === 'function') timer.unref();
 
   setTimeout(() => {
-    return runPropertyTourJobs({ canStart: require("../config/utils/propertyTourCapacityGuard").canStartTour, concurrency: Number(process.env.PROPERTY_TOUR_CONCURRENCY) || 2 });
+    return runPropertyTourJobs({ canStart: require("../services/callCapacityService").canStartTourWithCalls, concurrency: Number(process.env.PROPERTY_TOUR_CONCURRENCY) || 2 });
   }, 45000).unref?.();
 };
 

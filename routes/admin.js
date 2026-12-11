@@ -27,7 +27,11 @@ router.get('/capacity',superAdminOnly,require('../config/utils/twoFactor').requi
     const calls=(await db.query("SELECT call_type,COUNT(*)::int AS count FROM call_sessions WHERE status IN ('ringing','accepted') GROUP BY call_type")).rows;
     let relayGroups=0;try{const cfg=JSON.parse(fs.readFileSync('/etc/rentalhub/turn.json','utf8'));relayGroups=Array.isArray(cfg.relays)?cfg.relays.filter(r=>r?.secret&&r?.urls?.length).length:cfg.urls?.length&&cfg.secret?1:0;}catch{}
     if(process.env.TURN_URL)relayGroups=1;
-    return res.json({success:true,data:{queue,calls,completed_24h:completed,relay_groups:relayGroups,cpu_cores:os.cpus().length,load_1m:os.loadavg()[0],available_memory_mb:Math.floor(guard.availableMemoryBytes()/1048576),available_disk_mb:Math.floor(guard.availableDiskBytes()/1048576),video_capacity_available:guard.canStartTour(),external_video_workers:process.env.PROPERTY_TOUR_EXTERNAL_WORKERS==='true'}});
+    const relay=require('../config/utils/callRelayCapacity').localRelayCapacity();
+    const quality=await require('../services/callCapacityService').getQualitySummary().catch(()=>null);
+    const videoReady=guard.canStartTour()&&!require('../services/callCapacityService').isCallPressure({relay,active:quality?.sampled_endpoints,relayRate:quality?.sampled_relay_outgoing_bps});
+    const warning=!videoReady||Number(quality?.avg_loss_percent)>5;
+    return res.json({success:true,data:{queue,calls,relay,quality,warning,completed_24h:completed,relay_groups:relayGroups,cpu_cores:os.cpus().length,load_1m:os.loadavg()[0],available_memory_mb:Math.floor(guard.availableMemoryBytes()/1048576),available_disk_mb:Math.floor(guard.availableDiskBytes()/1048576),video_capacity_available:videoReady,external_video_workers:process.env.PROPERTY_TOUR_EXTERNAL_WORKERS==='true'}});
   }catch{return res.status(503).json({success:false,message:'Capacity status temporarily unavailable.'});}
 });
 router.get('/background-jobs',superAdminOnly,require('../config/utils/twoFactor').requirePrivilegedMfa,async(req,res)=>{

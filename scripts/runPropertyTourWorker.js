@@ -1,6 +1,6 @@
 require('dotenv').config();
 const { runPropertyTourJobs }=require('../jobs/propertyTourJobs');
-const { canStartTour }=require('../config/utils/propertyTourCapacityGuard');
+const { canStartTourWithCalls:canStartTour }=require('../services/callCapacityService');
 const { stopActiveTourEncoders }=require('../config/utils/propertyTourVideo');
 const db=require('../config/middleware/database');
 if(process.env.PROPERTY_TOUR_EXTERNAL_WORKERS!=='true')throw Error('Set PROPERTY_TOUR_EXTERNAL_WORKERS=true on the API and worker before running a separate worker.');

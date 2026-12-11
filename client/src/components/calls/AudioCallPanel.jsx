@@ -18,6 +18,7 @@ const AudioCallPanel = ({
   call,
   currentUserId,
   status,
+  callQuality,
   microphoneEnabled,
   cameraEnabled,
   screenSharing,
@@ -132,6 +133,7 @@ const AudioCallPanel = ({
             {callOnHold ? t('audio_call.on_hold', 'Call on hold') : statusText[status] ||
               t('audio_call.preparing_call', 'Preparing {{label}} call', { label: mediaLabel.toLowerCase() })}
           </p>
+          {callQuality?.poor && cameraEnabled && <p role="status" className="text-xs text-amber-700">{t('audio_call.weak_connection','Weak connection. Turn off your camera for clearer audio.')}</p>}
         </div>
         {isVideoCall && <button type="button" aria-pressed={expanded}
           aria-label={expanded ? t('audio_call.restore_window', 'Restore call window') : t('audio_call.maximize_window', 'Maximize call window')}

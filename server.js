@@ -1058,6 +1058,7 @@ startMarketingCommissionJobs();
   require('./jobs/propertyProtectionJobs').startPropertyProtectionJobs();
   require('./services/conductPaymentService').startConductReconciliation();
   startPropertyTourJobs();
+  require('./services/backgroundJobRuntime').interval(()=>require('./services/callCapacityService').prune(),3600000);
   startScheduler();
   scheduleEvidenceIntegrityMonitoring();
   schedulePayoutRetries();
