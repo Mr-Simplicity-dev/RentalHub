@@ -66,17 +66,32 @@ test('a live approved listing announces the exact two-bedroom copy to tenants an
 
   assert.deepEqual(result, { tenants: { matched: 1, sent: 1 }, landlord: { matched: 1, sent: 1 } });
   assert.equal(h.created.length, 2);
-  for (const [userId, type, title, message, link] of h.created) {
-    assert.ok([2, 99].includes(userId));
-    assert.ok(['property_posted', 'property_approved'].includes(type));
-    assert.equal(title, 'New property available!');
-    assert.equal(message, bodyFor(2));
-    assert.equal(link, '/properties/42');
-  }
+  const [tenant, landlord] = h.created;
+  assert.equal(tenant[0], 2);
+  assert.equal(tenant[1], 'property_posted');
+  assert.equal(tenant[2], 'New property available!');
+  assert.equal(tenant[3], bodyFor(2));
+  assert.equal(tenant[4], '/properties/42');
+  assert.equal(landlord[0], 99);
+  assert.equal(landlord[1], 'property_approved');
+  assert.equal(landlord[2], 'Property approved');
+  assert.match(landlord[3], /ID 42/);
+  assert.match(landlord[3], /approved and is now live/);
+  assert.equal(landlord[4], '/my-properties?focus=42');
   assert.deepEqual(h.created.map((call) => call[5]), [
     'property-arrival:42:tenant:2',
-    'property-arrival:42:landlord:99',
+    'property-arrival:42:initial:landlord:99',
   ]);
+});
+
+test('a featured listing still sends the owner approval notice', async () => {
+  const h = harness({
+    property: liveProperty({ featured: true, featured_until: new Date(Date.now() + 86400000) }),
+  });
+  const result = await notifyNewPropertyArrival({ id: 42 }, h.deps);
+
+  assert.deepEqual(result.landlord, { matched: 1, sent: 1 });
+  assert.equal(h.created.find((call) => call[1] === 'property_approved')[2], 'Property approved');
 });
 
 test('bedroom counts are dynamic and invalid counts use the neutral fallback', async () => {
@@ -195,6 +210,16 @@ test('the notification action uses the correct authorized property route', () =>
   const app = fs.readFileSync(path.join(__dirname, '..', 'client', 'src', 'pages', 'App.jsx'), 'utf8');
   assert.match(header, /<Link\s+to=\{notif\.link\}/);
   assert.match(app, /<Route path="\/properties\/:id"/);
+});
+
+test('rejection notice includes the property id, the decision reason and a correction link', () => {
+  const admin = fs.readFileSync(path.join(__dirname, '..', 'services', 'adminService.js'), 'utf8');
+  const reject = admin.slice(admin.indexOf('exports.rejectProperty'), admin.indexOf('// GET /api/admin/applications'));
+  assert.match(reject, /'property_rejected'/);
+  assert.match(reject, /property\.id/);
+  assert.match(reject, /rejectionReason/);
+  assert.match(reject, /\/my-properties\?focus=/);
+  assert.match(reject, /action=fix/);
 });
 
 test('admin approval and appeal uphold call the announcement after the authoritative live transition', () => {

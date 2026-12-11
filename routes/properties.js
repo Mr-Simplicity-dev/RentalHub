@@ -383,4 +383,32 @@ const propertyUpdates = require('../services/propertyUpdateService');
 const { sensitiveActionLimiter: updateRequestLimiter } = require('../config/middleware/securityRateLimiters');
 router.get('/:propertyId/updates', authenticate, isLandlordOrAgent, propertyUpdates.handler(req => propertyUpdates.history(req.user, req.params.propertyId)));
 router.post('/:propertyId/updates/:requestId/withdraw', authenticate, isLandlordOrAgent, updateRequestLimiter, propertyUpdates.handler(req => propertyUpdates.cancel(req.user, req.params.propertyId, req.params.requestId)));
+router.post(
+  '/:propertyId/resubmit',
+  authenticate,
+  isLandlordOrAgent,
+  [
+    body('state_id').optional().isInt(),
+    body('lga_name').optional({ checkFalsy: true }).trim().isLength({ min: 2, max: 120 }),
+    body('city').optional({ checkFalsy: true }).trim().notEmpty(),
+    body('area').optional({ checkFalsy: true }).trim().notEmpty(),
+    body('full_address').optional({ checkFalsy: true }).trim().notEmpty(),
+    body('latitude').optional().isFloat({ min: -90, max: 90 }),
+    body('longitude').optional().isFloat({ min: -180, max: 180 }),
+    body('property_type').optional().isIn([
+      'apartment', 'house', 'duplex', 'studio', 'bungalow', 'flat', 'room', 'short_let',
+    ]),
+    body('bedrooms').optional().isInt({ min: 0 }),
+    body('bathrooms').optional().isInt({ min: 0 }),
+    body('rent_amount').optional().isFloat({ min: 0 }),
+    body('payment_frequency').optional().isIn(['monthly', 'yearly']),
+    body('caution_deposit').optional().isFloat({ min: 0 }),
+    body('title').optional({ checkFalsy: true }).trim().notEmpty(),
+    body('description').optional({ checkFalsy: true }).trim().notEmpty(),
+    body('amenities').optional().isArray(),
+    validateRequest,
+  ],
+  updateRequestLimiter,
+  propertyUpdates.handler(req => propertyUpdates.resubmit(req.user, req.params.propertyId, req.body))
+);
 module.exports = router;

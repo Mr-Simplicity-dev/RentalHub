@@ -59,20 +59,60 @@ const submit = async (user, propertyId, body) => {
   if (typeof body.reason !== 'string' || body.reason.trim().length < 5 || body.reason.length > 2000) throw fail(400,'Explain what changed and why (5–2,000 characters).');
   const client = await db.connect();
   let result;
+  let rejected = false;
   try {
     await client.query('BEGIN');
     const row = (await client.query('SELECT * FROM properties WHERE id=$1 AND landlord_id=$2 AND deleted_at IS NULL FOR UPDATE',[propertyId,context.landlordUserId])).rows[0];
     if (!row) throw fail(404,'Property not found.');
-    if ((await client.query("SELECT id FROM property_update_requests WHERE property_id=$1 AND status='pending'",[propertyId])).rows.length) throw fail(409,'This property already has an update awaiting approval. Withdraw it before submitting another.');
-    const before = snapshot(row), proposed = {...before,...changes};
-    if (isDeepStrictEqual(before,proposed)) throw fail(400,'No changes were made.');
-    result = (await client.query('INSERT INTO property_update_requests(property_id,submitted_by,before_data,proposed_data,reason) VALUES($1,$2,$3::jsonb,$4::jsonb,$5) RETURNING *',[propertyId,user.id,JSON.stringify(before),JSON.stringify(proposed),body.reason.trim()])).rows[0];
-    await client.query('COMMIT');
+    if (String(row.status || '').toLowerCase() === 'rejected' && row.is_verified !== true) {
+      rejected = true;
+      await client.query('ROLLBACK');
+    } else {
+      if ((await client.query("SELECT id FROM property_update_requests WHERE property_id=$1 AND status='pending'",[propertyId])).rows.length) throw fail(409,'This property already has an update awaiting approval. Withdraw it before submitting another.');
+      const before = snapshot(row), proposed = {...before,...changes};
+      if (isDeepStrictEqual(before,proposed)) throw fail(400,'No changes were made.');
+      result = (await client.query('INSERT INTO property_update_requests(property_id,submitted_by,before_data,proposed_data,reason) VALUES($1,$2,$3::jsonb,$4::jsonb,$5) RETURNING *',[propertyId,user.id,JSON.stringify(before),JSON.stringify(proposed),body.reason.trim()])).rows[0];
+      await client.query('COMMIT');
+    }
   } catch(error) { await client.query('ROLLBACK'); if(error.code==='23505') throw fail(409,'An update is already awaiting approval.'); throw error; }
   finally { client.release(); }
+  if (rejected) return resubmit(user, propertyId, body);
   await audit(user,'PROPERTY_UPDATE_SUBMITTED',propertyId,result.id);
   await require('./notificationService').sendNotification(context.landlordUserId,'Property update submitted','Your property changes are awaiting admin approval.','general',Number(propertyId),'property');
   return result;
+};
+const resubmit = async (user, propertyId, body) => {
+  const context = await manager(user, propertyId);
+  const changes = normalize(body);
+  if (typeof body.reason !== 'string' || body.reason.trim().length < 5 || body.reason.length > 2000) throw fail(400,'Explain what you fixed (5–2,000 characters).');
+  const client = await db.connect();
+  let updated;
+  try {
+    await client.query('BEGIN');
+    const row = (await client.query('SELECT * FROM properties WHERE id=$1 AND landlord_id=$2 AND deleted_at IS NULL FOR UPDATE',[propertyId,context.landlordUserId])).rows[0];
+    if (!row) throw fail(404,'Property not found.');
+    if (String(row.status || '').toLowerCase() !== 'rejected' || row.is_verified === true) throw fail(409,'Only a rejected property can be fixed and resubmitted.');
+    const changed = fields.filter(key => Object.prototype.hasOwnProperty.call(changes, key));
+    const values = changed.map(key => ['amenities','structured_features'].includes(key) ? JSON.stringify(changes[key]) : changes[key]);
+    const assignments = changed.map((key, index) => `${key}=$${index + 1}`);
+    assignments.push('status = \'pending\'', 'is_verified = FALSE', 'rejection_reason = NULL', 'is_available = TRUE', 'verified_by = NULL', 'verified_at = NULL', 'updated_at = NOW()');
+    updated = (await client.query(
+      `UPDATE properties SET ${assignments.join(', ')} WHERE id = $${values.length + 1} RETURNING *`,
+      [...values, propertyId]
+    )).rows[0];
+    await client.query("UPDATE property_update_requests SET status='cancelled', reviewed_at=NOW() WHERE property_id=$1 AND status='pending'", [propertyId]);
+    await client.query('COMMIT');
+  } catch(error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
+  await audit(user,'PROPERTY_RESUBMITTED',propertyId,null);
+  await require('./notificationService').sendNotification(
+    context.landlordUserId,
+    'Property resubmitted',
+    `Your property (ID ${propertyId}) has been sent back to admin for review.`,
+    'property_resubmitted',
+    Number(propertyId),
+    'property'
+  );
+  return updated;
 };
 const cancel = async (user, propertyId, requestId) => {
   const context = await manager(user,propertyId);
@@ -130,4 +170,4 @@ const handler = fn => async (req,res) => {
   }
   catch(error) {if(!error.statusCode) req.logger?.error('Property update request failed',{message:error.message});res.status(error.statusCode||500).json({success:false,message:error.statusCode?error.message:'Unable to process the property update.'});}
 };
-module.exports={normalize,snapshot,history,submit,cancel,adminHistory,review,handler};
+module.exports={normalize,snapshot,history,submit,resubmit,cancel,adminHistory,review,handler};

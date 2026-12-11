@@ -38,6 +38,7 @@ async function deliverNotification(notification, options = {}) {
   const hasId = Number.isSafeInteger(relatedId) && relatedId > 0;
   const related = String(notification.related_type || '').toLowerCase();
   const type = String(notification.type || '');
+  const isPropertyNotice = /^property_/.test(type.toLowerCase());
   const link = notification.link || (related === 'fumigation_cleaning_booking' && hasId ? `/fumigation-cleaning/bookings/${relatedId}`
     : related === 'property' && hasId ? `/properties/${relatedId}`
     : related === 'payment' && hasId ? `/payment-history?paymentId=${relatedId}`
@@ -46,7 +47,8 @@ async function deliverNotification(notification, options = {}) {
     title: notification.title,
     body: notification.message,
     data: { notificationId: String(notification.id), type, link,
-      ...(type === 'missed_call' ? { screen: 'CallHistory' } : {}) },
+      ...(type === 'missed_call' ? { screen: 'CallHistory' }
+        : isPropertyNotice ? { screen: 'Notifications' } : {}) },
     channelId: notification.type === 'message' ? 'messages' : 'general',
   }, options);
 }

@@ -55,6 +55,7 @@ test('property alerts retain public copy, use the combined unread count, and do 
   assert.deepEqual({ ...payload.data.unreadActivity, asOf: 0 }, { total: 7, missed: 2, messages: 3, updates: 2, asOf: 0 });
   assert.equal(payload.data.notificationId, '7');
   assert.equal(payload.data.link, '/properties/123');
+  assert.equal(payload.data.screen, 'Notifications');
   assert.equal(payload.channelId, 'general');
   assert.equal(options.q, f.q);
   assert.equal(f.queries.some(([sql]) => /UPDATE|DELETE|INSERT/.test(sql)), false);

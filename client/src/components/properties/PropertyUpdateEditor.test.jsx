@@ -29,6 +29,17 @@ it('pending requests hide editing and can be withdrawn before editing again',asy
  expect(api.post).toHaveBeenCalledWith('/properties/7/updates/3/withdraw');
  expect(screen.getByLabelText('Property description').value).toBe('New pump working');
 });
+it('sends a rejected property back to review instead of creating an update request',async()=>{
+ api.post.mockResolvedValue({data:{success:true}});
+ const onClose=vi.fn();
+ await act(async()=>root.render(<PropertyUpdateEditor property={{id:7,status:'rejected',is_verified:false,rejection_reason:'Add a clearer address'}} onClose={onClose}/>));
+ expect(screen.getByText('Add a clearer address')).toBeTruthy();
+ await act(async()=>{fireEvent.change(screen.getByLabelText('Property description'),{target:{value:'Corrected description'}});fireEvent.change(screen.getByLabelText('What did you fix?'),{target:{value:'I corrected the description'}});});
+ await act(async()=>fireEvent.submit(screen.getByText('Resubmit for review').closest('form')));
+ expect(api.post).toHaveBeenCalledWith('/properties/7/resubmit',expect.objectContaining({description:'Corrected description',reason:'I corrected the description'}));
+ expect(api.put).not.toHaveBeenCalled();
+ expect(onClose).toHaveBeenCalled();
+});
 it('load failure does not expose an empty edit form',async()=>{
  api.get.mockRejectedValue(new Error('offline'));
  await act(async()=>root.render(<PropertyUpdateEditor property={{id:7}} onClose={()=>{}}/>));

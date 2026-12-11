@@ -77,7 +77,8 @@ exports.notifyNewPropertyArrival = async (input, deps = {}) => {
     const title = ANNOUNCEMENT_TITLE;
     const message = buildArrivalMessage(property);
     const link = `/properties/${property.id}`;
-    const approvalCycle = property.verified_at ? String(property.verified_at) : 'initial';
+    const verifiedAt = property.verified_at ? new Date(property.verified_at) : null;
+    const approvalCycle = verifiedAt && !Number.isNaN(verifiedAt.getTime()) ? verifiedAt.toISOString() : 'initial';
 
     let tenants = { matched: 0, sent: 0 };
     if (Number.isInteger(stateId)) {
@@ -122,10 +123,10 @@ exports.notifyNewPropertyArrival = async (input, deps = {}) => {
         const created = await create(
           ownerId,
           'property_approved',
-          title,
-          message,
-          link,
-          `property-arrival:${property.id}:landlord:${ownerId}`
+          'Property approved',
+          buildLandlordApprovalMessage(property),
+          `/my-properties?focus=${encodeURIComponent(property.id)}`,
+          `property-arrival:${property.id}:${approvalCycle}:landlord:${ownerId}`
         );
         landlord = { matched: 1, sent: created ? 1 : 0 };
       }

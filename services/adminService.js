@@ -14,6 +14,7 @@ const { notifyAlertsForProperty } = require('../config/utils/propertyAlertServic
 const bcrypt = require('bcryptjs');
 const { CREATABLE_ADMIN_ROLES } = require('../config/utils/roleHierarchy');
 const { canonicalZone } = require('../config/utils/territorialZones');
+const { getFrontendUrl } = require('../config/utils/frontendUrl');
 
 const enforceTerritoryActivation = () => String(process.env.ENFORCE_TERRITORY_ACTIVATION || '').trim().toLowerCase() === 'true';
 const requireActiveTerritory = async (type, name, parentName = null) => {
@@ -1493,12 +1494,24 @@ exports.rejectProperty = async (req, res) => {
     }
 
     const property = result.rows[0];
+    const rejectionReason = String(queryParams[1] || '').trim();
+    const safeReason = rejectionReason.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+    const correctionLink = `${getFrontendUrl(req.get?.('origin'))}/my-properties?focus=${encodeURIComponent(property.id)}&action=fix`;
 
-void require('../config/utils/notificationService').createNotification(property.landlord_id, 'property_rejected', 'Property needs changes', 'Your property was not approved. Please review the decision.').catch(() => {});
-const landlord = await db.query(
-  'SELECT email, full_name FROM users WHERE id = $1',
-  [property.landlord_id]
-);
+    void require('../config/utils/notificationService').createNotification(
+      property.landlord_id,
+      'property_rejected',
+      'Property needs changes',
+      rejectionReason
+        ? `Your property (ID ${property.id}) needs changes. Reason: ${rejectionReason}`
+        : `Your property (ID ${property.id}) needs changes. Open it to see what to fix.`,
+      `/my-properties?focus=${encodeURIComponent(property.id)}&action=fix`,
+      `property-rejected:${property.id}:${Date.now()}`
+    ).catch(() => {});
+    const landlord = await db.query(
+      'SELECT email, full_name FROM users WHERE id = $1',
+      [property.landlord_id]
+    );
 
     if (landlord.rows.length) {
       await sendEmail({
@@ -1506,8 +1519,10 @@ const landlord = await db.query(
         subject: 'Your property needs changes',
         html: `
           <p>Hello ${landlord.rows[0].full_name},</p>
-          <p>Your property <b>${property.title}</b> was not approved.</p>
-          <p>Please review it and resubmit.</p>
+          <p>Your property <b>${property.title}</b> (ID ${property.id}) was not approved.</p>
+          ${safeReason ? `<p>Reason: ${safeReason}</p>` : ''}
+          <p>Please review it, fix the issue, and resubmit.</p>
+          <p><a href="${correctionLink}">Fix and resubmit your property</a></p>
         `,
       });
     }

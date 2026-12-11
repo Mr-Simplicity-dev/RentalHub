@@ -25,6 +25,7 @@ const MyProperties = () => {
   const [featuredPlan, setFeaturedPlan] = useState(null);
   const actionBusy=useRef(false);
   const callbackHandled = useRef('');
+  const focusHandled = useRef('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -41,6 +42,20 @@ const MyProperties = () => {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const focus = url.searchParams.get('focus');
+    if (!focus || !items.length || focusHandled.current === focus) return;
+    const property = items.find(item => String(item.id) === String(focus));
+    if (!property) return;
+    focusHandled.current = focus;
+    const shouldFix = property.status === 'rejected' && property.is_verified !== true;
+    url.searchParams.delete('focus');
+    url.searchParams.delete('action');
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    if (shouldFix) setEditingProperty(property);
+  }, [items]);
 
   useEffect(() => {
     let active = true;
@@ -120,7 +135,7 @@ const MyProperties = () => {
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <button onClick={() => setEditingProperty(p)} className="rounded-xl border border-blue-200 px-4 py-3 text-blue-900">{t('property_updates.title', {defaultValue:'Update property details'})}</button>
+                <button onClick={() => setEditingProperty(p)} className="rounded-xl border border-blue-200 px-4 py-3 text-blue-900">{isRejected ? t('property_updates.fix_resubmit', {defaultValue:'Fix and resubmit'}) : t('property_updates.title', {defaultValue:'Update property details'})}</button>
                 {p.update_request_status && <span className="text-sm text-amber-800">{t('property_updates.'+p.update_request_status,{defaultValue:p.update_request_status})}</span>}
                 <span className={`text-sm capitalize ${isRejected ? 'text-red-600 font-medium' : ''}`}>
                   {isRejected
