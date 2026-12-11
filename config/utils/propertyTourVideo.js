@@ -517,7 +517,7 @@ const mixTourAudio = async ({
   } else if (hasMusic) {
     filters.push(`${musicChain}[aout]`);
   } else {
-    filters.push(`[${voiceIndex}:a]adelay=${voiceDelayMs}|${voiceDelayMs},alimiter=limit=0.95[aout]`);
+    filters.push(`[${voiceIndex}:a]adelay=${voiceDelayMs}|${voiceDelayMs}${safeDuration > 0 ? `,apad=whole_dur=${safeDuration}` : ""},alimiter=limit=0.95[aout]`);
   }
 
   const mixArgs = [
@@ -986,6 +986,23 @@ const buildClipArgs = ({
  * Build the branded mp4. `photoPaths` is an ordered array of local file paths.
  * Returns the output path, or null if the tour could not be built.
  */
+const verifyCompleteTour = (file, expectedSeconds, requireAudio = false, probe = spawnSync) => {
+  if (!file || !fs.existsSync(file) || !Number.isFinite(expectedSeconds) || expectedSeconds <= 0) return false;
+  const candidates = [path.join(path.dirname(resolveFfmpegPath() || ''), process.platform === 'win32' ? 'ffprobe.exe' : 'ffprobe'), '/usr/bin/ffprobe', 'ffprobe'];
+  for (const binary of [...new Set(candidates)]) {
+    try {
+      const result = probe(binary, ['-v','error','-show_entries','stream=codec_type,width,height:format=duration','-of','json',file], {encoding:'utf8',timeout:10000,maxBuffer:256*1024,windowsHide:true});
+      if (result.status !== 0) continue;
+      const data = JSON.parse(result.stdout);
+      const video = data.streams?.find(row=>row.codec_type==='video');
+      const seconds = Number(data.format?.duration);
+      return Boolean(video && video.width===OUTPUT_WIDTH && video.height===OUTPUT_HEIGHT &&
+        Number.isFinite(seconds) && Math.abs(seconds-expectedSeconds)<=Math.max(1, expectedSeconds*0.03) &&
+        (!requireAudio || data.streams.some(row=>row.codec_type==='audio')));
+    } catch {}
+  }
+  return false;
+};
 const createTourVideo = async ({
   photoPaths,
   outputPath,
@@ -1026,7 +1043,7 @@ const createTourVideo = async ({
 
   try {
     const frames = photoPaths.length;
-    const hasPhotos = frames >= 2;
+    const hasPhotos = frames >= 1;
     let bodyDuration = 0;
 
     // 1. The tour body with watermark and crawl. With fewer than two photos the
@@ -1204,6 +1221,7 @@ const createTourVideo = async ({
     let outroPath = null;
     let clipPath = null;
 
+    if (!markPath) { reqLogger.warn?.("Property tour skipped: branding mark unavailable"); return null; }
     if (markPath) {
       const introCandidate = path.join(scratch, 'intro.mp4');
       const outroCandidate = path.join(scratch, 'outro.mp4');
@@ -1253,12 +1271,9 @@ const createTourVideo = async ({
       }
     }
 
-    // Intro and outro are branding, not the tour. If neither the photo body
-    // nor the clip reel encoded, publishing the branding alone would look like
-    // a finished tour that is only an intro. Treat it as a failed render so the
-    // job retries or reports an error instead.
-    if (!tourPath && !clipPath) {
-      reqLogger.warn?.('Property tour skipped: photo and clip sections could not be encoded');
+    if (!introPath || !outroPath || (hasPhotos && !tourPath) ||
+        (clipPaths.length > 0 && !clipPath) || (!tourPath && !clipPath)) {
+      reqLogger.warn?.('Property tour incomplete: required section failed; will retry');
       return null;
     }
 
@@ -1302,6 +1317,14 @@ const createTourVideo = async ({
       logger: reqLogger,
     });
 
+    if ((resolvedMusicPath || (voiceEnabled && narrationPath)) && path.resolve(mixed || '') === path.resolve(joined)) {
+      reqLogger.warn?.('Property tour incomplete: requested audio mix failed');
+      return null;
+    }
+    if (!verifyCompleteTour(mixed, estimatedDuration, Boolean(resolvedMusicPath || (voiceEnabled && narrationPath)))) {
+      reqLogger.warn?.('Property tour incomplete: final media verification failed');
+      return null;
+    }
     if (typeof onVariant === 'function' && mixed) {
       const variants = await renderAspectVariants({
         binary,
@@ -1365,6 +1388,7 @@ const joinSegments = async ({ binary, outputPath, segments, reqLogger }) => {
 
 module.exports = {
   createTourVideo,
+  verifyCompleteTour,
   isFfmpegAvailable,
   makeScratchDir,
   cleanupScratchDir,

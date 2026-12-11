@@ -208,6 +208,7 @@ const AddProperty = () => {
         fd.append(key, ['bedrooms','bathrooms','parking_spaces'].includes(key) ? Number(value || 0) : value);
       });
       fd.append('submission_key', submissionKey);
+      fd.append('tour_expected_clip_count', String(clips.length));
       fd.append('amenities', JSON.stringify(form.amenities ? form.amenities.split(',').map((item) => item.trim()).filter(Boolean) : []));
       fd.append('structured_features', JSON.stringify(structuredFeatures || {}));
       fd.append('image_capture_source', 'live_camera');

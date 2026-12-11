@@ -105,13 +105,11 @@ const authenticate = async (req, res, next) => {
 
 const optionalAuthenticate = async (req, res, next) => {
   try {
-    await ensureUserSuspensionSchema();
-
     const token = getAuthTokenFromRequest(req);
-
     if (!token) {
       return next();
     }
+    await ensureUserSuspensionSchema();
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
     const { userId, tokenVersion } = getSessionTokenIdentity(decoded);

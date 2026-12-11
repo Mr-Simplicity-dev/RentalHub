@@ -101,6 +101,15 @@ const claimJobs = async (limit, excluded = []) => {
        WHERE status = 'pending'
          AND attempts < $1
          AND NOT (id = ANY($3::int[]))
+         AND EXISTS (
+           SELECT 1 FROM properties p WHERE p.id = property_tour_jobs.property_id
+             AND p.deleted_at IS NULL
+             AND (
+               (p.tour_expected_clip_count IS NOT NULL AND
+                (SELECT COUNT(*) FROM property_clips c WHERE c.property_id=p.id) >= p.tour_expected_clip_count)
+               OR (p.tour_expected_clip_count IS NULL AND property_tour_jobs.updated_at <= NOW() - INTERVAL '2 minutes')
+             )
+         )
        ORDER BY created_at ASC
        LIMIT $2
        FOR UPDATE SKIP LOCKED
@@ -123,7 +132,7 @@ const recoverInterruptedJobs = async () => {
   `, [MAX_ATTEMPTS, STALE_MINUTES]);
 };
 
-const runPropertyTourJobs = async () => {
+const runPropertyTourJobs = async ({ canStart = () => true } = {}) => {
   if (running) return { skipped: true, reason: 'TOUR_ALREADY_RUNNING' };
   running = true;
   try {
@@ -132,6 +141,7 @@ const runPropertyTourJobs = async () => {
     let processed = 0, succeeded = 0;
     const attempted = [];
     for (let index = 0; index < BATCH_SIZE; index++) {
+      if (!canStart()) return processed ? { processed, succeeded } : { skipped: true, reason: "TOUR_WAITING_FOR_CAPACITY" };
       const [job] = await claimJobs(1, attempted);
       if (!job) break;
       attempted.push(job.id);
@@ -147,6 +157,7 @@ const runPropertyTourJobs = async () => {
         else produced = await generatePropertyTour({
           propertyId: job.property_id,
           force: canReplaceGeneratedTour,
+          requestVersion: Number(job.request_version) || 0,
           logger,
         });
       } catch (error) {
@@ -181,19 +192,24 @@ const runPropertyTourJobs = async () => {
           `UPDATE property_tour_jobs
            SET status = 'done', force_refresh = FALSE, last_error = NULL,
                updated_at = CURRENT_TIMESTAMP
-           WHERE id = $1`,
-          [job.id]
+           WHERE id = $1 AND request_version = $2`,
+          [job.id, claimedVersion]
         );
       } else {
         const exhausted = Number(job.attempts) >= MAX_ATTEMPTS;
         await db.query(
           `UPDATE property_tour_jobs SET status = $1, last_error = $2,
-           updated_at = CURRENT_TIMESTAMP WHERE id = $3`,
+           updated_at = CURRENT_TIMESTAMP WHERE id = $3 AND request_version = $4`,
           [exhausted ? 'failed' : 'pending',
             exhausted ? 'Video could not be generated after repeated attempts' : 'Attempt did not produce a video; will retry',
-            job.id]
+            job.id, claimedVersion]
         );
       }
+      await db.query(
+        `UPDATE property_tour_jobs SET status='pending', attempts=0, updated_at=CURRENT_TIMESTAMP
+         WHERE id=$1 AND request_version > $2 AND status='processing'`,
+        [job.id, claimedVersion]
+      );
     }
     return { processed, succeeded };
   } catch (error) {
@@ -217,12 +233,12 @@ const startPropertyTourJobs = () => {
     Math.max(30, Number(process.env.PROPERTY_TOUR_TICK_SECONDS) || 120) * 1000;
 
   const timer = setInterval(() => {
-    return runPropertyTourJobs();
+    return runPropertyTourJobs({ canStart: require("../config/utils/propertyTourCapacityGuard").canStartTour });
   }, intervalMs);
   if (typeof timer.unref === 'function') timer.unref();
 
   setTimeout(() => {
-    return runPropertyTourJobs();
+    return runPropertyTourJobs({ canStart: require("../config/utils/propertyTourCapacityGuard").canStartTour });
   }, 45000).unref?.();
 };
 

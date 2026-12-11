@@ -1,3 +1,4 @@
+const { getPublicPropertyPageIds } = require('../config/utils/publicPropertyPageCache');
 const { getPublicPropertyCount } = require('../config/utils/publicPropertyCountCache');
 const { normalizePropertyPagination } = require('../config/utils/propertyPagination');
 const logger=require('../config/utils/logger');
@@ -36,10 +37,10 @@ let propertySchemaReady = false;
 // unverified listings are hidden from public browse/search/featured. Returns false
 // when the gate is off, the enable timestamp when on (for grandfathering), or null
 // when on but no timestamp is recorded yet (hide all unverified).
-const getOwnershipGateEnabledAt = async () => {
+const getOwnershipGateEnabledAt = async (req) => {
   try {
     const { getFeatureFlagsMap } = require('../config/middleware/featureFlags');
-    const flags = await getFeatureFlagsMap();
+    const flags = req?.propertyReadFeatureFlags || await getFeatureFlagsMap();
     if (!flags.require_property_ownership_verification) return false;
     const { rows } = await db.query(
       `SELECT ownership_gate_enabled_at FROM feature_flags WHERE key = 'require_property_ownership_verification'`
@@ -142,6 +143,7 @@ const createSubmissionFingerprint = (body, imageTokens, imageCount) => {
   }, {});
   submission.image_tokens = imageTokens.map(hashCaptureToken);
   submission.image_count = imageCount;
+  if (body.tour_expected_clip_count !== undefined && body.tour_expected_clip_count !== "") submission.tour_expected_clip_count = Number(body.tour_expected_clip_count);
   return crypto.createHash('sha256').update(JSON.stringify(submission)).digest('hex');
 };
 
@@ -185,7 +187,7 @@ const cleanupUploadedPropertyMedia = async (files, context) => {
   }
 };
 
-const ensurePropertySchema = async () => {
+const initializePropertySchema = async () => {
   if (propertySchemaReady) return;
   await db.query(`
     ALTER TABLE properties
@@ -264,6 +266,16 @@ const ensurePropertySchema = async () => {
   propertySchemaReady = true;
 };
 
+let propertySchemaInFlight = null;
+const ensurePropertySchema = () => {
+  if (propertySchemaReady) return Promise.resolve();
+  if (propertySchemaInFlight) return propertySchemaInFlight;
+  const work = initializePropertySchema().finally(() => {
+    if (propertySchemaInFlight === work) propertySchemaInFlight = null;
+  });
+  propertySchemaInFlight = work;
+  return work;
+};
 const resolvePropertyManagerContext = async (
   req,
   res,
@@ -442,6 +454,40 @@ exports.getAllStates = async (req, res) => {
 };
 
 
+const fetchPropertyPage = async ({req, whereConditions, params, limit, offset, sortField='created_at', sortDirection='DESC'}) => {
+  const where = whereConditions.join(' AND ');
+  const order = `${effectiveFeaturedExpression('p')} DESC, p.${sortField} ${sortDirection}, p.id DESC`;
+  const limitIndex = params.length+1, offsetIndex=limitIndex+1;
+  const idSql = `SELECT p.id FROM properties p JOIN states s ON p.state_id=s.id
+    WHERE ${where} ORDER BY ${order} LIMIT $${limitIndex} OFFSET $${offsetIndex}`;
+  const idParams=[...params,limit,offset];
+  const anonymous=!req.user?.id;
+  const readIds=refresh=>getPublicPropertyPageIds({
+    sql:idSql,params:idParams,anonymous,refresh,
+    load:async()=>(await db.query(idSql,idParams)).rows.map(row=>row.id)
+  });
+  const readDetails=async ids=>{
+    if (!ids.length) return {rows:[]};
+    return db.query(`SELECT p.id, p.title, p.property_type, p.bedrooms, p.bathrooms, p.parking_spaces,
+      p.rent_amount, p.payment_frequency, p.city, p.area, p.lga_name,
+      p.amenities, p.structured_features, ${effectiveFeaturedSelect('p')} AS featured, p.created_at,
+      s.state_name, s.state_code,
+      (SELECT photo_url FROM property_photos WHERE property_id=p.id AND is_primary=TRUE LIMIT 1) AS primary_photo,
+      (SELECT COUNT(*) FROM property_photos WHERE property_id=p.id) AS photo_count,
+      (SELECT AVG(rating) FROM reviews WHERE property_id=p.id) AS avg_rating,
+      (SELECT COUNT(*) FROM reviews WHERE property_id=p.id) AS review_count
+      FROM properties p JOIN states s ON p.state_id=s.id
+      WHERE ${where} AND p.id=ANY($${limitIndex}::integer[])
+      ORDER BY array_position($${limitIndex}::integer[],p.id)`,[...params,ids]);
+  };
+  let ids=await readIds(false), result=await readDetails(ids);
+  // The cache contains only candidate IDs. Every returned row is rechecked against
+  // current database visibility and filters, including ownership and expiry.
+  if (result.rows.length!==ids.length && anonymous) {
+    ids=await readIds(true);result=await readDetails(ids);
+  }
+  return result;
+};
 // -----------------------------------------------------
 // Browse Properties (Limited Info)
 // -----------------------------------------------------
@@ -453,6 +499,7 @@ exports.browseProperties = async (req, res) => {
     const whereConditions = [
       'p.is_available = TRUE',
       'p.is_verified = TRUE',
+      'p.deleted_at IS NULL',
       '(p.expires_at IS NULL OR p.expires_at > CURRENT_TIMESTAMP)',
     ];
 
@@ -470,27 +517,10 @@ exports.browseProperties = async (req, res) => {
 
     paramCount = tenantScope.paramCount;
 
-    const gateEnabledAt = await getOwnershipGateEnabledAt();
+    const gateEnabledAt = await getOwnershipGateEnabledAt(req);
     paramCount = applyOwnershipGate(whereConditions, params, paramCount, gateEnabledAt);
 
-    const result = await db.query(
-      `SELECT 
-        p.id, p.title, p.property_type, p.bedrooms, p.bathrooms, p.parking_spaces,
-        p.rent_amount, p.payment_frequency, p.city, p.area, p.lga_name,
-        p.amenities, p.structured_features, ${effectiveFeaturedSelect('p')} AS featured, p.created_at,
-        s.state_name, s.state_code,
-        (SELECT photo_url FROM property_photos 
-         WHERE property_id = p.id AND is_primary = TRUE LIMIT 1) AS primary_photo,
-        (SELECT COUNT(*) FROM property_photos WHERE property_id = p.id) AS photo_count,
-        (SELECT AVG(rating) FROM reviews WHERE property_id = p.id) AS avg_rating,
-        (SELECT COUNT(*) FROM reviews WHERE property_id = p.id) AS review_count
-      FROM properties p
-      JOIN states s ON p.state_id = s.id
-      WHERE ${whereConditions.join(' AND ')}
-      ORDER BY ${effectiveFeaturedExpression('p')} DESC, p.created_at DESC
-      LIMIT $${paramCount} OFFSET $${paramCount + 1}`,
-      [...params, limit, offset]
-    );
+    const result = await fetchPropertyPage({ req, whereConditions, params, limit, offset });
 
     const countQuery = `SELECT COUNT(*)
        FROM properties p
@@ -532,6 +562,7 @@ exports.getFeaturedProperties = async (req, res) => {
     const whereConditions = [
       'p.is_available = TRUE',
       'p.is_verified = TRUE',
+      'p.deleted_at IS NULL',
       `${effectiveFeaturedExpression('p')}`,
       '(p.expires_at IS NULL OR p.expires_at > CURRENT_TIMESTAMP)',
     ];
@@ -550,7 +581,7 @@ exports.getFeaturedProperties = async (req, res) => {
 
     paramCount = tenantScope.paramCount;
 
-    const gateEnabledAt = await getOwnershipGateEnabledAt();
+    const gateEnabledAt = await getOwnershipGateEnabledAt(req);
     paramCount = applyOwnershipGate(whereConditions, params, paramCount, gateEnabledAt);
 
     const result = await db.query(
@@ -639,6 +670,7 @@ exports.searchProperties = async (req, res) => {
     const whereConditions = [
       'p.is_available = TRUE',
       'p.is_verified = TRUE',
+      'p.deleted_at IS NULL',
       '(p.expires_at IS NULL OR p.expires_at > CURRENT_TIMESTAMP)'
     ];
     const tenantScoped = req.user?.user_type === 'tenant';
@@ -781,30 +813,10 @@ exports.searchProperties = async (req, res) => {
     const sortField = validSortFields.includes(sort_by) ? sort_by : 'created_at';
     const sortDirection = sort_order.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
 
-    const gateEnabledAt = await getOwnershipGateEnabledAt();
+    const gateEnabledAt = await getOwnershipGateEnabledAt(req);
     paramCount = applyOwnershipGate(whereConditions, params, paramCount, gateEnabledAt);
 
-    const query = `
-      SELECT 
-        p.id, p.title, p.property_type, p.bedrooms, p.bathrooms, p.parking_spaces,
-        p.rent_amount, p.payment_frequency, p.city, p.area, p.lga_name,
-        p.amenities, p.structured_features, ${effectiveFeaturedSelect('p')} AS featured, p.created_at,
-        s.state_name, s.state_code,
-        (SELECT photo_url FROM property_photos 
-         WHERE property_id = p.id AND is_primary = TRUE LIMIT 1) AS primary_photo,
-        (SELECT COUNT(*) FROM property_photos WHERE property_id = p.id) AS photo_count,
-        (SELECT AVG(rating) FROM reviews WHERE property_id = p.id) AS avg_rating,
-        (SELECT COUNT(*) FROM reviews WHERE property_id = p.id) AS review_count
-      FROM properties p
-      JOIN states s ON p.state_id = s.id
-      WHERE ${whereConditions.join(' AND ')}
-      ORDER BY ${effectiveFeaturedExpression('p')} DESC, p.${sortField} ${sortDirection}
-      LIMIT $${paramCount} OFFSET $${paramCount + 1}
-    `;
-
-    params.push(limit, offset);
-
-    const result = await db.query(query, params);
+    const result = await fetchPropertyPage({ req, whereConditions, params, limit, offset, sortField, sortDirection });
 
     // Total count
     const countQuery = `
@@ -813,7 +825,7 @@ exports.searchProperties = async (req, res) => {
       JOIN states s ON p.state_id = s.id
       WHERE ${whereConditions.join(' AND ')}
     `;
-    const countParams = params.slice(0, -2);
+    const countParams = params;
     const countResult = await getPublicPropertyCount({ sql: countQuery, params: countParams, anonymous: !req.user?.id, load: () => db.query(countQuery, countParams) });
 
     res.json({
@@ -1412,6 +1424,11 @@ exports.createProperty = async (req, res) => {
       structured_features,
     } = req.body;
 
+    const rawExpectedClips = req.body.tour_expected_clip_count;
+    const expectedClips = rawExpectedClips === undefined || rawExpectedClips === '' ? null : Number(rawExpectedClips);
+    if (expectedClips !== null && (!Number.isInteger(expectedClips) || expectedClips < 0 || expectedClips > 4)) {
+      return res.status(400).json({ success: false, message: 'Expected clip count must be between zero and four.' });
+    }
     let images = req.files?.images || [];
     const video = req.files?.video?.[0] || null;
     const imageCaptureSource = String(req.body.image_capture_source || '').trim();
@@ -1692,10 +1709,10 @@ exports.createProperty = async (req, res) => {
          property_type, bedrooms, bathrooms, parking_spaces,
          rent_amount, payment_frequency,
          title, description, amenities, structured_features, is_available, is_verified, status, video_url,
-         submission_key, submission_fingerprint
+         submission_key, submission_fingerprint, tour_expected_clip_count
        )
        VALUES (
-          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25
+          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26
        )
       RETURNING *`,
       [
@@ -1724,6 +1741,7 @@ exports.createProperty = async (req, res) => {
         video ? video.path : null,
         submissionKey,
         submissionFingerprint,
+        expectedClips,
       ]
     );
 
@@ -1753,7 +1771,7 @@ exports.createProperty = async (req, res) => {
     transactionOpen = false;
     persistedFiles = true;
 
-    if (images.length >= 2) {
+    if (images.length >= 2 || expectedClips > 0) {
       try {
         const { enqueuePropertyTour } = require('../jobs/propertyTourJobs');
         enqueuePropertyTour(property.id).catch((error) =>
@@ -1912,6 +1930,11 @@ exports.uploadPropertyPhotos = async (req, res) => {
       [propertyId]
     );
     const currentCount = parseInt(countResult.rows[0].count, 10) || 0;
+    if (currentCount + files.length > 4) {
+      await client.query('ROLLBACK');
+      transactionOpen = false;
+      return res.status(400).json({ success: false, message: 'A property can contain up to four captured clips.' });
+    }
     const results = [];
 
     for (let index = 0; index < files.length; index += 1) {
@@ -2071,6 +2094,11 @@ exports.uploadPropertyClips = async (req, res) => {
       [propertyId]
     );
     const currentCount = parseInt(countResult.rows[0].count, 10) || 0;
+    if (currentCount + files.length > 4) {
+      await client.query('ROLLBACK');
+      transactionOpen = false;
+      return res.status(400).json({ success: false, message: 'A property can contain up to four captured clips.' });
+    }
     const results = [];
     for (let index = 0; index < files.length; index += 1) {
       const file = files[index];

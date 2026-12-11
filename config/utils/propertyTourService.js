@@ -114,12 +114,12 @@ const fetchPropertyPhotos = async (propertyId) => {
     `SELECT photo_url
      FROM property_photos
      WHERE property_id = $1
-     ORDER BY is_primary DESC, upload_order ASC, id ASC
-     LIMIT 12`,
+     ORDER BY upload_order ASC, id ASC
+     LIMIT 21`,
     [propertyId]
   );
 
-  return result.rows.map((row) => row.photo_url).filter(Boolean);
+  return result.rows.map((row) => row.photo_url);
 };
 
 const fetchPropertyClips = async (propertyId) => {
@@ -129,7 +129,7 @@ const fetchPropertyClips = async (propertyId) => {
        FROM property_clips
        WHERE property_id = $1
        ORDER BY clip_order ASC, id ASC
-       LIMIT 4`,
+       LIMIT 5`,
       [propertyId]
     );
 
@@ -137,13 +137,11 @@ const fetchPropertyClips = async (propertyId) => {
       .map((row) => ({
         url: row.clip_url,
         shotKey: row.shot_key || null,
-      }))
-      .filter((clip) => Boolean(clip.url));
+      }));
   } catch (error) {
-    // The table may not exist yet on a server that has not migrated. A tour
-    // without clips is still a good tour, so this never fails the job.
+    // A failed clip lookup must not be treated as an empty clip list.
     logger.warn(`Property clips unavailable for #${propertyId}: ${error.message}`);
-    return [];
+    throw error;
   }
 };
 
@@ -167,7 +165,7 @@ const uploadTourToCloudinary = async (filePath) =>
  * Generate and attach a tour video for one property.
  * Returns true only when a video was produced and saved.
  */
-const generatePropertyTour = async ({ propertyId, force = false, logger: reqLogger = logger } = {}) => {
+const generatePropertyTour = async ({ propertyId, force = false, requestVersion = null, logger: reqLogger = logger } = {}) => {
   const id = Number(propertyId);
   if (!Number.isInteger(id) || id <= 0) return false;
 
@@ -185,8 +183,8 @@ const generatePropertyTour = async ({ propertyId, force = false, logger: reqLogg
     const existing = await db.query(
       `SELECT id, title, video_url, city, area, state,
               property_type, bedrooms, bathrooms, rent_amount, payment_frequency,
-              structured_features
-       FROM properties WHERE id = $1 LIMIT 1`,
+              structured_features, tour_expected_clip_count
+       FROM properties WHERE id = $1 AND deleted_at IS NULL LIMIT 1`,
       [id]
     );
     if (!existing.rows.length) return false;
@@ -197,6 +195,17 @@ const generatePropertyTour = async ({ propertyId, force = false, logger: reqLogg
     const photoUrls = await fetchPropertyPhotos(id);
     const clips = await fetchPropertyClips(id);
 
+    const expected = existing.rows[0].tour_expected_clip_count;
+    if (photoUrls.length > 20 || clips.length > 4 || photoUrls.some(url => !url) ||
+        clips.some(clip => !clip.url) || (expected !== null && expected !== undefined && clips.length < Number(expected))) {
+      reqLogger.warn?.('Property tour incomplete: submitted media missing or exceeds supported limits');
+      return false;
+    }
+    const stillCurrent = async () => {
+      if (requestVersion === null) return true;
+      const result = await db.query('SELECT request_version FROM property_tour_jobs WHERE property_id = $1', [id]);
+      return Number(result.rows[0]?.request_version) === Number(requestVersion);
+    };
     if (photoUrls.length < MIN_PHOTOS && !clips.length) {
       reqLogger.warn?.(`Property tour skipped for #${id}: needs at least ${MIN_PHOTOS} photos`);
       return false;
@@ -224,11 +233,12 @@ const generatePropertyTour = async ({ propertyId, force = false, logger: reqLogg
             try {
               fs.unlinkSync(photoPath);
             } catch {}
-            continue;
+            return false;
           }
           downloaded.push(photoPath);
         } catch (downloadError) {
-          reqLogger.warn?.(`Property tour: skipping unreadable photo ${index + 1}: ${downloadError.message}`);
+          reqLogger.warn?.(`Property tour: required photo ${index + 1} could not be downloaded: ${downloadError.message}`);
+          return false;
         }
       }
 
@@ -245,7 +255,8 @@ const generatePropertyTour = async ({ propertyId, force = false, logger: reqLogg
           downloadedClips.push(downloadedClip);
           clipLabels.push(labelForShotKey(clip.shotKey));
         } catch (clipError) {
-          reqLogger.warn?.(`Property tour: skipping unreadable clip ${index + 1}: ${clipError.message}`);
+          reqLogger.warn?.(`Property tour: submitted clip ${index + 1} could not be downloaded: ${clipError.message}`);
+          return false;
         }
       }
 
@@ -369,6 +380,7 @@ const generatePropertyTour = async ({ propertyId, force = false, logger: reqLogg
         narrationSegments,
         voiceEnabled: Boolean(narrationPath),
         onVariant: async (variant) => {
+          if (!await stillCurrent()) return;
           const uploadedVariant = await uploadTourToCloudinary(variant.path);
           const url = uploadedVariant?.secure_url || uploadedVariant?.url;
           if (url) {
@@ -382,35 +394,27 @@ const generatePropertyTour = async ({ propertyId, force = false, logger: reqLogg
         logger: reqLogger,
       });
 
-      if (!produced) return false;
+      if (!produced || !await stillCurrent()) return false;
 
       const uploaded = await uploadTourToCloudinary(produced);
       const videoUrl = uploaded?.secure_url || uploaded?.url;
       if (!videoUrl) return false;
 
-      await db
-        .query(`ALTER TABLE properties ADD COLUMN IF NOT EXISTS video_variants JSONB NOT NULL DEFAULT '[]'::jsonb`)
-        .catch(() => {});
-
-      try {
-        await db.query(
-          `UPDATE properties
-           SET video_url = $1,
-               video_variants = $2::jsonb,
-               updated_at = CURRENT_TIMESTAMP
-           WHERE id = $3`,
-          [videoUrl, JSON.stringify(uploadedVariants), id]
-        );
-      } catch (variantColumnError) {
-        reqLogger.warn?.(`Property tour variants not stored: ${variantColumnError.message}`);
-        await db.query(
-          `UPDATE properties
-           SET video_url = $1,
-               updated_at = CURRENT_TIMESTAMP
-           WHERE id = $2`,
-          [videoUrl, id]
-        );
-      }
+      const attached = await db.query(
+        `UPDATE properties p
+         SET video_url = $1, video_variants = $2::jsonb, updated_at = CURRENT_TIMESTAMP
+         WHERE p.id = $3 AND p.deleted_at IS NULL
+           AND ($4::integer IS NULL OR EXISTS (
+             SELECT 1 FROM property_tour_jobs j WHERE j.property_id=p.id AND j.request_version=$4
+           ))
+           AND COALESCE((SELECT array_agg(pp.photo_url::text ORDER BY pp.upload_order, pp.id)
+                         FROM property_photos pp WHERE pp.property_id=p.id), ARRAY[]::text[]) = $5::text[]
+           AND COALESCE((SELECT array_agg(pc.clip_url::text ORDER BY pc.clip_order, pc.id)
+                         FROM property_clips pc WHERE pc.property_id=p.id), ARRAY[]::text[]) = $6::text[]
+           AND p.video_url IS NOT DISTINCT FROM $7`,
+        [videoUrl, JSON.stringify(uploadedVariants), id, requestVersion, photoUrls, clips.map(clip => clip.url), existing.rows[0].video_url]
+      );
+      if (attached.rowCount !== 1) return false;
 
       reqLogger.info?.(`Property tour video generated for #${id}`);
       return true;

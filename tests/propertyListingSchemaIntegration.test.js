@@ -101,6 +101,7 @@ test('valid listing saves against landlord_id, links photos, retries once, and a
     INSERT INTO states (id, state_name, state_code) VALUES (1, 'Lagos', 'LA');
   `);
   await pg.exec(fs.readFileSync(path.join(__dirname,'../migrations/2068_property_listing_review_columns.sql'),'utf8'));
+  await pg.exec(fs.readFileSync(path.join(__dirname,'../migrations/2072_property_tour_media_completion.sql'),'utf8'));
 
   const query = async (sql, params = []) => {
     const statement = String(sql);

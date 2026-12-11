@@ -181,7 +181,7 @@ const migrateLegacyRegistrationFlags = async () => {
   `);
 };
 
-const getFeatureFlagsMap = async () => {
+const loadFeatureFlagsMap = async () => {
   await ensureFeatureFlagsTable();
 
   const defaults = Object.fromEntries(
@@ -196,6 +196,16 @@ const getFeatureFlagsMap = async () => {
   };
 };
 
+let publicFlagsInFlight = null;
+const getFeatureFlagsMap = ({ coalesce = false } = {}) => {
+  if (!coalesce) return loadFeatureFlagsMap();
+  if (publicFlagsInFlight) return publicFlagsInFlight;
+  const work = loadFeatureFlagsMap().finally(() => {
+    if (publicFlagsInFlight === work) publicFlagsInFlight = null;
+  });
+  publicFlagsInFlight = work;
+  return work;
+};
 const attachUserFromToken = async (req) => {
   if (req.user?.user_type) return;
 
@@ -254,7 +264,10 @@ const enforceFlags = async (req, res, next) => {
   try {
     await attachUserFromToken(req);
 
-    const flags = await getFeatureFlagsMap();
+    const anonymousPropertyRead = req.method === 'GET' && !req.user && !req.headers?.authorization && !req.headers?.cookie &&
+      ['/properties/browse', '/properties/search', '/properties/featured'].includes(String(req.path || '').replace(/\/$/, ''));
+    const flags = await getFeatureFlagsMap({ coalesce: anonymousPropertyRead });
+    if (anonymousPropertyRead) req.propertyReadFeatureFlags = flags;
 
     if (
       flags.maintenance_mode &&
