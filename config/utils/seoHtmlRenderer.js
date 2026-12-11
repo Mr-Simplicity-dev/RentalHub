@@ -121,7 +121,7 @@ const renderJsonLd = ({ title, description, canonical, faq = [] }) => {
   return `<script type="application/ld+json">${safeJson(graph)}</script>`;
 };
 
-const renderShell = ({ title, description, canonical, body, jsonLd, indexable = true }) => `<!doctype html>
+const renderShell = ({ title, description, canonical, body, jsonLd, indexable = true, ogImage = null, ogUrl = null }) => `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8"/>
@@ -129,12 +129,12 @@ const renderShell = ({ title, description, canonical, body, jsonLd, indexable = 
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}"/>
   <meta name="robots" content="${indexable ? 'index,follow' : 'noindex,follow'}"/>
-  <meta property="og:image" content="${escapeHtml(new URL(canonical).origin)}/og-preview.svg"/>
+  <meta property="og:image" content="${escapeHtml(ogImage || new URL(canonical).origin + '/og-preview.svg')}"/>
   <link rel="canonical" href="${escapeHtml(canonical)}"/>
   <meta property="og:type" content="website"/>
   <meta property="og:title" content="${escapeHtml(title)}"/>
   <meta property="og:description" content="${escapeHtml(description)}"/>
-  <meta property="og:url" content="${escapeHtml(canonical)}"/>
+  <meta property="og:url" content="${escapeHtml(ogUrl || canonical)}"/>
   <style>
     body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.6;color:#1f2937;max-width:880px;margin:0 auto;padding:24px}
     h1{font-size:1.9rem;color:#0f172a}h2{font-size:1.35rem;margin-top:2rem;color:#0f172a}h3{font-size:1.05rem}

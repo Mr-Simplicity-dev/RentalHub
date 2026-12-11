@@ -8,15 +8,10 @@ const PropertyShareButton = ({ property, detailLink, className = '' }) => {
 
   const shareUrl = useMemo(() => {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    return `${origin}${detailLink}`;
+    return origin+detailLink+(detailLink.includes('?')?'&':'?')+'share=video';
   }, [detailLink]);
 
-  const locationLabel = [property?.area, property?.city, property?.state_name]
-    .filter(Boolean)
-    .join(', ');
-  const shareTitle = locationLabel
-    ? `${property?.title} in ${locationLabel}`
-    : property?.title || t('property_share.fallback_title', 'Property listing');
+  const shareTitle = property?.state_name ? t('property_share.verified_in','Verified rental home in {{state}}',{state:property.state_name}) : t('property_share.fallback_title','Property listing');
   const shareText = t('property_share.text', 'Check out this property on Amana RentalHub NG: {{title}}', { title: shareTitle });
 
   return (

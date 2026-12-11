@@ -2167,6 +2167,7 @@ exports.getPropertyById = async (req, res) => {
       property.tour_job = null;
     }
 
+    try { property.marketing_video=await require('../config/utils/propertyMarketingVideo').getAdminMarketing(id); } catch { property.marketing_video=null; }
     res.json({ success: true, data: property });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to load property' });
@@ -2966,6 +2967,23 @@ exports.unfeatureProperty = async (req, res) => {
       message: err.message || 'Failed to unfeature property',
     });
   }
+};
+
+exports.reviewPropertyMarketingVideo = async (req,res) => {
+  const id=Number(req.params.id), asset=req.body?.asset_public_id, approved=req.body?.approved;
+  if(!Number.isInteger(id)||id<=0||!require('../config/utils/propertyMarketingVideo').safeAsset(asset)||typeof approved!=='boolean')return res.status(400).json({success:false,message:'Select the exact marketing video and a review decision.'});
+  let client;
+  try {
+    await ensurePropertyOperationSchema();
+    const scope=await buildPropertyScopeClause(req.user);
+    const clause=scope.clause.replace(/\$(\d+)/g,(_,n)=>String.fromCharCode(36)+(Number(n)+4));
+    client=await db.connect();await client.query('BEGIN');
+    const result=await client.query(`UPDATE property_marketing_videos m SET reviewed_by=CASE WHEN $3::boolean THEN $2::integer ELSE NULL END,reviewed_at=CASE WHEN $3::boolean THEN NOW() ELSE NULL END
+      WHERE m.property_id=$1 AND m.asset_public_id=$4 AND EXISTS(SELECT 1 FROM properties p WHERE p.id=m.property_id AND p.deleted_at IS NULL AND p.video_url=m.source_video_url AND m.source_snapshot=${require('../config/utils/propertyMarketingVideo').snapshotSql} AND EXISTS(SELECT 1 FROM property_tour_jobs j WHERE j.property_id=p.id AND j.request_version=m.source_request_version) ${clause}) RETURNING property_id`,[id,req.user.id,approved,asset,...scope.params]);
+    if(!result.rows.length){await client.query('ROLLBACK');return res.status(409).json({success:false,message:'The video changed or is outside your assigned area. Reload before reviewing.'});}
+    await client.query("INSERT INTO property_operations(property_id,actor_id,actor_name,event_type,note,metadata) VALUES($1,$2,$3,$4,$5,$6::jsonb)",[id,req.user.id,getOperationActorName(req.user),approved?'property_marketing_video_approved':'property_marketing_video_revoked',approved?'Confirmed the video contains no private contact or address details.':'Public marketing permission withdrawn.',JSON.stringify({asset_public_id:asset})]);
+    await client.query('COMMIT');return res.json({success:true,message:approved?'Marketing video approved for public sharing when the property is available.':'Marketing video access withdrawn.'});
+  }catch(error){if(client)try{await client.query('ROLLBACK')}catch{};return res.status(error.statusCode||500).json({success:false,message:'Could not record marketing review.'});}finally{client?.release();}
 };
 
 // POST /api/admin/properties/:id/rebuild-tour

@@ -1,0 +1,10 @@
+require('dotenv').config();
+const { runPropertyTourJobs }=require('../jobs/propertyTourJobs');
+const { canStartTour }=require('../config/utils/propertyTourCapacityGuard');
+const { stopActiveTourEncoders }=require('../config/utils/propertyTourVideo');
+const db=require('../config/middleware/database');
+if(process.env.PROPERTY_TOUR_EXTERNAL_WORKERS!=='true')throw Error('Set PROPERTY_TOUR_EXTERNAL_WORKERS=true on the API and worker before running a separate worker.');
+let stopping=false;
+const stop=()=>{stopping=true;stopActiveTourEncoders();};
+process.once('SIGTERM',stop);process.once('SIGINT',stop);
+(async()=>{while(!stopping){await runPropertyTourJobs({canStart:options=>!stopping&&canStartTour(options),concurrency:Number(process.env.PROPERTY_TOUR_CONCURRENCY)||2});if(!stopping)await new Promise(resolve=>setTimeout(resolve,30000));}if(typeof db.close==='function')await db.close();process.exit(0);})().catch(error=>{console.error(error.message);process.exit(1);});

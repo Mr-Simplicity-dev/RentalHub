@@ -1417,7 +1417,33 @@ const joinSegments = async ({ binary, outputPath, segments, reqLogger }) => {
   return fs.existsSync(outputPath) ? outputPath : null;
 };
 
+const probeTourDuration = (file) => {
+  const binary = resolveFfmpegPath();
+  for (const probe of [path.join(path.dirname(binary || ''), process.platform === 'win32' ? 'ffprobe.exe' : 'ffprobe'), '/usr/bin/ffprobe','ffprobe']) {
+    try { const result=spawnSync(probe,['-v','error','-show_entries','format=duration:stream=codec_type,width,height,codec_name','-of','json',file],{encoding:'utf8',timeout:10000,windowsHide:true});
+      if (result.status===0) return JSON.parse(result.stdout); } catch {}
+  }
+  return null;
+};
+const createMarketingVideo = async ({inputPath,outputPath}) => {
+  const binary=resolveFfmpegPath(), source=probeTourDuration(inputPath);
+  const duration=Number(source?.format?.duration);
+  if (!binary || !Number.isFinite(duration) || duration<=0 || duration>180) return null;
+  const hasAudio=source.streams?.some(s=>s.codec_type==='audio');
+  for (const targetBytes of [7400000,5800000]) {
+    const rate=Math.max(160,Math.floor(targetBytes*8/duration/1000-112));
+    try { await runProcess(binary,['-y','-i',inputPath,'-map','0:v:0','-map','0:a:0?','-vf','scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1','-c:v','libx264','-preset','veryfast','-profile:v','main','-bf','0','-pix_fmt','yuv420p','-b:v',rate+'k','-maxrate',rate+'k','-bufsize',2*rate+'k','-c:a','aac','-b:a','96k','-movflags','+faststart',outputPath],{timeoutMs:180000});
+      const meta=probeTourDuration(outputPath),v=meta?.streams?.find(s=>s.codec_type==='video');
+      const size=fs.statSync(outputPath).size;
+      if (size>0 && size<=8000000 && v?.width===1280 && v?.height===720 && v?.codec_name==='h264' && Math.abs(Number(meta.format.duration)-duration)<=Math.max(.5,duration*.015) && (!hasAudio || meta.streams.some(s=>s.codec_type==='audio'&&s.codec_name==='aac'))) return {path:outputPath,bytes:size,duration};
+    } catch {}
+  }
+  try { fs.unlinkSync(outputPath); } catch {}
+  return null;
+};
+
 module.exports = {
+  createMarketingVideo,
   createTourVideo,
   verifyCompleteTour,
   isFfmpegAvailable,

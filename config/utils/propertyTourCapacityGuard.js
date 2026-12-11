@@ -8,9 +8,12 @@ function availableMemoryBytes() {
   } catch {}
   return os.freemem();
 }
-function canStartTour({ availableBytes = availableMemoryBytes(), load = os.loadavg()[0],
+function availableDiskBytes() {
+  try { const disk=fs.statfsSync(os.tmpdir());return Number(disk.bavail)*Number(disk.bsize); } catch { return 0; }
+}
+function canStartTour({ diskBytes = availableDiskBytes(), availableBytes = availableMemoryBytes(), load = os.loadavg()[0],
     cpuCount = os.cpus().length, minAvailableMB = 5120, maxLoadRatio = 0.8, reservedJobs = 0 } = {}) {
-  return availableBytes >= (minAvailableMB + reservedJobs * 1536) * 1024 * 1024 &&
+  return diskBytes >= (10 + reservedJobs * 2) * 1024 ** 3 && availableBytes >= (minAvailableMB + reservedJobs * 1536) * 1024 * 1024 &&
     Number(load) + reservedJobs * 2 <= Math.max(1, cpuCount) * maxLoadRatio;
 }
-module.exports = { canStartTour, availableMemoryBytes };
+module.exports = { canStartTour, availableMemoryBytes, availableDiskBytes };

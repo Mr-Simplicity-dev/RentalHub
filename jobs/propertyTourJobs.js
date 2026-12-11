@@ -242,7 +242,7 @@ const runPropertyTourJobs = async ({ canStart = () => true, concurrency = 1 } = 
 let started = false;
 
 const startPropertyTourJobs = () => {
-  if (started) return;
+  if (started || process.env.PROPERTY_TOUR_EXTERNAL_WORKERS === 'true') return;
   started = true;
 
   // Only one worker should own the timer in a pm2 cluster.

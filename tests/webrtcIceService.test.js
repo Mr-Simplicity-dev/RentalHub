@@ -20,3 +20,9 @@ test('existing endpoint stays authenticated and relay responses are not cached',
  const headers={};const res={set(k,v){headers[k]=v;return this;},json(data){return data;},status(){return this;}};
  iceServersHandler({user:{id:42}},res);assert.equal(headers['Cache-Control'],'no-store, private');
 });
+
+test('relay pool distributes users and signs each relay separately without disclosing secrets',()=>{
+ const groups=Array.from({length:4},(_,i)=>({urls:['turn:relay'+i+'.example:3478'],secret:'test-secret-'+i}));const seen=new Set();const readFile=()=>JSON.stringify({relays:groups});
+ for(let id=1;id<=100;id++){const entries=buildIceServers({userId:id,env:{},readFile}).slice(2);assert.equal(entries.length,2);seen.add(entries[0].urls[0]);assert.notEqual(entries[0].urls[0],entries[1].urls[0]);for(const entry of entries){const group=groups.find(g=>g.urls[0]===entry.urls[0]);assert.equal(entry.credential,crypto.createHmac('sha1',group.secret).update(entry.username).digest('base64'));assert.equal(JSON.stringify(entry).includes(group.secret),false);}}
+ assert.equal(seen.size,4);assert.throws(()=>buildIceServers({env:{},readFile}),/Authenticated/);
+});

@@ -19,6 +19,17 @@ const logger = require('../config/utils/logger');
  * All admin routes require authentication
  */
 router.use(authenticate);
+router.get('/capacity',superAdminOnly,require('../config/utils/twoFactor').requirePrivilegedMfa,async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  try { const db=require('../config/middleware/database'), guard=require('../config/utils/propertyTourCapacityGuard'), os=require('node:os'), fs=require('node:fs');
+    const queue=(await db.query("SELECT status,COUNT(*)::int AS count FROM property_tour_jobs GROUP BY status")).rows;
+    const completed=(await db.query("SELECT COUNT(*)::int AS count FROM property_tour_jobs WHERE status='done' AND updated_at>NOW()-INTERVAL '24 hours'")).rows[0]?.count||0;
+    const calls=(await db.query("SELECT call_type,COUNT(*)::int AS count FROM call_sessions WHERE status IN ('ringing','accepted') GROUP BY call_type")).rows;
+    let relayGroups=0;try{const cfg=JSON.parse(fs.readFileSync('/etc/rentalhub/turn.json','utf8'));relayGroups=Array.isArray(cfg.relays)?cfg.relays.filter(r=>r?.secret&&r?.urls?.length).length:cfg.urls?.length&&cfg.secret?1:0;}catch{}
+    if(process.env.TURN_URL)relayGroups=1;
+    return res.json({success:true,data:{queue,calls,completed_24h:completed,relay_groups:relayGroups,cpu_cores:os.cpus().length,load_1m:os.loadavg()[0],available_memory_mb:Math.floor(guard.availableMemoryBytes()/1048576),available_disk_mb:Math.floor(guard.availableDiskBytes()/1048576),video_capacity_available:guard.canStartTour(),external_video_workers:process.env.PROPERTY_TOUR_EXTERNAL_WORKERS==='true'}});
+  }catch{return res.status(503).json({success:false,message:'Capacity status temporarily unavailable.'});}
+});
 router.get('/background-jobs',superAdminOnly,require('../config/utils/twoFactor').requirePrivilegedMfa,async(req,res)=>{
  res.set('Cache-Control','no-store');try{const db=require('../config/middleware/database');const leader=(await db.query("SELECT * FROM background_job_runtime WHERE app='rentalhub'")).rows[0]||null;const jobs=leader?(await db.query('SELECT * FROM background_job_status WHERE registered_by=$1 ORDER BY job_key',[leader.owner_id])).rows:[];res.json({success:true,data:{leader,jobs,healthy:!!leader&&leader.status==='leader'&&Date.now()-new Date(leader.heartbeat_at).getTime()<45000}});}catch(e){res.status(503).json({message:'Background job status is temporarily unavailable.'});}
 });
@@ -122,6 +133,8 @@ router.get(
   requireAdminOrSuperAdmin,
   adminController.getPropertyById
 );
+
+router.patch('/properties/:id/marketing-review', requireAdminOrSuperAdmin, require('../config/middleware/securityRateLimiters').sensitiveActionLimiter, adminController.reviewPropertyMarketingVideo);
 
 // ✅ Approve property
 router.patch(

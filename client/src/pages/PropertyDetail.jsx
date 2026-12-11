@@ -9,6 +9,7 @@ import { paymentService } from '../services/paymentService';
 import { useAuth } from '../hooks/useAuth';
 import { useSocket } from '../hooks/useSocket';
 import { toast } from 'react-toastify';
+import PropertyShareButton from '../components/properties/PropertyShareButton';
 import Loader from '../components/common/Loader';
 import Modal from '../components/common/Modal';
 import DisputeCreationModal from '../components/DisputeCreationModal';
@@ -445,6 +446,7 @@ const PropertyDetail = () => {
         <script type="application/ld+json">{safeStructuredJson(propertySchema)}</script>
       </Helmet>
 
+      <div className="mb-4 flex justify-end"><PropertyShareButton property={property} detailLink={'/properties/'+property.id} /></div>
       {/* Image Gallery */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
         {property.photos && property.photos.length > 0 ? (

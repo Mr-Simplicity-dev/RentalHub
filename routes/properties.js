@@ -46,6 +46,13 @@ const uploadOwnershipDoc = multer({
 
 // Get all states
 router.get('/states', propertyController.getAllStates);
+router.get('/:propertyId(\\d+)/marketing-video', async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  try {const service=require('../config/utils/propertyMarketingVideo');const row=await service.getPublicMarketing(req.params.propertyId);const url=row&&service.signedUrl(row.asset_public_id,req.query.download==='1');if(!url)return res.status(404).json({success:false,message:'Marketing video is not available.'});return res.redirect(302,url);}
+  catch{return res.status(503).json({success:false,message:'Marketing video temporarily unavailable.'});}
+});
+
+router.get('/:id(\\d+)/share', require('./publicPropertySeoRoutes').renderPropertyPreview);
 
 // Browse properties (limited info for non-subscribers)
 router.get('/browse', optionalAuthenticate, propertyController.browseProperties);

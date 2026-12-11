@@ -356,6 +356,14 @@ const AdminPropertyDetail = () => {
         {!property.video_url && clips.length === 0 && (
           <p className="text-sm text-gray-500">No captured clips have been attached to this property.</p>
         )}
+        <section className="space-y-2 rounded-lg border border-slate-200 p-3">
+          <h4 className="font-semibold">Public marketing video</h4>
+          {property.marketing_video?.preview_url ? <>
+            <video controls playsInline preload="none" className="w-full rounded-lg" src={property.marketing_video.preview_url} />
+            <p className="text-sm text-slate-600">{property.marketing_video.reviewed_at?'Approved for public sharing when the listing is available.':'Watch the entire clip. Confirm it has no exact address, private phone/email, faces or other identifying information before publishing.'}</p>
+            <button type="button" className="btn btn-secondary" disabled={working} onClick={async()=>{const approved=!property.marketing_video.reviewed_at;if(approved&&!window.confirm('I reviewed the entire video and confirmed it contains no private contact, exact address or identifying details.'))return;setWorking(true);try{await api.patch('/admin/properties/'+id+'/marketing-review',{asset_public_id:property.marketing_video.asset_public_id,approved});toast.success(approved?'Marketing video approved':'Marketing sharing withdrawn');await loadProperty({silent:true});}catch(err){toast.error(err.response?.data?.message||'Unable to save review');}finally{setWorking(false);}}}>{property.marketing_video.reviewed_at?'Withdraw public video':'Approve marketing video'}</button>
+          </> : <p className="text-sm text-slate-600">No marketing copy yet. Rebuild the automatic tour to prepare one.</p>}
+        </section>
         <button
           type="button"
           onClick={rebuildTour}

@@ -6,6 +6,7 @@ const db = require('../middleware/database');
 const logger = require('./logger');
 const {
   createTourVideo,
+  createMarketingVideo,
   isFfmpegAvailable,
   makeScratchDir,
   cleanupScratchDir,
@@ -416,6 +417,10 @@ const generatePropertyTour = async ({ propertyId, force = false, requestVersion 
       );
       if (attached.rowCount !== 1) return false;
 
+      try {
+        const marketing = await createMarketingVideo({inputPath: produced,outputPath:path.join(scratch,'marketing.mp4')});
+        if (marketing && await stillCurrent()) await require('./propertyMarketingVideo').uploadMarketingVideo({propertyId:id,sourceVideoUrl:videoUrl,sourceProperty:property,requestVersion,video:marketing});
+      } catch (error) { reqLogger.warn?.('Marketing copy could not be prepared; the main tour remains available.',{code:error.code||'MARKETING_FAILED'}); }
       reqLogger.info?.(`Property tour video generated for #${id}`);
       return true;
     } finally {

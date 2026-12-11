@@ -27,9 +27,9 @@ test('final video verification rejects shortened, wrong-resolution, or missing r
 
 test('video queue pauses before starting work when memory or CPU headroom is insufficient', () => {
   const gb = 1024 ** 3;
-  assert.equal(canStartTour({availableBytes:9*gb,load:2,cpuCount:6}),true);
-  assert.equal(canStartTour({availableBytes:4*gb,load:2,cpuCount:6}),false);
-  assert.equal(canStartTour({availableBytes:9*gb,load:5,cpuCount:6}),false);
+  assert.equal(canStartTour({diskBytes:100*gb,availableBytes:9*gb,load:2,cpuCount:6}),true);
+  assert.equal(canStartTour({diskBytes:100*gb,availableBytes:4*gb,load:2,cpuCount:6}),false);
+  assert.equal(canStartTour({diskBytes:100*gb,availableBytes:9*gb,load:5,cpuCount:6}),false);
 });
 
 test('real PostgreSQL queue waits for all declared clips, then claims exactly once; legacy pending jobs wait for grace period', async () => {
@@ -109,7 +109,9 @@ test('anonymous property candidate cache isolates filters, refreshes invalid pag
 
 test('capacity reservation keeps enough memory and CPU for a second video', () => {
   const gb=1024**3;
-  assert.equal(canStartTour({availableBytes:9*gb,load:2,cpuCount:6,reservedJobs:1}),true);
-  assert.equal(canStartTour({availableBytes:6*gb,load:2,cpuCount:6,reservedJobs:1}),false);
-  assert.equal(canStartTour({availableBytes:9*gb,load:3,cpuCount:6,reservedJobs:1}),false);
+  assert.equal(canStartTour({diskBytes:100*gb,availableBytes:9*gb,load:2,cpuCount:6,reservedJobs:1}),true);
+  assert.equal(canStartTour({diskBytes:100*gb,availableBytes:6*gb,load:2,cpuCount:6,reservedJobs:1}),false);
+  assert.equal(canStartTour({diskBytes:100*gb,availableBytes:9*gb,load:3,cpuCount:6,reservedJobs:1}),false);
 });
+
+test('video admission pauses when scratch storage falls below reserve',()=>{const gb=1024**3;assert.equal(canStartTour({diskBytes:9*gb,availableBytes:10*gb,load:0,cpuCount:6}),false);assert.equal(canStartTour({diskBytes:11*gb,availableBytes:10*gb,load:0,cpuCount:6,reservedJobs:1}),false);});
