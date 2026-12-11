@@ -897,14 +897,14 @@ const buildClipArgs = ({
   // Each clip: scale to fill, steady the handheld shake, slow to half speed,
   // pad/trim to the slot length.
   clipPaths.forEach((clipPath, index) => {
-    const stabilise = STABILISE_CLIPS ? 'deshake=rx=24:ry=24,' : '';
+    const stabilise = STABILISE_CLIPS ? 'deshake=rx=32:ry=32,' : '';
     filters.push(
       `[${index}:v]scale=${OUTPUT_WIDTH}:${OUTPUT_HEIGHT}:force_original_aspect_ratio=increase,` +
         `crop=${OUTPUT_WIDTH}:${OUTPUT_HEIGHT},` +
         `fps=${OUTPUT_FPS},` +
         stabilise +
         `eq=brightness=0.01:contrast=1.03:saturation=1.03,` +
-        `setpts=${(1 / CLIP_SLOWDOWN).toFixed(4)}*PTS,` +
+        `setpts=${CLIP_SLOWDOWN.toFixed(4)}*PTS,` +
         `tpad=stop_mode=clone:stop_duration=${CLIP_SLOT_SECONDS},` +
         `trim=duration=${CLIP_SLOT_SECONDS},setpts=PTS-STARTPTS[clip${index}]`
     );

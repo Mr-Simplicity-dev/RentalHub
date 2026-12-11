@@ -52,6 +52,8 @@ test('clip reel carries the captured room label into ffmpeg', () => {
   const filters = args[args.indexOf('-filter_complex') + 1];
   assert.match(filters, /text='Kitchen'/);
   assert.match(filters, /text='Bedroom'/);
+  assert.match(filters, /deshake=rx=32:ry=32/);
+  assert.match(filters, /setpts=2\.0000\*PTS/);
 });
 
 test('public count cache coalesces concurrent loads, isolates filters and expires; private requests always read directly', async () => {
