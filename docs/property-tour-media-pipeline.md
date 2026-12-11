@@ -2,7 +2,7 @@
 
 How automatic property-tour videos are built, and how to configure the optional
 audio, multi-aspect and photo-quality layers. Everything here is **best effort**:
-a failure in any step downgrades the tour, it never blocks a listing.
+a failure in a required section retries the tour, but never blocks a listing.
 
 ## Order of work
 
@@ -34,7 +34,7 @@ written to `properties.video_variants` as `[{ format, label, url }]`.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `PROPERTY_TOUR_RESOLUTION` | `4k` | `1080p`, `4k`, `8k` master size |
+| `PROPERTY_TOUR_RESOLUTION` | `1080p` | `1080p`, `4k`, `8k` master size |
 | `PROPERTY_TOUR_OUTPUT_FORMATS` | `16:9` | comma list of `16:9,9:16,4:5` variants |
 | `PROPERTY_TOUR_ENHANCE_PHOTOS` | `true` | light eq/unsharp pass on stills |
 | `PROPERTY_TOUR_MIN_PHOTO_WIDTH` | `640` | reject smaller photos |
@@ -71,6 +71,12 @@ so re-running a tour does not re-bill the provider.
   library for licence auditing.
 - Mix settings (`music_enabled`, `default_volume`, `ducking_enabled`,
   `ducking_volume`) live in `property_tour_music_settings` (single row).
+
+## Capacity protection
+
+Full HD is the default master resolution. The optional 4K and 8K settings remain available. The renderer decodes each still once, reuses public branded intro templates and outro segments (not property-specific text), and uses a faster encoder preset at 1080p. Original uploaded photos and clips are unchanged.
+
+The elected background worker can render up to two tours concurrently (PROPERTY_TOUR_CONCURRENCY=1 for a conservative limit). It checks memory and CPU load before each claim and uses low-priority, thread-limited FFmpeg. Property submission and searches do not wait for rendering. Landlords can see the video preparation status in My Properties.
 
 ## Structured features
 

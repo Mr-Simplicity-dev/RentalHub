@@ -130,6 +130,7 @@ const MyProperties = () => {
               <div>
                 <div className="font-semibold">{p.title}</div>
                 <div className="text-sm text-gray-600">{p.city}, {p.state_name}</div>
+                {(p.tour_status || p.video_url) && <p className="mt-1 text-xs text-slate-600" role="status">{p.tour_status === 'failed' ? t('my_properties.tour_failed', 'Property video needs attention') : ['pending', 'processing'].includes(p.tour_status) ? t('my_properties.tour_preparing', 'Property video is being prepared') : p.video_url ? t('my_properties.tour_ready', 'Property video ready') : t('my_properties.tour_preparing', 'Property video is being prepared')}</p>}
                 {isRejected && p.rejection_reason && (
                   <p className="mt-1 text-xs text-red-600">{t('appeal.reason_label')} {p.rejection_reason}</p>
                 )}

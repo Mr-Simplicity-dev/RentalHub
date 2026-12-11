@@ -19,10 +19,9 @@ const MAX_ATTEMPTS = Math.max(1, Number(process.env.PROPERTY_TOUR_MAX_ATTEMPTS) 
 const BATCH_SIZE = Math.max(1, Math.min(10, Math.floor(Number(process.env.PROPERTY_TOUR_BATCH_SIZE) || 3)));
 const STALE_MINUTES = Math.max(120, Math.min(1440, Math.floor(Number(process.env.PROPERTY_TOUR_STALE_MINUTES) || 120)));
 
-let schemaReady = false;
+let schemaReady = false, schemaTask = null;
 
-const ensureTourJobSchema = async () => {
-  if (schemaReady) return;
+const initializeTourJobSchema = async () => {
 
   await db.query(`
     CREATE TABLE IF NOT EXISTS property_tour_jobs (
@@ -50,7 +49,14 @@ const ensureTourJobSchema = async () => {
       ON property_tour_jobs(status, updated_at ASC)
   `);
 
+  await db.query(`CREATE INDEX IF NOT EXISTS idx_property_tour_jobs_pending_order
+      ON property_tour_jobs(created_at, id) WHERE status = 'pending'`);
   schemaReady = true;
+};
+const ensureTourJobSchema = async () => {
+  if (schemaReady) return;
+  if (!schemaTask) schemaTask = initializeTourJobSchema().finally(() => { schemaTask = null; });
+  return schemaTask;
 };
 
 const isGeneratedTourUrl = (url) => /\/property_tour_/i.test(String(url || ''));
@@ -110,7 +116,7 @@ const claimJobs = async (limit, excluded = []) => {
                OR (p.tour_expected_clip_count IS NULL AND property_tour_jobs.updated_at <= NOW() - INTERVAL '2 minutes')
              )
          )
-       ORDER BY created_at ASC
+       ORDER BY created_at ASC, id ASC
        LIMIT $2
        FOR UPDATE SKIP LOCKED
      )
@@ -132,7 +138,7 @@ const recoverInterruptedJobs = async () => {
   `, [MAX_ATTEMPTS, STALE_MINUTES]);
 };
 
-const runPropertyTourJobs = async ({ canStart = () => true } = {}) => {
+const runPropertyTourJobs = async ({ canStart = () => true, concurrency = 1 } = {}) => {
   if (running) return { skipped: true, reason: 'TOUR_ALREADY_RUNNING' };
   running = true;
   try {
@@ -140,11 +146,9 @@ const runPropertyTourJobs = async ({ canStart = () => true } = {}) => {
     await recoverInterruptedJobs();
     let processed = 0, succeeded = 0;
     const attempted = [];
-    for (let index = 0; index < BATCH_SIZE; index++) {
-      if (!canStart()) return processed ? { processed, succeeded } : { skipped: true, reason: "TOUR_WAITING_FOR_CAPACITY" };
-      const [job] = await claimJobs(1, attempted);
-      if (!job) break;
-      attempted.push(job.id);
+    let waitingForCapacity = false;
+    const maxParallel = Math.max(1, Math.min(2, Math.floor(Number(concurrency) || 1)));
+    const processJob = async (job) => {
       processed += 1;
       let produced = false;
       try {
@@ -183,7 +187,7 @@ const runPropertyTourJobs = async ({ canStart = () => true } = {}) => {
            WHERE id = $1`,
           [job.id]
         );
-        continue;
+        return;
       }
 
       if (produced) {
@@ -210,8 +214,23 @@ const runPropertyTourJobs = async ({ canStart = () => true } = {}) => {
          WHERE id=$1 AND request_version > $2 AND status='processing'`,
         [job.id, claimedVersion]
       );
+    };
+    for (let index = 0; index < BATCH_SIZE;) {
+      const group = [];
+      while (group.length < maxParallel && index < BATCH_SIZE) {
+        if (!canStart({ reservedJobs: group.length })) { waitingForCapacity = true; break; }
+        const [job] = await claimJobs(1, attempted);
+        if (!job) break;
+        attempted.push(job.id);
+        group.push(job);
+        index++;
+      }
+      if (!group.length) break;
+      const outcomes = await Promise.allSettled(group.map(processJob));
+      const failed = outcomes.find(outcome=>outcome.status==='rejected');
+      if (failed) throw failed.reason;
     }
-    return { processed, succeeded };
+    return !processed && waitingForCapacity ? { skipped: true, reason: 'TOUR_WAITING_FOR_CAPACITY' } : { processed, succeeded };
   } catch (error) {
     logger.error('Property tour job error:', error);
     return { processed: 0, succeeded: 0, errors: 1 };
@@ -233,12 +252,12 @@ const startPropertyTourJobs = () => {
     Math.max(30, Number(process.env.PROPERTY_TOUR_TICK_SECONDS) || 120) * 1000;
 
   const timer = setInterval(() => {
-    return runPropertyTourJobs({ canStart: require("../config/utils/propertyTourCapacityGuard").canStartTour });
+    return runPropertyTourJobs({ canStart: require("../config/utils/propertyTourCapacityGuard").canStartTour, concurrency: Number(process.env.PROPERTY_TOUR_CONCURRENCY) || 2 });
   }, intervalMs);
   if (typeof timer.unref === 'function') timer.unref();
 
   setTimeout(() => {
-    return runPropertyTourJobs({ canStart: require("../config/utils/propertyTourCapacityGuard").canStartTour });
+    return runPropertyTourJobs({ canStart: require("../config/utils/propertyTourCapacityGuard").canStartTour, concurrency: Number(process.env.PROPERTY_TOUR_CONCURRENCY) || 2 });
   }, 45000).unref?.();
 };
 

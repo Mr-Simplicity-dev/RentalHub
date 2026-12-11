@@ -2229,6 +2229,7 @@ exports.getMyProperties = async (req, res) => {
     });
     if (!managerContext) return;
 
+    await require('../jobs/propertyTourJobs').ensureTourJobSchema();
     const landlordUserId = managerContext.landlordUserId;
     const { page = 1, limit = 20, status } = req.query;
     const offset = (page - 1) * limit;
@@ -2246,6 +2247,7 @@ exports.getMyProperties = async (req, res) => {
     const result = await db.query(
       `SELECT 
         p.*, s.state_name, s.state_code,
+        (SELECT status FROM property_tour_jobs WHERE property_id=p.id) AS tour_status,
         ${effectiveFeaturedSelect('p')} AS featured_active,
         (SELECT status FROM property_update_requests WHERE property_id=p.id ORDER BY created_at DESC,id DESC LIMIT 1) AS update_request_status,
         (SELECT photo_url FROM property_photos 

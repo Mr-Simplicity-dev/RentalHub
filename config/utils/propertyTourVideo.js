@@ -22,25 +22,22 @@ const logger = require('./logger');
  * upload must never affect the listing itself.
  */
 
-// 4K master. Phone screens are small, but a sharp master survives being
-// re-encoded by WhatsApp, Instagram and YouTube without turning to mush.
-// Output resolution. Default 4K; set PROPERTY_TOUR_RESOLUTION=8k for the
-// 7680x4320 master. 8K encoding is roughly four times the work of 4K, so it is
-// opt-in rather than the default.
-const RESOLUTION = String(process.env.PROPERTY_TOUR_RESOLUTION || '4k').toLowerCase();
+// Full HD is the default; higher resolutions remain explicit opt-ins.
+const RESOLUTION = String(process.env.PROPERTY_TOUR_RESOLUTION || '1080p').toLowerCase();
 const RESOLUTIONS = {
   '1080p': { width: 1920, height: 1080 },
   '4k': { width: 3840, height: 2160 },
   '8k': { width: 7680, height: 4320 },
 };
-const CHOSEN = RESOLUTIONS[RESOLUTION] || RESOLUTIONS['4k'];
+const CHOSEN = RESOLUTIONS[RESOLUTION] || RESOLUTIONS['1080p'];
 
 const OUTPUT_WIDTH = CHOSEN.width;
 const OUTPUT_HEIGHT = CHOSEN.height;
 const OUTPUT_FPS = 30;
+const ENCODER_PRESET = RESOLUTION === '1080p' ? 'veryfast' : 'medium';
 
 // Output format profiles for multi-aspect rendering (16:9, 9:16, 4:5)
-// Controlled via PROPERTY_TOUR_OUTPUT_FORMATS (comma-separated). Master is still 4K.
+// Controlled via PROPERTY_TOUR_OUTPUT_FORMATS (comma-separated). Master defaults to Full HD.
 const OUTPUT_FORMATS_RAW = String(process.env.PROPERTY_TOUR_OUTPUT_FORMATS || '16:9').toLowerCase();
 const OUTPUT_PROFILES = {
   '16:9': { width: 1920, height: 1080, label: 'landscape' },
@@ -580,7 +577,7 @@ const renderAspectVariants = async ({
           '-filter_complex', filters,
           '-map', '[vout]',
           '-map', '0:a?',
-          '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p',
+          '-c:v', 'libx264', '-preset', ENCODER_PRESET, '-crf', '21', '-pix_fmt', 'yuv420p',
           '-c:a', 'aac', '-b:a', '160k',
           '-movflags', '+faststart', '-r', String(OUTPUT_FPS),
           outputPath,
@@ -765,7 +762,7 @@ const buildIntroArgs = ({
     '-loop', '1', '-t', String(INTRO_SECONDS), '-i', markPath,
     '-filter_complex', filters.join(';'),
     '-map', `[${last}]`,
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p',
+    '-c:v', 'libx264', '-preset', ENCODER_PRESET, '-crf', '18', '-pix_fmt', 'yuv420p',
     '-movflags', '+faststart', '-r', String(OUTPUT_FPS),
     outputPath,
   ];
@@ -828,7 +825,7 @@ const buildOutroArgs = ({ outputPath, markPath, fontPath, phone }) => {
     '-loop', '1', '-t', String(OUTRO_SECONDS), '-i', markPath,
     '-filter_complex', filters.join(';'),
     '-map', '[v]',
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p',
+    '-c:v', 'libx264', '-preset', ENCODER_PRESET, '-crf', '18', '-pix_fmt', 'yuv420p',
     '-movflags', '+faststart', '-r', String(OUTPUT_FPS),
     outputPath,
   ];
@@ -853,6 +850,47 @@ const encodeSegment = async (binary, args, label, reqLogger) => {
     reqLogger.warn?.(`Property tour ${label} failed: ${error.message}`);
     return false;
   }
+};
+
+const brandSegments = new Map();
+const cachedBrandSegment = async ({key, outputPath, build}) => {
+  let entry = brandSegments.get(key);
+  if (!entry) {
+    entry = (async () => {
+      if (!await build()) throw new Error('Brand segment failed');
+      return fs.statSync(outputPath).size <= 8*1024*1024 ? fs.readFileSync(outputPath) : null;
+    })();
+    brandSegments.set(key, entry);
+    while (brandSegments.size > 8) brandSegments.delete(brandSegments.keys().next().value);
+  }
+  try {
+    const video = await entry;
+    if (!video) {
+      if (brandSegments.get(key) === entry) brandSegments.delete(key);
+      return fs.existsSync(outputPath) || await build();
+    }
+    fs.writeFileSync(outputPath, video);
+    return true;
+  } catch {
+    if (brandSegments.get(key) === entry) brandSegments.delete(key);
+    return false;
+  }
+};
+const brandAssetKey = (markPath, fontPath, values) => JSON.stringify([
+  OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS, ENCODER_PRESET, INTRO_SECONDS, OUTRO_SECONDS,
+  markPath, fs.statSync(markPath).mtimeMs, fontPath, fontPath ? fs.statSync(fontPath).mtimeMs : null,
+  BRAND_NAME, BRAND_DOMAIN, BRAND_EMAIL, ...values
+]);
+const buildPersonalIntroArgs = ({basePath, outputPath, title, location, facts, propertyType, fontPath}) => {
+  const theme = resolveIntroTheme(propertyType);
+  const scale = OUTPUT_HEIGHT / 2160;
+  const panelTop = OUTPUT_HEIGHT - Math.round(620 * scale);
+  const alpha = 'min(1,max(0,(t-2.15)/0.6))';
+  const lines = [[title,104,130,'white'],[location,58,280,theme.accent],[facts,56,390,'white']];
+  const filters = lines.filter(([value])=>value).map(([value,size,y,color]) => withFont(
+    "drawtext=text='"+escapeDrawText(value)+"':fontsize="+Math.round(size*scale)+":fontcolor="+color+":x="+Math.round(70*scale)+":y="+(panelTop+Math.round(y*scale))+":alpha='"+alpha+"':shadowcolor=black@0.7:shadowx=2:shadowy=2",fontPath));
+  if (!filters.length) return ['-y','-i',basePath,'-c:v','copy',outputPath];
+  return ['-y','-i',basePath,'-vf',filters.join(','),'-c:v','libx264','-preset',ENCODER_PRESET,'-crf','18','-pix_fmt','yuv420p','-movflags','+faststart',outputPath];
 };
 
 /**
@@ -976,7 +1014,7 @@ const buildClipArgs = ({
     '-filter_complex', filters.join(';'),
     '-map', `[${layered}]`,
     '-t', clipDuration.toFixed(2),
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p',
+    '-c:v', 'libx264', '-preset', ENCODER_PRESET, '-crf', '19', '-pix_fmt', 'yuv420p',
     '-movflags', '+faststart', '-r', String(OUTPUT_FPS),
     outputPath,
   ];
@@ -1053,8 +1091,7 @@ const createTourVideo = async ({
     if (hasPhotos) {
     const tourInputs = ['-y'];
     photoPaths.forEach((photoPath, index) => {
-      const key = shotKeys[index] || (labels[index] && labels[index].key) || null;
-      tourInputs.push('-loop', '1', '-t', String(shotPlan(index, key).hold + CROSSFADE), '-i', photoPath);
+      tourInputs.push('-i', photoPath);
     });
     const labelObjects = labels.length && typeof labels[0] === 'object' ? labels : labels.map((l, i) => ({ label: l, key: shotKeys[i] || null }));
     if (markPath) tourInputs.push('-loop', '1', '-t', String(totalTourSeconds(frames, labelObjects)), '-i', markPath);
@@ -1206,7 +1243,7 @@ const createTourVideo = async ({
       '-filter_complex', filters.join(';'),
       '-map', `[${layered}]`,
       '-t', tourDuration.toFixed(2),
-      '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p',
+      '-c:v', 'libx264', '-preset', ENCODER_PRESET, '-crf', '19', '-pix_fmt', 'yuv420p',
       '-movflags', '+faststart', '-r', String(OUTPUT_FPS),
       bodyPath,
     ];
@@ -1226,28 +1263,22 @@ const createTourVideo = async ({
       const introCandidate = path.join(scratch, 'intro.mp4');
       const outroCandidate = path.join(scratch, 'outro.mp4');
 
-      if (
-        await encodeSegment(
-          binary,
-          buildIntroArgs({
-            outputPath: introCandidate,
-            markPath,
-            title,
-            location,
-            tagline: resolveIntroTheme(propertyType).tagline,
-            facts,
-            propertyType,
-            fontPath,
-          }),
-          'intro',
-          reqLogger
-        )
-      ) {
-        introPath = introCandidate;
-      }
-      if (await encodeSegment(binary, buildOutroArgs({ outputPath: outroCandidate, markPath, fontPath, phone }), 'outro', reqLogger)) {
-        outroPath = outroCandidate;
-      }
+      const basePath = path.join(scratch, 'intro-base.mp4');
+      const theme = resolveIntroTheme(propertyType);
+      const baseReady = await cachedBrandSegment({
+        key: brandAssetKey(markPath, fontPath, ['intro', theme.background, theme.accent, theme.tagline]),
+        outputPath: basePath,
+        build: () => encodeSegment(binary, buildIntroArgs({
+          outputPath: basePath, markPath, tagline: theme.tagline, propertyType, fontPath,
+        }), 'intro template', reqLogger),
+      });
+      if (baseReady && await encodeSegment(binary, buildPersonalIntroArgs({
+        basePath, outputPath: introCandidate, title, location, facts, propertyType, fontPath,
+      }), 'personalised intro', reqLogger)) introPath = introCandidate;
+      if (await cachedBrandSegment({
+        key: brandAssetKey(markPath, fontPath, ['outro', phone]), outputPath: outroCandidate,
+        build: () => encodeSegment(binary, buildOutroArgs({ outputPath: outroCandidate, markPath, fontPath, phone }), 'outro', reqLogger),
+      })) outroPath = outroCandidate;
     }
 
     if (Array.isArray(clipPaths) && clipPaths.length) {
@@ -1374,7 +1405,7 @@ const joinSegments = async ({ binary, outputPath, segments, reqLogger }) => {
     [
       '-y',
       '-f', 'concat', '-safe', '0', '-i', listFile,
-      '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p',
+      '-c:v', 'libx264', '-preset', ENCODER_PRESET, '-crf', '19', '-pix_fmt', 'yuv420p',
       '-movflags', '+faststart', '-r', String(OUTPUT_FPS),
       outputPath,
     ],

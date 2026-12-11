@@ -232,6 +232,11 @@ test('valid listing saves against landlord_id, links photos, retries once, and a
     assert.equal(myPropertiesResponse.body.data.length, 1);
     assert.equal(Number(myPropertiesResponse.body.data[0].id), Number(saved.id));
     assert.equal(myPropertiesResponse.body.data[0].primary_photo, photos[0].photo_url);
+    assert.equal(myPropertiesResponse.body.data[0].tour_status, null);
+    await pg.query("INSERT INTO property_tour_jobs(property_id,status) VALUES($1,'pending')", [saved.id]);
+    const preparing = response();
+    await propertyService.getMyProperties(landlordRequest({}), preparing);
+    assert.equal(preparing.body.data[0].tour_status, 'pending');
     assert.equal(Number(myPropertiesResponse.body.data[0].photo_count), 1);
     assert.deepEqual(cleanedUploads, ['test/listing-photo', 'test/listing-photo']);
 

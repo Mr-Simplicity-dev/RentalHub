@@ -106,3 +106,10 @@ test('anonymous property candidate cache isolates filters, refreshes invalid pag
   time=1001;
   assert.deepEqual(await q([1]),[5]);
 });
+
+test('capacity reservation keeps enough memory and CPU for a second video', () => {
+  const gb=1024**3;
+  assert.equal(canStartTour({availableBytes:9*gb,load:2,cpuCount:6,reservedJobs:1}),true);
+  assert.equal(canStartTour({availableBytes:6*gb,load:2,cpuCount:6,reservedJobs:1}),false);
+  assert.equal(canStartTour({availableBytes:9*gb,load:3,cpuCount:6,reservedJobs:1}),false);
+});
