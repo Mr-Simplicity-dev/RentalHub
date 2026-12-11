@@ -33,3 +33,8 @@ Deploy with deploy/expand-call-relay.sh --check then --apply only when idle; bac
 
 Focused call/resource tests: eight passed. No application code was changed; no web or APK build needed.
 
+
+## Verified live deployment
+The conservative run finished the 1080p master in 245.968 seconds (17,880,220 bytes), and marketing copy in 48.906 seconds (7,361,200 bytes, 43.2 seconds); total service runtime 295.182 seconds. Both rounds produced complete output and together returned 7,200 successful isolated searches. Test units stopped.
+
+Deployment ac377f2 was fast-forwarded to the VPS. Preflight found no active relay allocations. Only coturn restarted; new limits and firewall rule confirmed, previous config backed up privately. Health, browse, featured and search endpoints all returned HTTP 200; coturn, dedicated video worker, nginx, PostgreSQL, Redis and PM2 remained active. Authenticated live relay smoke sent and received all 50 test packets (no customer call). Monitoring reported 120 configured allocations and 33,554,432 bytes/second reservation. No APK built.
