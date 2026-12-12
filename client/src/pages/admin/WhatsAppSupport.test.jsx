@@ -40,3 +40,21 @@ test('quote preview opens an older message and agent can reply to it',async()=>{
  await act(async()=>fireEvent.click(within(container).getByRole('button',{name:'Send human reply'})));
  expect(api.post).toHaveBeenCalledWith('/whatsapp-support/4/reply',expect.objectContaining({reply_to_id:2}));
 });
+
+test('Resolve and Reopen update the open conversation with the status returned by the server',async()=>{
+ api.patch.mockImplementation(async(_url,{status})=>({data:{success:true,data:{...ticket,status,whatsapp_mode:status==='open'?'human':'paused'}}}));
+ await open();
+ await act(async()=>fireEvent.click(within(container).getByRole('button',{name:'Resolve conversation'})));
+ expect(api.patch).toHaveBeenCalledWith('/whatsapp-support/4',{status:'resolved'},expect.any(Object));
+ expect(within(container).getByLabelText('Conversation status').value).toBe('resolved');
+ await act(async()=>fireEvent.click(within(container).getByRole('button',{name:'Reopen conversation'})));
+ expect(within(container).getByLabelText('Conversation status').value).toBe('open');
+ expect(container.textContent).toContain('Conversation reopened.');
+});
+test('failed status write leaves the button available to retry',async()=>{
+ api.patch.mockRejectedValueOnce({response:{data:{message:'Temporary save error'}}});
+ await open();
+ await act(async()=>fireEvent.click(within(container).getByRole('button',{name:'Resolve conversation'})));
+ expect(within(container).getByRole('alert').textContent).toContain('Temporary save error');
+ expect(within(container).getByRole('button',{name:'Resolve conversation'}).disabled).toBe(false);
+});

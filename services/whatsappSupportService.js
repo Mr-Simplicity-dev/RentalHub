@@ -249,7 +249,7 @@ function createService({db,send,sendTyping=async()=>false,notify,audit,env=proce
     }
     await c.query(`UPDATE support_tickets SET assigned_to=$2,whatsapp_escalation_stage=COALESCE($3,whatsapp_escalation_stage),assigned_at=NOW(),waiting_customer_since=CASE WHEN status IN ('open','in_progress') THEN NOW() ELSE waiting_customer_since END,updated_at=NOW() WHERE id=$1`,[id,target,targetStage]);
    }
-   if(body.status!==undefined)await c.query("UPDATE support_tickets SET status=$2,whatsapp_mode=CASE WHEN $2 IN ('closed','resolved','pending') THEN 'paused' ELSE 'human' END,resolved_at=CASE WHEN $2 IN ('closed','resolved') THEN NOW() ELSE NULL END,waiting_customer_since=CASE WHEN $2 IN ('open','in_progress') AND status IN ('pending','resolved','closed') THEN NOW() ELSE waiting_customer_since END,updated_at=NOW() WHERE id=$1",[id,body.status]);
+   if(body.status!==undefined)await c.query("UPDATE support_tickets SET status=$2::varchar,whatsapp_mode=CASE WHEN $2::varchar IN ('closed','resolved','pending') THEN 'paused' ELSE 'human' END,resolved_at=CASE WHEN $2::varchar IN ('closed','resolved') THEN COALESCE(resolved_at,NOW()) ELSE NULL END,waiting_customer_since=CASE WHEN $2::varchar IN ('open','in_progress') AND status IN ('pending','resolved','closed') THEN NOW() ELSE waiting_customer_since END,updated_at=NOW() WHERE id=$1",[id,body.status]);
    const updated=(await c.query('SELECT * FROM support_tickets WHERE id=$1',[id])).rows[0];
    return{ticket:updated,previous,target};
   });
@@ -257,7 +257,7 @@ function createService({db,send,sendTyping=async()=>false,notify,audit,env=proce
   if(body.assigned_to!==undefined&&target&&target!==Number(previous.assigned_to))await notify(target,'whatsapp_assignment','WhatsApp support assigned','A WhatsApp conversation was assigned to you.','/admin/whatsapp-support',`wa:assignment:${id}:${target}:${ticket.updated_at}`);
   if(body.status!==undefined&&body.status!==previous.status&&ticket.user_id)await notify(ticket.user_id,'support_status','Support status updated','Your support conversation status changed. Open your support tickets.','/support',`wa:status:${id}:${body.status}:${ticket.updated_at}`);
   await audit({actorId:actor.id,action:'WHATSAPP_SUPPORT_UPDATED',targetType:'support_ticket',targetId:id});
-  return{success:true};
+  return{success:true,data:mask(ticket)};
  };
  const typing=async(actor,id)=>{
   const pending=await tx(async c=>{
