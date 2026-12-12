@@ -1,4 +1,4 @@
-const {normalizeWhatsAppPhone,nextDeliveryStatus}=require('../config/utils/whatsappPolicy');
+const {normalizeWhatsAppPhone,nextDeliveryStatus,configuredPhoneNumberIds}=require('../config/utils/whatsappPolicy');
 const crypto=require('crypto');
 const logger=require('../config/utils/logger');
 const {normalizeStateName}=require('../config/utils/stateName');
@@ -10,9 +10,17 @@ const STAGE_ROLE={lga:'lga_support_admin',state:'state_support_admin',zonal:'zon
 const ROUTING_STAGES=['lga','state','zonal','super_support','super_admin'];
 const ROLE_STAGE=Object.fromEntries(Object.entries(STAGE_ROLE).map(([stage,role])=>[role,stage]));
 const AUTO_AUTHOR='Amana RentalHub NG · Automated location prompt';
-const LOCATION_PROMPT='Amana RentalHub NG support: To connect you to the right local team, please reply with your State and LGA in this format: State, LGA (for example: Lagos, Ikeja).';
+const WELCOME_LOGO='https://rentalhub.com.ng/whatsapp-support-logo.png';
+const WELCOME='*Welcome to Amana RentalHub NG Support.*';
+const LOCATION_PROMPT=WELCOME+'\n\nPlease send your State and Local Government Area (LGA) so we can connect you with the right team.\n\nExample: Lagos, Ikeja.';
+const LOCATION_RECEIVED=WELCOME+'\n\nThank you for sharing your location. A support agent will help you here.';
 const LOCATION_RETRY='Please send both your State and LGA separated by a comma, for example: Lagos, Ikeja. We have not routed your chat yet.';
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status});};
+function agentLabel(actor){
+ if(actor.user_type==='super_admin')return 'Technical Team';
+ const firstName=clean(actor.full_name).split(/\s+/)[0].replace(/[^\p{L}\p{M}'’-]/gu,'').slice(0,50);
+ return firstName||'Support Agent';
+}
 const clean=value=>String(value||'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').trim();
 const optedCommand=text=>['stop','unsubscribe','cancel','end','quit','stop messages'].includes(clean(text).toLowerCase().replace(/[.!]$/,''));
 const windowOpen=(last,now=Date.now())=>Number.isFinite(new Date(last).getTime())&&new Date(last).getTime()<=now&&now-new Date(last).getTime()<86400000;
@@ -32,7 +40,6 @@ const canAccess=(actor,ticket)=>{
  if(actor.user_type==='lga_support_admin')return lgaComparisonKey(actor.assigned_city)===lgaComparisonKey(ticket.lga||'');
  return actor.user_type==='state_support_admin';
 };
-const configuredPhoneNumberIds=env=>new Set([...String(env.WHATSAPP_PHONE_NUMBER_IDS||'').split(','),env.WHATSAPP_PHONE_NUMBER_ID].map(value=>String(value||'').trim()).filter(Boolean));
 const parseLocation=(text,locations)=>{
  const match=clean(text).match(/^([^,;|]+)[,;|]([^,;|]+)$/);
  if(!match)return null;
@@ -89,25 +96,29 @@ const manualPolicy=(ticket,body,now)=>{
  if(!message||message.length>3000)fail(400,'Enter a support reply of 1–3000 characters.');
  return message;
 };
-function createService({db,send,notify,audit,env=process.env,now=Date.now,locations=getLocationOptions}){
+function createService({db,send,sendTyping=async()=>false,notify,audit,env=process.env,now=Date.now,locations=getLocationOptions}){
  const tx=async fn=>{const c=await db.connect();try{await c.query('BEGIN');const result=await fn(c);await c.query('COMMIT');return result;}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}};
- const mask=row=>{const {whatsapp_phone,...rest}=row;return {...rest,phone_hint:whatsapp_phone?'••••'+whatsapp_phone.slice(-4):'',channel:'whatsapp',identity:row.user_id?'Unique verified phone match; not a signed-in session':'Unidentified WhatsApp customer',window_open:windowOpen(row.whatsapp_last_inbound_at,now()),ai_paused:true};};
+ const mask=row=>{const {whatsapp_phone,whatsapp_business_phone_id,...rest}=row;return {...rest,phone_hint:whatsapp_phone?'••••'+whatsapp_phone.slice(-4):'',channel:'whatsapp',identity:row.user_id?'Unique verified phone match; not a signed-in session':'Unidentified WhatsApp customer',window_open:windowOpen(row.whatsapp_last_inbound_at,now()),ai_paused:true};};
  const get=async(actor,id,c=db,lock=false)=>{if(!STAFF.has(actor?.user_type))fail(403,'Support staff access required.');const row=(await c.query('SELECT * FROM support_tickets WHERE id=$1 AND whatsapp_phone IS NOT NULL'+(lock?' FOR UPDATE':''),[id])).rows[0];if(!row||!canAccess(actor,row))fail(404,'Conversation not found.');return row;};
  const alert=async(ticket,replyId)=>{
   let recipients=ticket.whatsapp_escalation_stage==='location'?[]:await stageAgents(db,ticket,ticket.whatsapp_escalation_stage);
   if(!recipients.length)recipients=(await db.query("SELECT id FROM users WHERE user_type IN ('super_support_admin','super_admin') AND is_active=TRUE AND deleted_at IS NULL AND account_suspended_at IS NULL")).rows;
   for(const actor of recipients)await notify(actor.id,'whatsapp_support','WhatsApp support needs attention','A customer sent a support message. Open the protected support inbox.','/admin/whatsapp-support',`wa:inbound:${replyId}`);
  };
- const reserveAutoReply=async(c,ticket,message)=>{
+ const reserveAutoReply=async(c,ticket,message,branded=false)=>{
   const preference=(await c.query('SELECT opted_out FROM property_alert_whatsapp_preferences WHERE phone=$1',[ticket.whatsapp_phone])).rows[0];
   if(preference?.opted_out)return null;
   const row=(await c.query("INSERT INTO support_ticket_replies(ticket_id,user_id,author_name,message,is_admin,whatsapp_request_id,whatsapp_delivery) VALUES($1,NULL,$2,$3,TRUE,$4,'sending') RETURNING id",[ticket.id,AUTO_AUTHOR,message,crypto.randomUUID()])).rows[0];
   await c.query('UPDATE support_tickets SET whatsapp_location_prompted_at=COALESCE(whatsapp_location_prompted_at,NOW()) WHERE id=$1',[ticket.id]);
-  return{ticketId:ticket.id,replyId:row.id,phone:ticket.whatsapp_phone,message};
+  return{ticketId:ticket.id,replyId:row.id,phone:ticket.whatsapp_phone,businessPhoneId:ticket.whatsapp_business_phone_id,message,branded};
  };
  const sendAutoReply=async task=>{
   let result;
-  try{result=await send({to:task.phone,message:task.message,callbackData:'arh_support_'+task.replyId});}
+  try {
+    const payload={to:task.phone,businessPhoneId:task.businessPhoneId,message:task.message,callbackData:'arh_support_'+task.replyId};
+    result=await send(task.branded?{...payload,imageUrl:WELCOME_LOGO}:payload);
+    if(task.branded&&!result.success&&!result.uncertain&&[131052,131053].includes(Number(result.code)))result=await send(payload);
+  }
   catch(error){logger.error('WhatsApp location prompt send failed',{code:error.code||'whatsapp_send_error'});result={success:false,uncertain:true};}
   const state=result.success&&result.messageId?'sent':result.uncertain?'uncertain':'failed';
   await db.query("UPDATE support_ticket_replies SET whatsapp_message_id=COALESCE(whatsapp_message_id,$2),whatsapp_delivery=CASE WHEN whatsapp_delivery IN ('read','delivered') OR (whatsapp_delivery='failed' AND $3='sent') THEN whatsapp_delivery ELSE $3 END WHERE id=$1",[task.replyId,result.messageId||null,state]);
@@ -129,15 +140,16 @@ function createService({db,send,notify,audit,env=process.env,now=Date.now,locati
    }
    const reply=(await c.query("INSERT INTO support_ticket_replies(ticket_id,user_id,author_name,message,is_admin,whatsapp_message_id,whatsapp_delivery,whatsapp_event_at) VALUES($1,NULL,'WhatsApp customer',$2,FALSE,$3,'received',$4) RETURNING id",[ticket.id,text,id,new Date(timestamp*1000)])).rows[0];
    const inboundAt=new Date(timestamp*1000);
-   ticket=(await c.query("UPDATE support_tickets SET whatsapp_last_inbound_at=GREATEST(COALESCE(whatsapp_last_inbound_at,$2),$2),waiting_customer_since=CASE WHEN status IN ('resolved','closed','pending') THEN $2 ELSE COALESCE(waiting_customer_since,$2) END,status=CASE WHEN status IN ('resolved','closed','pending') THEN 'open' ELSE status END,whatsapp_mode='human',updated_at=NOW() WHERE id=$1 RETURNING *",[ticket.id,inboundAt])).rows[0];
+   ticket=(await c.query("UPDATE support_tickets SET whatsapp_last_inbound_at=GREATEST(COALESCE(whatsapp_last_inbound_at,$2),$2),whatsapp_business_phone_id=CASE WHEN whatsapp_last_inbound_at IS NULL OR whatsapp_last_inbound_at<=$2 THEN $3 ELSE whatsapp_business_phone_id END,waiting_customer_since=CASE WHEN status IN ('resolved','closed','pending') THEN $2 ELSE COALESCE(waiting_customer_since,$2) END,status=CASE WHEN status IN ('resolved','closed','pending') THEN 'open' ELSE status END,whatsapp_mode='human',updated_at=NOW() WHERE id=$1 RETURNING *",[ticket.id,inboundAt,String(value.metadata.phone_number_id)])).rows[0];
    let autoReply=null;
    if(ticket.whatsapp_escalation_stage==='location'){
     const location=message.type==='text'?parseLocation(text,await locations()):null;
     if(location){
      ticket=(await c.query('UPDATE support_tickets SET state=$2,lga=$3,updated_at=NOW() WHERE id=$1 RETURNING *',[ticket.id,location.state,location.lga])).rows[0];
      ticket=(await assignNextStage(c,ticket)).ticket;
-    }else{
-     autoReply=await reserveAutoReply(c,ticket,ticket.whatsapp_location_prompted_at?LOCATION_RETRY:LOCATION_PROMPT);
+     if(!ticket.whatsapp_location_prompted_at&&windowOpen(inboundAt,now()))autoReply=await reserveAutoReply(c,ticket,LOCATION_RECEIVED,true);
+    }else if(windowOpen(inboundAt,now())){
+     autoReply=await reserveAutoReply(c,ticket,ticket.whatsapp_location_prompted_at?LOCATION_RETRY:LOCATION_PROMPT,!ticket.whatsapp_location_prompted_at);
     }
    }
    return {ticket,reply,autoReply};
@@ -217,14 +229,30 @@ function createService({db,send,notify,audit,env=process.env,now=Date.now,locati
   await audit({actorId:actor.id,action:'WHATSAPP_SUPPORT_UPDATED',targetType:'support_ticket',targetId:id});
   return{success:true};
  };
+ const typing=async(actor,id)=>{
+  const pending=await tx(async c=>{
+   const ticket=await get(actor,id,c,true);
+   if(!SENIOR.has(actor.user_type)&&Number(ticket.assigned_to)!==Number(actor.id))return null;
+   if(!['open','in_progress'].includes(ticket.status)||ticket.whatsapp_mode!=='human'||!windowOpen(ticket.whatsapp_last_inbound_at,now()))return null;
+   const lastTyping=new Date(ticket.last_typing_at||0).getTime();
+   if(now()-lastTyping<22000)return null;
+   const optedOut=(await c.query('SELECT opted_out FROM property_alert_whatsapp_preferences WHERE phone=$1',[ticket.whatsapp_phone])).rows[0]?.opted_out;
+   if(optedOut)return null;
+   const inboundMessage=(await c.query("SELECT whatsapp_message_id FROM support_ticket_replies WHERE ticket_id=$1 AND whatsapp_delivery='received' AND whatsapp_event_at=$2 AND whatsapp_message_id IS NOT NULL ORDER BY id DESC LIMIT 1",[id,ticket.whatsapp_last_inbound_at])).rows[0];
+   if(!inboundMessage)return null;
+   await c.query('UPDATE support_tickets SET last_typing_at=NOW() WHERE id=$1',[id]);
+   return {messageId:inboundMessage.whatsapp_message_id,businessPhoneId:ticket.whatsapp_business_phone_id};
+  });
+  if(pending)await sendTyping(pending);
+ };
  const reply=async(actor,id,body)=>{
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.request_id||''))fail(400,'A valid retry identifier is required.');
   // Commit the reservation before contacting Meta. An uncertain send is never resent automatically.
-  const reserved=await tx(async c=>{const ticket=await get(actor,id,c,true);const old=(await c.query('SELECT id,whatsapp_delivery FROM support_ticket_replies WHERE ticket_id=$1 AND whatsapp_request_id=$2',[id,body.request_id])).rows[0];if(old)return{old};const text=manualPolicy(ticket,body,now());const opt=(await c.query('SELECT opted_out FROM property_alert_whatsapp_preferences WHERE phone=$1',[ticket.whatsapp_phone])).rows[0];if(opt?.opted_out)fail(409,'This customer opted out of WhatsApp messages.');const author=clean(actor.full_name).slice(0,100)||'Support agent';const row=(await c.query("INSERT INTO support_ticket_replies(ticket_id,user_id,author_name,message,is_admin,whatsapp_request_id,whatsapp_delivery) VALUES($1,$2,$3,$4,TRUE,$5,'sending') RETURNING id",[id,actor.id,author,text,body.request_id])).rows[0];return{ticket,text,row};});
+  const reserved=await tx(async c=>{const ticket=await get(actor,id,c,true);const old=(await c.query('SELECT id,whatsapp_delivery FROM support_ticket_replies WHERE ticket_id=$1 AND whatsapp_request_id=$2',[id,body.request_id])).rows[0];if(old)return{old};const text=manualPolicy(ticket,body,now());const opt=(await c.query('SELECT opted_out FROM property_alert_whatsapp_preferences WHERE phone=$1',[ticket.whatsapp_phone])).rows[0];if(opt?.opted_out)fail(409,'This customer opted out of WhatsApp messages.');const author=agentLabel(actor);const row=(await c.query("INSERT INTO support_ticket_replies(ticket_id,user_id,author_name,message,is_admin,whatsapp_request_id,whatsapp_delivery) VALUES($1,$2,$3,$4,TRUE,$5,'sending') RETURNING id",[id,actor.id,author,text,body.request_id])).rows[0];return{ticket,author,text,row};});
   if(reserved.old&&['sent','delivered','read'].includes(reserved.old.whatsapp_delivery))await notifyReply(id,reserved.old.id);
   if(reserved.old)return{success:reserved.old.whatsapp_delivery==='sent'||reserved.old.whatsapp_delivery==='delivered'||reserved.old.whatsapp_delivery==='read',data:reserved.old,replayed:true,message:'This send was already recorded. Check its delivery status before composing another reply.'};
-  const {ticket,text,row}=reserved;let result;
-  try{result=await send({to:ticket.whatsapp_phone,message:'RentalHub human support: '+text,callbackData:'arh_support_'+row.id});}catch{result={success:false,uncertain:true};}
+  const {ticket,author,text,row}=reserved;let result;
+  try{result=await send({to:ticket.whatsapp_phone,businessPhoneId:ticket.whatsapp_business_phone_id,message:'*'+author+' · Amana RentalHub NG Support*\n\n'+text,callbackData:'arh_support_'+row.id});}catch{result={success:false,uncertain:true};}
   const state=result.success&&result.messageId?'sent':result.uncertain?'uncertain':'failed';
   const persisted=await db.query("UPDATE support_ticket_replies SET whatsapp_message_id=COALESCE(whatsapp_message_id,$2),whatsapp_delivery=CASE WHEN whatsapp_delivery IN ('read','delivered') OR (whatsapp_delivery='failed' AND $3='sent') THEN whatsapp_delivery ELSE $3 END WHERE id=$1 RETURNING whatsapp_delivery",[row.id,result.messageId||null,state]);
   const actualState=persisted.rows[0]?.whatsapp_delivery||state;
@@ -232,8 +260,8 @@ function createService({db,send,notify,audit,env=process.env,now=Date.now,locati
   await audit({actorId:actor.id,action:'WHATSAPP_HUMAN_REPLY_'+actualState.toUpperCase(),targetType:'support_ticket',targetId:id});
   return{success:['sent','delivered','read'].includes(actualState),data:{id:row.id,whatsapp_delivery:actualState},message:actualState==='uncertain'?'Delivery is uncertain. Check history before sending anything again.':actualState==='failed'?'WhatsApp did not accept this reply. Check configuration and window before a new send.':undefined};
  };
- return{webhook,list,history,update,reply};
+ return {webhook,list,history,update,reply,typing};
 }
 let instance;
-const getService=()=>instance||(instance=createService({db:require('../config/middleware/database'),send:require('../config/utils/whatsappService').sendWhatsAppText,notify:(...args)=>require('../config/utils/notificationService').createNotification(...args),audit:require('../config/utils/auditLogger').logAction}));
-module.exports={createService,windowOpen,manualPolicy,canAccess,optedCommand,parseLocation,STAFF,ROUTING_STAGES,stageAgents,assignNextStage,...Object.fromEntries(['webhook','list','history','update','reply'].map(name=>[name,(...args)=>getService()[name](...args)]))};
+const getService=()=>instance||(instance=createService({db:require('../config/middleware/database'),send:require('../config/utils/whatsappService').sendWhatsAppText,sendTyping:require('../config/utils/whatsappService').sendWhatsAppTyping,notify:(...args)=>require('../config/utils/notificationService').createNotification(...args),audit:require('../config/utils/auditLogger').logAction}));
+module.exports={createService,windowOpen,manualPolicy,canAccess,optedCommand,parseLocation,STAFF,ROUTING_STAGES,stageAgents,assignNextStage,...Object.fromEntries(['webhook','list','history','update','reply','typing'].map(name=>[name,(...args)=>getService()[name](...args)]))};

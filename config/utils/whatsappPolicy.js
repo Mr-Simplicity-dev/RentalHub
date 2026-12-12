@@ -13,4 +13,5 @@ const nextDeliveryStatus=(current,incoming)=>{
  return incoming;
 };
 const retryableWhatsAppError=({code,httpStatus}={})=>[4,17,130429,131000,131016].includes(Number(code)) || Number(httpStatus)===429 || Number(httpStatus)>=500;
-module.exports={normalizeWhatsAppPhone,nextDeliveryStatus,retryableWhatsAppError};
+const configuredPhoneNumberIds=env=>new Set([...String(env.WHATSAPP_PHONE_NUMBER_IDS||'').split(','),env.WHATSAPP_PHONE_NUMBER_ID].map(value=>String(value||'').trim()).filter(Boolean));
+module.exports={normalizeWhatsAppPhone,nextDeliveryStatus,retryableWhatsAppError,configuredPhoneNumberIds};
