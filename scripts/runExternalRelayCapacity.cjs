@@ -6,6 +6,12 @@ const COOKIE=0x2112a442;
 const TYPE={allocate:3,refresh:4,permission:8,send:0x16,data:0x17};
 const ATTR={user:6,integrity:8,error:9,lifetime:13,peer:18,data:19,realm:20,nonce:21,relay:22,transport:25};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function waitUntil(target){
+ for(let remaining=target-performance.now();remaining>0;remaining=target-performance.now()){
+  if(remaining>4)await sleep(Math.max(1,remaining-4));
+  else await new Promise(resolve=>setImmediate(resolve));
+ }
+}
 function attr(type,data){const b=Buffer.alloc(4+Math.ceil(data.length/4)*4);b.writeUInt16BE(type);b.writeUInt16BE(data.length,2);data.copy(b,4);return b;}
 function packet(type,id,list,key){const body=Buffer.concat(list),h=Buffer.alloc(20);h.writeUInt16BE(type);h.writeUInt16BE(body.length+(key?24:0),2);h.writeUInt32BE(COOKIE,4);id.copy(h,8);const before=Buffer.concat([h,body]);return key?Buffer.concat([before,attr(ATTR.integrity,crypto.createHmac('sha1',key).update(before).digest())]):before;}
 function parse(b){if(b.length<20||b.readUInt32BE(4)!==COOKIE||b.readUInt16BE(2)+20>b.length)return null;const attrs=new Map();for(let i=20;i+4<=b.length;){const n=b.readUInt16BE(i+2);if(i+4+n>b.length)return null;attrs.set(b.readUInt16BE(i),b.subarray(i+4,i+4+n));i+=4+Math.ceil(n/4)*4;}return{type:b.readUInt16BE(),id:b.subarray(8,20).toString('hex'),attrs};}
@@ -24,14 +30,14 @@ async function runStage(options,stage){
  const [voice,video]=STAGES[stage-1];const endpoints=[],ready=[];
  for(const [kind,count] of [['voice',voice],['video',video]])for(let i=0;i<count;i++){
    const make=id=>new Endpoint({...options,user:options.user+':'+id,password:crypto.createHmac('sha1',options.secret).update(options.user+':'+id).digest('base64')},kind);
-   const id=endpoints.length,a=make(id),b=make(id+1);endpoints.push(a,b);ready.push({a,b,ok:false});
+   const id=endpoints.length,a=make(id),b=make(id+1);endpoints.push(a,b);ready.push({a,b});
  }
  try{
   let next=0;
   await Promise.all(Array.from({length:Math.min(24,ready.length)},async()=>{while(next<ready.length){const {a,b}=ready[next++];try{await Promise.allSettled([a.allocate(),b.allocate()]);if(a.relay&&b.relay){const results=await Promise.allSettled([a.permission(b.relay),b.permission(a.relay)]);if(results.every(r=>r.status==='fulfilled')){a.ready=true;b.ready=true;}}}catch{}}}));
   const search=options.startSearch?.();
   const active=endpoints.filter(e=>e.ready),start=performance.now();let peakLate=0,missedTicks=0;
-  const pump=async(kind,interval)=>{const group=active.filter(e=>e.kind===kind);for(let n=0;n<Math.floor(14000/interval);n++){const target=start+n*interval,delay=target-performance.now();if(delay>0)await sleep(delay);const late=performance.now()-target;peakLate=Math.max(peakLate,late);if(late>interval*1.5){missedTicks++;continue;}for(const e of group)e.send(n);}};
+  const pump=async(kind,interval)=>{const group=active.filter(e=>e.kind===kind);for(let n=0;n<Math.floor(14000/interval);n++){const target=start+n*interval;await waitUntil(target);const late=performance.now()-target;peakLate=Math.max(peakLate,late);if(late>interval*1.5){missedTicks++;continue;}for(const e of group)e.send(n);}};
   await Promise.all([pump('voice',20),pump('video',10)]);await sleep(1200);
   const summary=kind=>{const all=endpoints.filter(e=>e.kind===kind),sent=all.reduce((n,e)=>n+e.sent,0),received=all.reduce((n,e)=>n+e.seen.size,0);return{requested:all.length/2,connected:all.filter(e=>e.ready).length/2,sent,received,lossPercent:sent?Math.max(0,(sent-received)*100/sent):null,clientErrors:all.reduce((n,e)=>n+e.errors,0)};};
   return {stage,voice:summary('voice'),video:summary('video'),clientPeakLateMs:Math.round(peakLate),clientMissedTicks:missedTicks,search:search?await search:null};
