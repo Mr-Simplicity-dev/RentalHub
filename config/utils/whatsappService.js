@@ -11,7 +11,7 @@ const recipientPolicy = async phone => {
   } catch {return {success:false,policyBlocked:true,message:'WhatsApp opt-out check unavailable'};}
 };
 
-exports.sendWhatsAppText = async ({ to, message, callbackData, imageUrl, businessPhoneId }) => {
+exports.sendWhatsAppText = async ({ to, message, callbackData, imageUrl, businessPhoneId, replyToMessageId }) => {
   const provider = (process.env.WHATSAPP_PROVIDER || 'meta').toLowerCase();
 
   if (provider !== 'meta') {
@@ -40,6 +40,7 @@ exports.sendWhatsAppText = async ({ to, message, callbackData, imageUrl, busines
         messaging_product: 'whatsapp',
         to: recipient,
         type: imageUrl ? 'image' : 'text',
+        ...(replyToMessageId ? {context:{message_id:replyToMessageId}} : {}),
         ...(callbackData ? {biz_opaque_callback_data:String(callbackData).slice(0,100)} : {}),
         ...(imageUrl ? {image:{link:imageUrl,caption:message}} : {text:{body:message}}),
       },
