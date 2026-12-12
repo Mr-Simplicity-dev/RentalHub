@@ -5,7 +5,7 @@ const rateLimit=require('express-rate-limit');
 const service=require('../services/whatsappSupportService');
 const router=express.Router();
 const calls=require('../services/whatsappSupportCallService');
-router.use(authenticate,requirePrivilegedMfa,requireNotImpersonating,rateLimit({windowMs:60000,max:60,standardHeaders:true,legacyHeaders:false}));
+router.use(authenticate,requirePrivilegedMfa,requireNotImpersonating,rateLimit({windowMs:60000,max:60,keyGenerator:req=>String(req.user.id),standardHeaders:true,legacyHeaders:false}));
 router.use((req,res,next)=>service.STAFF.has(req.user.user_type)?next():res.status(403).json({success:false,message:'Support staff access required.'}));
 const safe=fn=>async(req,res)=>{res.set('Cache-Control','no-store');try{await fn(req,res);}catch(e){req.logger?.error('WhatsApp support action failed',{code:e.code||'support_error'});res.status(e.status||500).json({success:false,message:e.status?e.message:'Support could not be loaded. Please retry.'});}};
 router.get('/',safe(async(req,res)=>res.json({success:true,data:await service.list(req.user,req.query)})));
