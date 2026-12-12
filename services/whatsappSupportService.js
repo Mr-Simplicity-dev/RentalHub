@@ -96,6 +96,19 @@ const manualPolicy=(ticket,body,now)=>{
  if(!message||message.length>3000)fail(400,'Enter a support reply of 1–3000 characters.');
  return message;
 };
+const validWhatsAppId=value=>typeof value==='string'&&/^wamid\.[A-Za-z0-9_+=./-]{1,249}$/.test(value);
+const readMessageSql=
+ `SELECT m.id,m.user_id,m.author_name,m.message,m.is_admin,m.created_at,m.whatsapp_delivery,
+         m.whatsapp_media_kind AS media_kind,
+         (m.whatsapp_message_id IS NOT NULL AND m.whatsapp_delivery IN ('received','sent','delivered','read')
+           AND (m.whatsapp_message_phone_id IS NULL OR m.whatsapp_message_phone_id=$2)) AS can_quote,
+         CASE WHEN m.whatsapp_reply_to_message_id IS NOT NULL THEN
+           json_build_object('id',q.id,'author_name',q.author_name,'preview',LEFT(q.message,180),'media_kind',q.whatsapp_media_kind)
+         END AS quoted_message
+    FROM support_ticket_replies m
+    LEFT JOIN support_ticket_replies q ON q.ticket_id=m.ticket_id AND q.whatsapp_message_id=m.whatsapp_reply_to_message_id
+      AND (m.whatsapp_message_phone_id IS NULL OR q.whatsapp_message_phone_id IS NULL OR m.whatsapp_message_phone_id=q.whatsapp_message_phone_id)
+   WHERE m.ticket_id=$1`;
 function createService({db,send,sendTyping=async()=>false,notify,audit,env=process.env,now=Date.now,locations=getLocationOptions}){
  const tx=async fn=>{const c=await db.connect();try{await c.query('BEGIN');const result=await fn(c);await c.query('COMMIT');return result;}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}};
  const mask=row=>{const {whatsapp_phone,whatsapp_business_phone_id,...rest}=row;return {...rest,phone_hint:whatsapp_phone?'••••'+whatsapp_phone.slice(-4):'',channel:'whatsapp',identity:row.user_id?'Unique verified phone match; not a signed-in session':'Unidentified WhatsApp customer',window_open:windowOpen(row.whatsapp_last_inbound_at,now()),ai_paused:true};};
@@ -108,7 +121,7 @@ function createService({db,send,sendTyping=async()=>false,notify,audit,env=proce
  const reserveAutoReply=async(c,ticket,message,branded=false)=>{
   const preference=(await c.query('SELECT opted_out FROM property_alert_whatsapp_preferences WHERE phone=$1',[ticket.whatsapp_phone])).rows[0];
   if(preference?.opted_out)return null;
-  const row=(await c.query("INSERT INTO support_ticket_replies(ticket_id,user_id,author_name,message,is_admin,whatsapp_request_id,whatsapp_delivery) VALUES($1,NULL,$2,$3,TRUE,$4,'sending') RETURNING id",[ticket.id,AUTO_AUTHOR,message,crypto.randomUUID()])).rows[0];
+  const row=(await c.query("INSERT INTO support_ticket_replies(ticket_id,user_id,author_name,message,is_admin,whatsapp_request_id,whatsapp_delivery,whatsapp_message_phone_id) VALUES($1,NULL,$2,$3,TRUE,$4,'sending',$5) RETURNING id",[ticket.id,AUTO_AUTHOR,message,crypto.randomUUID(),ticket.whatsapp_business_phone_id||env.WHATSAPP_PHONE_NUMBER_ID||null])).rows[0];
   await c.query('UPDATE support_tickets SET whatsapp_location_prompted_at=COALESCE(whatsapp_location_prompted_at,NOW()) WHERE id=$1',[ticket.id]);
   return{ticketId:ticket.id,replyId:row.id,phone:ticket.whatsapp_phone,businessPhoneId:ticket.whatsapp_business_phone_id,message,branded};
  };
@@ -127,6 +140,9 @@ function createService({db,send,sendTyping=async()=>false,notify,audit,env=proce
   const phone=normalizeWhatsAppPhone(message.from),timestamp=Number(message.timestamp),id=String(message.id||'');
   if(!phone||!id||id.length>255||!Number.isFinite(timestamp)||timestamp<=0||timestamp*1000>now()+300000)return;
   if(optedCommand(message.text?.body)||['start','subscribe'].includes(clean(message.text?.body).toLowerCase()))return;
+  const businessPhoneId=String(value.metadata.phone_number_id);
+  const context=message.context;
+  const quotedId=!context?.referred_product&&!context?.forwarded&&!context?.frequently_forwarded&&context?.id!==id&&validWhatsAppId(context?.id)?context.id:null;
   const attachment=require('./whatsappSupportMediaService').attachmentFor(message,String(value.metadata.phone_number_id));
   const text=attachment?(attachment.kind==='audio'?'WhatsApp voice or audio message':'WhatsApp video clip'):message.type==='text'?clean(message.text?.body).slice(0,6000):'[Customer sent '+clean(message.type).slice(0,30)+'. This inbox accepts text. Ask the customer to use the secure support form for files.]';
   if(!text)return;
@@ -139,7 +155,7 @@ function createService({db,send,sendTyping=async()=>false,notify,audit,env=proce
    if(!ticket){
     ticket=(await c.query("INSERT INTO support_tickets(subject,description,category,whatsapp_phone,user_id,status,whatsapp_mode,whatsapp_escalation_stage) VALUES('WhatsApp support','Customer-initiated WhatsApp support conversation','general',$1,$2,'open','human','location') RETURNING *",[phone,matches.length===1?matches[0].id:null])).rows[0];
    }
-   const reply=(await c.query("INSERT INTO support_ticket_replies(ticket_id,user_id,author_name,message,is_admin,whatsapp_message_id,whatsapp_delivery,whatsapp_event_at,whatsapp_media_id,whatsapp_media_kind,whatsapp_media_phone_id) VALUES($1,NULL,'WhatsApp customer',$2,FALSE,$3,'received',$4,$5,$6,$7) RETURNING id",[ticket.id,text,id,new Date(timestamp*1000),attachment?.id||null,attachment?.kind||null,attachment?.businessPhoneId||null])).rows[0];
+   const reply=(await c.query("INSERT INTO support_ticket_replies(ticket_id,user_id,author_name,message,is_admin,whatsapp_message_id,whatsapp_delivery,whatsapp_event_at,whatsapp_media_id,whatsapp_media_kind,whatsapp_media_phone_id,whatsapp_reply_to_message_id,whatsapp_message_phone_id) VALUES($1,NULL,'WhatsApp customer',$2,FALSE,$3,'received',$4,$5,$6,$7,$8,$9) RETURNING id",[ticket.id,text,id,new Date(timestamp*1000),attachment?.id||null,attachment?.kind||null,attachment?.businessPhoneId||null,quotedId,businessPhoneId])).rows[0];
    const inboundAt=new Date(timestamp*1000);
    ticket=(await c.query("UPDATE support_tickets SET whatsapp_last_inbound_at=GREATEST(COALESCE(whatsapp_last_inbound_at,$2),$2),whatsapp_business_phone_id=CASE WHEN whatsapp_last_inbound_at IS NULL OR whatsapp_last_inbound_at<=$2 THEN $3 ELSE whatsapp_business_phone_id END,waiting_customer_since=CASE WHEN status IN ('resolved','closed','pending') THEN $2 ELSE COALESCE(waiting_customer_since,$2) END,status=CASE WHEN status IN ('resolved','closed','pending') THEN 'open' ELSE status END,whatsapp_mode='human',updated_at=NOW() WHERE id=$1 RETURNING *",[ticket.id,inboundAt,String(value.metadata.phone_number_id)])).rows[0];
    let autoReply=null;
@@ -202,7 +218,20 @@ function createService({db,send,sendTyping=async()=>false,notify,audit,env=proce
   if(filters.q){args.push('%'+clean(filters.q).slice(0,100)+'%');where.push('(st.subject ILIKE $'+args.length+' OR CAST(st.id AS TEXT) ILIKE $'+args.length+')');}
   return (await db.query(`SELECT st.*,u.full_name AS agent_name,(SELECT message FROM support_ticket_replies r WHERE r.ticket_id=st.id ORDER BY r.id DESC LIMIT 1) AS last_message FROM support_tickets st LEFT JOIN users u ON u.id=st.assigned_to WHERE ${where.join(' AND ')} ORDER BY st.updated_at DESC LIMIT 100`,args)).rows.map(mask);
  };
- const history=async(actor,id,before)=>{const ticket=await get(actor,id);const args=[id];let clause='';if(Number(before)>0){args.push(Number(before));clause=' AND id<$2';}const rows=(await db.query('SELECT id,user_id,author_name,message,is_admin,created_at,whatsapp_delivery,whatsapp_media_kind AS media_kind FROM support_ticket_replies WHERE ticket_id=$1'+clause+' ORDER BY id DESC LIMIT 100',args)).rows.reverse();return{ticket:mask(ticket),messages:rows,older_cursor:rows.length===100?rows[0].id:null};};
+ const messageScope=ticket=>[ticket.id,ticket.whatsapp_business_phone_id||env.WHATSAPP_PHONE_NUMBER_ID||null];
+ const history=async(actor,id,before)=>{
+  const ticket=await get(actor,id),args=messageScope(ticket);
+  const page=/^\d{1,15}$/.test(String(before||''));
+  if(page)args.push(String(before));
+  const rows=(await db.query(readMessageSql+(page?' AND m.id<$3':'')+' ORDER BY m.id DESC LIMIT 100',args)).rows.reverse();
+  return {ticket:mask(ticket),messages:rows,older_cursor:rows.length===100?rows[0].id:null};
+ };
+ const messageById=async(actor,id,messageId)=>{
+  const ticket=await get(actor,id);
+  const message=(await db.query(readMessageSql+' AND m.id=$3',[...messageScope(ticket),messageId])).rows[0];
+  if(!message)fail(404,'The original WhatsApp message is unavailable.');
+  return message;
+ };
  const update=async(actor,id,body)=>{
   if(body.status!==undefined&&!['open','in_progress','pending','resolved','closed'].includes(body.status))fail(400,'Choose a valid support status.');
   if(body.assigned_to!==undefined&&body.assigned_to!==null&&(!Number.isSafeInteger(Number(body.assigned_to))||Number(body.assigned_to)<=0))fail(400,'Choose a valid agent.');
@@ -249,11 +278,30 @@ function createService({db,send,sendTyping=async()=>false,notify,audit,env=proce
  const reply=async(actor,id,body)=>{
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.request_id||''))fail(400,'A valid retry identifier is required.');
   // Commit the reservation before contacting Meta. An uncertain send is never resent automatically.
-  const reserved=await tx(async c=>{const ticket=await get(actor,id,c,true);const old=(await c.query('SELECT id,whatsapp_delivery FROM support_ticket_replies WHERE ticket_id=$1 AND whatsapp_request_id=$2',[id,body.request_id])).rows[0];if(old)return{old};const text=manualPolicy(ticket,body,now());const opt=(await c.query('SELECT opted_out FROM property_alert_whatsapp_preferences WHERE phone=$1',[ticket.whatsapp_phone])).rows[0];if(opt?.opted_out)fail(409,'This customer opted out of WhatsApp messages.');const author=agentLabel(actor);const row=(await c.query("INSERT INTO support_ticket_replies(ticket_id,user_id,author_name,message,is_admin,whatsapp_request_id,whatsapp_delivery) VALUES($1,$2,$3,$4,TRUE,$5,'sending') RETURNING id",[id,actor.id,author,text,body.request_id])).rows[0];return{ticket,author,text,row};});
+  const reserved=await tx(async c=>{
+   const ticket=await get(actor,id,c,true);
+   const old=(await c.query('SELECT id,whatsapp_delivery FROM support_ticket_replies WHERE ticket_id=$1 AND whatsapp_request_id=$2',[id,body.request_id])).rows[0];
+   if(old)return {old};
+   const text=manualPolicy(ticket,body,now());
+   const opt=(await c.query('SELECT opted_out FROM property_alert_whatsapp_preferences WHERE phone=$1',[ticket.whatsapp_phone])).rows[0];
+   if(opt?.opted_out)fail(409,'This customer opted out of WhatsApp messages.');
+   const businessPhoneId=ticket.whatsapp_business_phone_id||env.WHATSAPP_PHONE_NUMBER_ID||null;
+   let quotedId=null;
+   if(body.reply_to_id!==undefined&&body.reply_to_id!==null){
+    const targetId=typeof body.reply_to_id==='number'||typeof body.reply_to_id==='string'?String(body.reply_to_id):'';
+    if(!/^\d{1,15}$/.test(targetId)||Number(targetId)<=0)fail(400,'Choose a valid WhatsApp message to quote.');
+    const parent=(await c.query("SELECT whatsapp_message_id FROM support_ticket_replies WHERE ticket_id=$1 AND id=$2 AND whatsapp_delivery IN ('received','sent','delivered','read') AND (whatsapp_message_phone_id IS NULL OR whatsapp_message_phone_id=$3)",[id,targetId,businessPhoneId])).rows[0];
+    if(!validWhatsAppId(parent?.whatsapp_message_id))fail(409,'That message is unavailable for a quoted reply.');
+    quotedId=parent.whatsapp_message_id;
+   }
+   const author=agentLabel(actor);
+   const row=(await c.query("INSERT INTO support_ticket_replies(ticket_id,user_id,author_name,message,is_admin,whatsapp_request_id,whatsapp_delivery,whatsapp_reply_to_message_id,whatsapp_message_phone_id) VALUES($1,$2,$3,$4,TRUE,$5,'sending',$6,$7) RETURNING id",[id,actor.id,author,text,body.request_id,quotedId,businessPhoneId])).rows[0];
+   return {ticket,author,text,row,quotedId,businessPhoneId};
+  });
   if(reserved.old&&['sent','delivered','read'].includes(reserved.old.whatsapp_delivery))await notifyReply(id,reserved.old.id);
   if(reserved.old)return{success:reserved.old.whatsapp_delivery==='sent'||reserved.old.whatsapp_delivery==='delivered'||reserved.old.whatsapp_delivery==='read',data:reserved.old,replayed:true,message:'This send was already recorded. Check its delivery status before composing another reply.'};
-  const {ticket,author,text,row}=reserved;let result;
-  try{result=await send({to:ticket.whatsapp_phone,businessPhoneId:ticket.whatsapp_business_phone_id,message:'*'+author+' · Amana RentalHub NG Support*\n\n'+text,callbackData:'arh_support_'+row.id});}catch{result={success:false,uncertain:true};}
+  const {ticket,author,text,row,quotedId,businessPhoneId}=reserved;let result;
+  try{result=await send({to:ticket.whatsapp_phone,businessPhoneId,replyToMessageId:quotedId,message:'*'+author+' · Amana RentalHub NG Support*\n\n'+text,callbackData:'arh_support_'+row.id});}catch{result={success:false,uncertain:true};}
   const state=result.success&&result.messageId?'sent':result.uncertain?'uncertain':'failed';
   const persisted=await db.query("UPDATE support_ticket_replies SET whatsapp_message_id=COALESCE(whatsapp_message_id,$2),whatsapp_delivery=CASE WHEN whatsapp_delivery IN ('read','delivered') OR (whatsapp_delivery='failed' AND $3='sent') THEN whatsapp_delivery ELSE $3 END WHERE id=$1 RETURNING whatsapp_delivery",[row.id,result.messageId||null,state]);
   const actualState=persisted.rows[0]?.whatsapp_delivery||state;
@@ -261,8 +309,8 @@ function createService({db,send,sendTyping=async()=>false,notify,audit,env=proce
   await audit({actorId:actor.id,action:'WHATSAPP_HUMAN_REPLY_'+actualState.toUpperCase(),targetType:'support_ticket',targetId:id});
   return{success:['sent','delivered','read'].includes(actualState),data:{id:row.id,whatsapp_delivery:actualState},message:actualState==='uncertain'?'Delivery is uncertain. Check history before sending anything again.':actualState==='failed'?'WhatsApp did not accept this reply. Check configuration and window before a new send.':undefined};
  };
- return {webhook,list,history,update,reply,typing};
+ return{webhook,list,history,messageById,update,reply,typing};
 }
 let instance;
 const getService=()=>instance||(instance=createService({db:require('../config/middleware/database'),send:require('../config/utils/whatsappService').sendWhatsAppText,sendTyping:require('../config/utils/whatsappService').sendWhatsAppTyping,notify:(...args)=>require('../config/utils/notificationService').createNotification(...args),audit:require('../config/utils/auditLogger').logAction}));
-module.exports={createService,windowOpen,manualPolicy,canAccess,optedCommand,parseLocation,STAFF,ROUTING_STAGES,stageAgents,assignNextStage,...Object.fromEntries(['webhook','list','history','update','reply','typing'].map(name=>[name,(...args)=>getService()[name](...args)]))};
+module.exports={createService,windowOpen,manualPolicy,canAccess,optedCommand,parseLocation,STAFF,ROUTING_STAGES,stageAgents,assignNextStage,...Object.fromEntries(['webhook','list','history','messageById','update','reply','typing'].map(name=>[name,(...args)=>getService()[name](...args)]))};

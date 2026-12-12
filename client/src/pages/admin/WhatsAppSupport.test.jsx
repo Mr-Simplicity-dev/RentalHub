@@ -23,3 +23,20 @@ test('Zonal support admins can open the regional WhatsApp inbox',async()=>{auth.
 test('Conversation history displays the staff member and automated prompt author',async()=>{api.get.mockImplementation(async url=>({data:{data:url.endsWith('/agents')?[]:url.endsWith('/4')?{ticket,messages:[{id:1,message:'Please send State and LGA.',is_admin:true,author_name:'Amana RentalHub NG · Automated location prompt',created_at:'2026-11-12T09:00:00Z'},{id:2,message:'I can help with that.',is_admin:true,author_name:'Amina Support',created_at:'2026-11-12T09:01:00Z'}]}:[ticket]}}));await open();expect(container.textContent).toContain('Amana RentalHub NG · Automated location prompt');expect(container.textContent).toContain('Amina Support');});
 test('An offline send preserves the draft and retries with the same identifier',async()=>{api.post.mockImplementationOnce(async()=>({data:{success:true}})).mockRejectedValueOnce(Error('Offline'));await open();await act(async()=>fireEvent.change(within(container).getByLabelText('Manual support reply'),{target:{value:'Please check history.'}}));await act(async()=>fireEvent.click(within(container).getByRole('checkbox',{name:/I wrote/})));await act(async()=>fireEvent.click(within(container).getByRole('button',{name:'Send human reply'})));expect(within(container).getByLabelText('Manual support reply').value).toBe('Please check history.');await act(async()=>fireEvent.click(within(container).getByRole('button',{name:'Check / retry same send'})));const replies=api.post.mock.calls.filter(([url])=>url.endsWith('/reply'));expect(replies).toHaveLength(2);expect(replies[0][1].request_id).toBe(replies[1][1].request_id);});
 test('Customers do not load the staff inbox',async()=>{auth.user={id:7,user_type:'tenant'};await mount();expect(api.get).not.toHaveBeenCalled();expect(container.textContent).toContain('Support staff access required');});
+
+test('quote preview opens an older message and agent can reply to it',async()=>{
+ const original={id:2,message:'Inspection on Friday',author_name:'WhatsApp customer',is_admin:false,can_quote:true,created_at:'2026-11-12T09:00:00Z'};
+ const quoted={id:3,message:'Can we move it?',is_admin:false,created_at:'2026-11-12T09:01:00Z',quoted_message:{id:2,preview:'Inspection on Friday'}};
+ const initial=api.get.getMockImplementation();
+ api.get.mockImplementation(async url=>url.endsWith('/messages/2')?{data:{data:original}}:url.endsWith('/4')?{data:{data:{ticket,messages:[quoted]}}}:initial(url));
+ await open();
+ await act(async()=>fireEvent.click(within(container).getByRole('button',{name:/Inspection on Friday/})));
+ expect(api.get).toHaveBeenCalledWith('/whatsapp-support/4/messages/2');
+ const originalRow=document.getElementById('whatsapp-message-2');
+ await act(async()=>fireEvent.click(within(originalRow).getByRole('button',{name:'Reply'})));
+ expect(within(container).getByText('Replying to WhatsApp customer')).toBeTruthy();
+ await act(async()=>fireEvent.change(within(container).getByLabelText('Manual support reply'),{target:{value:'Saturday is available.'}}));
+ await act(async()=>fireEvent.click(within(container).getByRole('checkbox',{name:/I wrote/})));
+ await act(async()=>fireEvent.click(within(container).getByRole('button',{name:'Send human reply'})));
+ expect(api.post).toHaveBeenCalledWith('/whatsapp-support/4/reply',expect.objectContaining({reply_to_id:2}));
+});

@@ -31,6 +31,10 @@ router.post('/:id/customer/lookup',require('../config/middleware/securityRateLim
   res.json({success:true,data});
  }catch(error){if(error.statusCode)error.status=error.statusCode;throw error;}
 }));
+router.get('/:id/messages/:messageId',safe(async(req,res)=>{
+ if(!/^\d{1,15}$/.test(req.params.messageId))return res.status(400).json({message:'A valid message is required.'});
+ res.json({data:await service.messageById(req.user,Number(req.params.id),req.params.messageId)});
+}));
 router.get('/:id/messages/:messageId/media',safe(async(req,res)=>{
  if(!/^\d{1,10}$/.test(req.params.messageId))return res.status(400).json({message:'A valid message is required.'});
  const file=await require('../services/whatsappSupportMediaService').getAttachment(req.user,req.params.id,req.params.messageId);
