@@ -22,12 +22,16 @@ async function getQualitySummary(query=db.query.bind(db)){
   return {...result.rows[0],failed_24h:failures.rows[0]?.failed||0};
 }
 async function prune(query=db.query.bind(db)){await query(`DELETE FROM call_capacity_samples WHERE (call_id,user_id) IN (SELECT call_id,user_id FROM call_capacity_samples WHERE updated_at<NOW()-INTERVAL '1 day' LIMIT 5000)`);}
-const isCallPressure=({relay,active=0,relayRate=0}={})=>Boolean(relay&&relay.utilization>=0.30)||Number(active)>=30||Boolean(relay?.bandwidthLimitBytesPerSecond&&Number(relayRate)>=relay.bandwidthLimitBytesPerSecond*8*.35);
+const isCallPressure=({relay,active=0,relayRate=0,loss=0}={})=>Boolean(relay&&relay.utilization>=0.30)||Number(active)>=30||Number(active)>=8&&Number(loss)>=5||Boolean(relay?.bandwidthLimitBytesPerSecond&&Number(relayRate)>=relay.bandwidthLimitBytesPerSecond*8*.35);
+function createPressureGate({now=Date.now,quietMs=60000}={}){
+ let waitUntil=0;
+ return {hold(){waitUntil=now()+quietMs;return false;},ready(){return now()>=waitUntil;}};
+}
 async function canStartTourWithCalls(options={},dependencies={}){
   if(!(dependencies.baseGuard||require('../config/utils/propertyTourCapacityGuard').canStartTour)(options))return false;
-  const relay=(dependencies.relay||localRelayCapacity)();if(isCallPressure({relay}))return false;
-  try{const query=dependencies.query||db.query.bind(db);const result=await query(`SELECT COUNT(*)::int AS active,COALESCE(SUM(outgoing_bitrate) FILTER(WHERE relay IS TRUE),0)::bigint AS relay_rate FROM call_capacity_samples s JOIN call_sessions c ON c.id=s.call_id WHERE c.status='accepted' AND s.updated_at>NOW()-INTERVAL '90 seconds'`);
-    const row=result.rows[0];if(isCallPressure({relay,active:row?.active,relayRate:row?.relay_rate}))return false;
-  }catch{} return true;
+  const relay=(dependencies.relay||localRelayCapacity)();if(isCallPressure({relay}))return dependencies.pressureGate?.hold()??false;
+  try{const query=dependencies.query||db.query.bind(db);const result=await query(`SELECT COUNT(*) FILTER(WHERE relay IS TRUE)::int AS active,AVG(loss_percent) FILTER(WHERE relay IS TRUE)::float AS relay_loss,COALESCE(SUM(outgoing_bitrate) FILTER(WHERE relay IS TRUE),0)::bigint AS relay_rate FROM call_capacity_samples s JOIN call_sessions c ON c.id=s.call_id WHERE c.status='accepted' AND s.updated_at>NOW()-INTERVAL '90 seconds'`);
+    const row=result.rows[0];if(isCallPressure({relay,active:row?.active,relayRate:row?.relay_rate,loss:row?.relay_loss}))return dependencies.pressureGate?.hold()??false;
+  }catch{} return dependencies.pressureGate?.ready()??true;
 }
-module.exports={recordSample,sanitizeSample,getQualitySummary,prune,canStartTourWithCalls,isCallPressure};
+module.exports={recordSample,sanitizeSample,getQualitySummary,prune,canStartTourWithCalls,isCallPressure,createPressureGate};

@@ -16,3 +16,10 @@ test('deployment worker is restricted, capped and not a second embedded schedule
  for(const pattern of [/DynamicUser=yes/,/CPUQuota=200%/,/CPUWeight=25/,/MemoryHigh=2500M/,/MemoryMax=3500M/,/ProtectSystem=strict/,/PrivateTmp=yes/,/PROPERTY_TOUR_WORKER_CONCURRENCY=1/])assert.match(unit,pattern);
  assert.match(jobs,/PROPERTY_TOUR_EXTERNAL_WORKERS === 'true'/);assert.match(worker,/PROPERTY_TOUR_WORKER_DB_POOL_MAX/);assert.match(worker,/heartbeat/);assert.match(worker,/stopActiveTourEncoders/);
 });
+
+test('network diagnostics report only numeric UDP buffer counters and tolerate missing metrics',()=>{
+ const {readUdpBuffers}=require('../../config/utils/serviceResourceMetrics');
+ const result=readUdpBuffers(()=> 'Udp: InDatagrams RcvbufErrors SndbufErrors\nUdp: 700 3 2\n');
+ assert.deepEqual(result,{receive_drops_since_boot:3,send_drops_since_boot:2});
+ assert.equal(readUdpBuffers(()=> 'unavailable'),null);
+});

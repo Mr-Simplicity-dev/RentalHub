@@ -128,6 +128,7 @@ export const SocketProvider = ({ children }) => {
   const createPeerConnection = useCallback((call, activeSocket, iceServers) => {
     const peer = new RTCPeerConnection({
       iceServers,
+      iceTransportPolicy: 'all',
     });
     const nextRemoteStream = new MediaStream();
 
@@ -299,6 +300,8 @@ export const SocketProvider = ({ children }) => {
       const existing = cameraTrackRef.current;
       if (existing?.enabled) {
         existing.enabled = false;
+        const sender = peerRef.current?.getSenders().find(item => item.track === existing);
+        try { if (sender) await sender.replaceTrack(null); } catch {}
         setCameraEnabled(false);
         relayMediaMode('off');
         return;

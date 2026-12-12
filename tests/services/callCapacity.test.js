@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {PGlite}=require('@electric-sql/pglite');
 const quality=require('../../client/src/utils/callQualityController.cjs');
 const {localRelayCapacity}=require('../../config/utils/callRelayCapacity');
-const {recordSample,getQualitySummary,prune,canStartTourWithCalls,sanitizeSample}=require('../../services/callCapacityService');
+const {recordSample,getQualitySummary,prune,canStartTourWithCalls,sanitizeSample,createPressureGate}=require('../../services/callCapacityService');
 test('adaptive quality uses hysteresis and recommends audio only on severe connection without ending calls',()=>{
  const q=quality.createQualityState();assert.equal(q.current().label,'480p');
  const poor={bandwidth:100000,lossPercent:18,rttMs:1000};assert.equal(q.sample(poor).poor,false);
@@ -42,4 +42,20 @@ test('telemetry migration and accepted call ownership, throttle, aggregates and 
  await q("UPDATE call_sessions SET status='ended'");assert.equal((await getQualitySummary(q)).sampled_endpoints,0);assert.equal(await recordSample(call,2,sample,q),false);
  await q("UPDATE call_capacity_samples SET updated_at=NOW()-INTERVAL '2 days'");await prune(q);assert.equal(Number((await q('SELECT COUNT(*) FROM call_capacity_samples')).rows[0].count),0);
  }finally{await pg.close();}
+});
+
+test('240p is available under sustained severe pressure and remote-side relay is counted',()=>{
+ const state=quality.createQualityState(),poor={bandwidth:90000,lossPercent:20};
+ for(let i=0;i<4;i++)state.sample(poor);
+ assert.equal(state.current().label,'240p');
+ const sample=quality.readStats([{id:'pair',type:'candidate-pair',selected:true,localCandidateId:'a',remoteCandidateId:'b'},{id:'a',candidateType:'host'},{id:'b',candidateType:'relay'}]);
+ assert.equal(sample.relay,true);
+ assert.equal(quality.readStats([{id:'pair',type:'candidate-pair',selected:true}]).relay,null);
+});
+test('poor relayed calls hold video starts and allow recovery after quiet period',async()=>{
+ let time=1,loss=6;const pressureGate=createPressureGate({now:()=>time,quietMs:60000});
+ const deps={baseGuard:()=>true,relay:()=>({utilization:.1}),pressureGate,query:async()=>({rows:[{active:8,relay_loss:loss}]})};
+ assert.equal(await canStartTourWithCalls({},deps),false);
+ loss=0;time+=30000;assert.equal(await canStartTourWithCalls({},deps),false);
+ time+=30001;assert.equal(await canStartTourWithCalls({},deps),true);
 });
