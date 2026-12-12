@@ -2,7 +2,58 @@ const logger = require('../utils/logger');
 const db = require('./database');
 const crypto = require('crypto');
 
-const SENSITIVE_FIELDS = new Set(['password', 'current_password', 'new_password', 'nin', 'token', 'reset_token', 'otp', 'secret', 'international_passport_number', 'passport_document_image', 'live_capture_token', 'payload_encrypted', 'email', 'phone', 'contact_email', 'contact_phone', 'search', 'template_encrypted', 'embedding', 'base64Image', 'reference_photo', 'image_one', 'image_two', 'selfie_image', 'doc_image', 'phone_verification_token', 'completion_token', 'card_number', 'cvv', 'code', 'state', 'access_token', 'refresh_token', 'client_secret', 'credentials_encrypted']);
+const SENSITIVE_FIELDS = new Set([
+  'password', 'currentpassword', 'newpassword', 'confirmpassword',
+  'nin', 'bvn', 'nationalid', 'idnumber', 'passportnumber', 'internationalpassportnumber',
+  'token', 'resettoken', 'otp', 'otpcode', 'secret', 'clientsecret', 'accesstoken', 'refreshtoken',
+  'phoneverificationtoken', 'completiontoken', 'livecapturetoken',
+  'passportdocumentimage', 'payloadencrypted', 'templateencrypted', 'embedding',
+  'base64image', 'referencephoto', 'imageone', 'imagetwo', 'selfieimage', 'docimage',
+  'image', 'images', 'photo', 'photos', 'selfie', 'avatar', 'profilephoto', 'passportphoto', 'documentimage',
+  'documents', 'attachments', 'imageurl', 'photourl', 'documenturl', 'fileurl', 'attachmenturl',
+  'cardnumber', 'cvv', 'cvc', 'expiry', 'expirydate', 'accountnumber', 'bankaccountnumber',
+  'iban', 'routingnumber', 'sortcode', 'accountname',
+  'email', 'contactemail', 'respondentemail', 'username',
+  'phone', 'contactphone', 'phonenumber', 'mobile', 'mobilenumber', 'whatsapp',
+  'respondentphone', 'agentphone', 'landlordphone', 'tenantphone',
+  'alternatephone', 'alternateemail', 'secondaryphone', 'secondaryemail',
+  'search', 'q', 'state', 'lga', 'lganame', 'city', 'town', 'street', 'address', 'fulladdress',
+  'propertyaddress', 'postalcode', 'zip', 'zipcode', 'neighbourhood', 'neighborhood',
+  'addressline', 'addressline1', 'addressline2', 'streetaddress', 'residentialaddress',
+  'owneraddress', 'tenantaddress', 'officeaddress', 'businessaddress', 'homeaddress',
+  'mailingaddress', 'postaladdress',
+  'lat', 'lng', 'latitude', 'longitude', 'accuracy', 'altitude', 'heading', 'speed',
+  'coordinates', 'coords', 'geo', 'gps', 'location', 'currentlocation', 'devicelocation',
+  'pickuplocation', 'dropofflocation', 'destination', 'origin',
+  'pickuplatitude', 'pickuplongitude', 'dropofflatitude', 'dropofflongitude',
+  'gpslatitude', 'gpslongitude', 'propertylatitude', 'propertylongitude', 'locationlatitude', 'locationlongitude',
+  'fullname', 'name', 'firstname', 'lastname', 'surname', 'othername',
+  'middlename', 'maidenname', 'mothersmaidenname', 'nextofkin', 'nextofkinname', 'nextofkinphone', 'nextofkinaddress',
+  'respondentname', 'agentname', 'landlordname', 'tenantname', 'ownername', 'customername', 'drivername',
+  'dateofbirth', 'dob', 'birthdate', 'birthday', 'gender', 'answers', 'respondent', 'respondentdata',
+  'code', 'credentialsencrypted', 'devicefingerprint', 'pushtoken', 'fcmtoken', 'expopushtoken', 'apnstoken',
+  'passportno', 'accountno', 'cardno', 'pin', 'transactionpin', 'recoverycode', 'recoverycodes',
+  'securityanswer', 'passwordhash', 'secretkey', 'sessiontoken', 'apikey', 'privatekey', 'webhooksecret',
+  'csrf', 'authorization', 'cookie',
+]);
+const normalizeAuditField = (key) => String(key).replace(/[^a-z0-9]/gi, '').toLowerCase();
+const SENSITIVE_FIELDS_NORMALIZED = new Set([...SENSITIVE_FIELDS].map(normalizeAuditField));
+const isSensitiveAuditField = (key) => {
+  const normalized = normalizeAuditField(key);
+  if (SENSITIVE_FIELDS_NORMALIZED.has(normalized)) return true;
+  return String(key).split(/[.[\]]+/).some(part => {
+    const segment = normalizeAuditField(part);
+    return segment && SENSITIVE_FIELDS_NORMALIZED.has(segment);
+  });
+};
+const sanitizeAuditBody = (body) => {
+  if (Array.isArray(body)) return body.map(sanitizeAuditBody);
+  if (!body || typeof body !== 'object') return body;
+  return Object.fromEntries(Object.entries(body).map(([key, value]) => [
+    key,
+    isSensitiveAuditField(key) ? '[REDACTED]' : (value && typeof value === 'object' ? sanitizeAuditBody(value) : value),
+  ]));
+};
 
 const safeInt = (value) => {
   if (value === null || value === undefined) return null;
@@ -19,19 +70,6 @@ const isRoutinePublicRead = (req, res, action, targetType, env = process.env) =>
     PUBLIC_READ_PATHS.has(String(req.originalUrl || '').split('?')[0].replace(/\/$/, ''));
 };
 const audit = (action, targetType) => {
-  const sanitizeBody = (body) => {
-    if (!body || typeof body !== 'object') return body;
-    const sanitized = { ...body };
-    for (const key of Object.keys(sanitized)) {
-      if (SENSITIVE_FIELDS.has(key)) {
-        sanitized[key] = '[REDACTED]';
-      } else if (typeof sanitized[key] === 'object' && sanitized[key] !== null) {
-        sanitized[key] = sanitizeBody(sanitized[key]);
-      }
-    }
-    return sanitized;
-  };
-
   return (req, res, next) => {
     const start = Date.now();
 
@@ -73,7 +111,7 @@ const audit = (action, targetType) => {
           null
         );
 
-        const safeRoute = String(req.originalUrl || '').replace(/(\/auth\/verify-email\/)[^/?]+/gi, '$1[REDACTED]').replace(/([?&](?:token|phone_verification_token|completion_token|code|state|access_token|refresh_token|client_secret)=)[^&]*/gi, '$1[REDACTED]');
+        const safeRoute = String(req.originalUrl || '').split('?')[0].replace(/(\/auth\/verify-email\/)[^/]+/gi, '$1[REDACTED]');
         const actionText = action || `${req.method} ${safeRoute}`;
 
         // Create deterministic data string
@@ -111,8 +149,8 @@ const audit = (action, targetType) => {
             req.headers['user-agent'] || null,
             JSON.stringify({
               responseTimeMs: Date.now() - start,
-              query: sanitizeBody(req.query || {}),
-              body: req.method !== 'GET' ? sanitizeBody(req.body) : undefined
+              query: sanitizeAuditBody(req.query || {}),
+              body: req.method !== 'GET' ? sanitizeAuditBody(req.body) : undefined
             }),
             previousHash,
             currentHash
@@ -129,4 +167,5 @@ const audit = (action, targetType) => {
 
 module.exports = audit;
 module.exports.isRoutinePublicRead = isRoutinePublicRead;
+module.exports.sanitizeAuditBody = sanitizeAuditBody;
 

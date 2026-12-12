@@ -1,5 +1,6 @@
 const db = require('../../config/middleware/database');
 const logger = require('../../config/utils/logger');
+const deviceSessions = require('../deviceSessionService');
 const { ensureVerificationAuditSchema } = require('./schemaHelpers');
 
 // ================= AUDIT LOGS =================
@@ -83,7 +84,41 @@ const getAdminMonitor = async (req, res) => {
   }
 };
 
-// ================= ANALYTICS =================
+// GET /api/super/security-devices
+// Read-only security console: browser sessions, app devices and shared fingerprints.
+const getSecurityDevices = async (req, res) => {
+  try {
+    const data = await deviceSessions.listAdmin({ q: req.query.q, limit: req.query.limit });
+    res.json({ success: true, data });
+  } catch (err) {
+    req.logger.error('Get security devices error:', err);
+    res.status(500).json({ message: 'Failed to load security devices' });
+  }
+};
+
+const adminRevokeSecuritySession = async (req, res) => {
+  try {
+    const data = await deviceSessions.adminRevokeSession(req.params.sessionId);
+    res.json({ success: true, data });
+  } catch (err) {
+    if (err.statusCode) return res.status(err.statusCode).json({ success: false, code: err.code, message: err.message });
+    req.logger.error('Admin revoke security session error:', err);
+    res.status(500).json({ message: 'Failed to revoke session' });
+  }
+};
+
+const adminRemoveSecurityDevice = async (req, res) => {
+  try {
+    const data = await deviceSessions.adminRemoveAppDevice(req.params.deviceId);
+    res.json({ success: true, data });
+  } catch (err) {
+    if (err.statusCode) return res.status(err.statusCode).json({ success: false, code: err.code, message: err.message });
+    req.logger.error('Admin remove security device error:', err);
+    res.status(500).json({ message: 'Failed to remove app device' });
+  }
+};
+
+// ================= ANALYTICS =================
 // GET /api/super/analytics
 
 // Range presets. `all` preserves the original all-time behaviour.
@@ -184,6 +219,9 @@ const getAnalytics = async (req, res) => {
 module.exports = {
   getAuditLogs,
   getAdminMonitor,
+  getSecurityDevices,
+  adminRevokeSecuritySession,
+  adminRemoveSecurityDevice,
   getAnalytics,
 };
 

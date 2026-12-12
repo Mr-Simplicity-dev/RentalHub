@@ -32,11 +32,19 @@ const DIRECT_EXPORT_SOURCES = [
     column: 'user_id',
   },
   {
+    key: 'browser_sessions',
+    table: 'authentication_sessions',
+    column: 'user_id',
+    // Refresh cookie and CSRF hashes are credentials and are intentionally omitted.
+    select: `id, user_id, client_type, created_at, last_used_at, expires_at, idle_expires_at,
+             rotated_at, revoked_at, parked_at, revocation_reason, ip_address, user_agent`,
+  },
+  {
     key: 'push_devices',
     table: 'push_device_tokens',
     column: 'user_id',
     // Expo push tokens are delivery credentials and are intentionally omitted.
-    select: 'id, user_id, platform, device_id, enabled, last_seen_at, created_at, updated_at',
+    select: 'id, user_id, platform, device_id, ip_address, user_agent, enabled, last_seen_at, created_at, updated_at',
   },
   {
     key: 'mobile_crash_reports',

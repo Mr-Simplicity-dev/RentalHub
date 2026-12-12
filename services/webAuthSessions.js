@@ -9,6 +9,14 @@ const digest = value => crypto.createHash('sha256').update(String(value)).digest
 const secretValue = () => crypto.randomBytes(32).toString('hex');
 const denied = () => Object.assign(new Error('Please sign in again.'), { statusCode: 401, code: 'AUTH_SESSION_INVALID' });
 const nativeRequest = req => String(req?.headers?.['x-rentalhub-client'] || req?.headers?.['x-client-platform'] || '').toLowerCase() === 'native';
+const requestIp = req => {
+  const value = String(req?.ip || req?.socket?.remoteAddress || '').trim().replace(/^::ffff:/, '');
+  return value ? value.slice(0, 64) : null;
+};
+const requestUserAgent = req => {
+  const value = String(req?.headers?.['user-agent'] || '').trim();
+  return value ? value.slice(0, 500) : null;
+};
 const tabId = req => {
   const value = req?.headers?.[TAB_HEADER];
   return typeof value === 'string' && ID_PATTERN.test(value) ? value : null;
@@ -74,10 +82,10 @@ function createService({ db, signingKey = process.env.JWT_SECRET, now = Date.now
         if(credential&&same(previous.refresh_hash,digest(credential)))await client.query("UPDATE authentication_sessions SET revoked_at=NOW(),revocation_reason='account_switch' WHERE id=$1",[previous.id]);
       }
       const created=new Date(now()),expires=new Date(now()+Math.min(ABSOLUTE_MS,maxAge)),idle=new Date(Math.min(expires.getTime(),now()+IDLE_MS));
-      const candidate={id:recordId,public_id_hash:digest(id),user_id:user.id,user_type:user.user_type,client_type:'web',token_version:Number(user.token_version),refresh_hash:digest(refresh),family_id:recordId,created_at:created.toISOString(),expires_at:expires.toISOString(),idle_expires_at:idle.toISOString(),impersonation_parent_id:parentId,impersonated_by:identity.impersonatedBy};
+      const candidate={id:recordId,public_id_hash:digest(id),user_id:user.id,user_type:user.user_type,client_type:'web',token_version:Number(user.token_version),refresh_hash:digest(refresh),family_id:recordId,created_at:created.toISOString(),expires_at:expires.toISOString(),idle_expires_at:idle.toISOString(),impersonation_parent_id:parentId,impersonated_by:identity.impersonatedBy,ip_address:requestIp(req),user_agent:requestUserAgent(req)};
       if(parentId){candidate.authority_expires_at=previous.expires_at;candidate.authority_idle_expires_at=previous.idle_expires_at;}
       candidate.csrf_hash=digest(csrf(candidate));
-      await client.query(`INSERT INTO authentication_sessions(id,public_id_hash,user_id,client_type,token_version,refresh_hash,csrf_hash,family_id,created_at,last_used_at,expires_at,idle_expires_at,impersonation_parent_id,impersonated_by) VALUES($1,$2,$3,'web',$4,$5,$6,$7,$8,$8,$9,$10,$11,$12)`,[candidate.id,candidate.public_id_hash,candidate.user_id,candidate.token_version,candidate.refresh_hash,candidate.csrf_hash,candidate.family_id,candidate.created_at,candidate.expires_at,candidate.idle_expires_at,parentId,identity.impersonatedBy||null]);
+      await client.query(`INSERT INTO authentication_sessions(id,public_id_hash,user_id,client_type,token_version,refresh_hash,csrf_hash,family_id,created_at,last_used_at,expires_at,idle_expires_at,impersonation_parent_id,impersonated_by,ip_address,user_agent) VALUES($1,$2,$3,'web',$4,$5,$6,$7,$8,$8,$9,$10,$11,$12,$13,$14)`,[candidate.id,candidate.public_id_hash,candidate.user_id,candidate.token_version,candidate.refresh_hash,candidate.csrf_hash,candidate.family_id,candidate.created_at,candidate.expires_at,candidate.idle_expires_at,parentId,identity.impersonatedBy||null,candidate.ip_address,candidate.user_agent]);
       return candidate;
     });
     writeCookie(res,id,refresh,row.expires_at);
@@ -171,4 +179,4 @@ function createService({ db, signingKey = process.env.JWT_SECRET, now = Date.now
 }
 let instance;
 const getService=()=>instance||(instance=createService({db:require('../config/middleware/database')}));
-module.exports={createService,getService,TAB_HEADER,ID_PATTERN,UUID_PATTERN,digest,nativeRequest,tabId,cookieName,cookies,denied};
+module.exports={createService,getService,TAB_HEADER,ID_PATTERN,UUID_PATTERN,digest,nativeRequest,requestIp,requestUserAgent,tabId,cookieName,cookies,denied};

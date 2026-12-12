@@ -5,6 +5,7 @@ const {
   sendApplicationNotification,
   sendApplicationStatusUpdate,
 } = require('../config/utils/emailService');
+const { notifyApplicationApproved } = require('../config/utils/applicationApprovedNotificationService');
 
 let applicationNegotiationSchemaReady = false;
 
@@ -853,12 +854,7 @@ exports.approveApplication = async (req, res) => {
       });
     }
 
-    await sendApplicationStatusUpdate(
-      application.tenant_email,
-      application.tenant_name,
-      application.property_title,
-      'approved'
-    );
+    await notifyApplicationApproved(applicationId);
 
     // Approval does not create a tenancy: it creates a DRAFT tenancy agreement
     // that both parties must review and electronically execute. Failure here

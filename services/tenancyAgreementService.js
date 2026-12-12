@@ -209,7 +209,12 @@ const notify = async (userId, type, title, message, link) => {
   }
 };
 
-const createDraftAgreementFromApplication = async ({ applicationId, actorUserId = null, ip = null }) => {
+const createDraftAgreementFromApplication = async ({
+  applicationId,
+  actorUserId = null,
+  ip = null,
+  actorRole = 'landlord',
+}) => {
   await ensureTenancyAgreementSchema();
 
   const applicationResult = await db.query(
@@ -280,7 +285,7 @@ const createDraftAgreementFromApplication = async ({ applicationId, actorUserId 
       version: 1,
       eventType: TENANCY_AGREEMENT_EVENTS.AGREEMENT_CREATED,
       actorId: actorUserId,
-      actorRole: 'landlord',
+      actorRole,
       detail: { applicationId },
       ip,
       client,
@@ -290,7 +295,7 @@ const createDraftAgreementFromApplication = async ({ applicationId, actorUserId 
       version: 1,
       eventType: TENANCY_AGREEMENT_EVENTS.AGREEMENT_SENT_TO_LANDLORD,
       actorId: actorUserId,
-      actorRole: 'landlord',
+      actorRole,
       ip,
       client,
     });

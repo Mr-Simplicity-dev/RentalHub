@@ -44,6 +44,7 @@ import PropertyRequestWorkflowPanel from "../components/admin/PropertyRequestWor
 import TenancyWorkflowPanel from "../components/admin/TenancyWorkflowPanel";
 import RecruitmentAdminTab from "../components/admin/RecruitmentAdminTab";
 import AdminMonitorTab from "../components/admin/AdminMonitorTab";
+import SecurityDevicesTab from "../components/admin/SecurityDevicesTab";
 import CommissionConfigTab from "../components/admin/CommissionConfigTab";
 import AppealsTab from "../components/admin/AppealsTab";
 import VoiceSupportOverview from "../components/admin/VoiceSupportOverview";
@@ -81,6 +82,7 @@ const tabs = [
   "fraud",
   "admin",
   "admin_monitor",
+  "security_devices",
   "pending_approvals",
   "commission_config",
   "appeals",
@@ -123,6 +125,7 @@ const tabLabels = {
   fraud: "Fraud",
   admin: "Admin Accounts",
   admin_monitor: "Admin Monitor",
+  security_devices: "Security Devices",
   pending_approvals: "Pending Approvals",
   commission_config: "Commission Config",
   appeals: "Appeals",
@@ -182,6 +185,7 @@ const shortcutCategories = [
       { name: "platform_lawyers", label: "Platform Lawyers", detail: "View and manage registered lawyers" },
       { name: "platform_agents", label: "Platform Agents", detail: "View and manage registered agents" },
       { name: "lawyer_activity", label: "Lawyer Activity", detail: "Monitor lawyer platform activity" },
+      { name: "security_devices", label: "Security Devices", detail: "Review IP addresses, browser sessions, app devices and shared-device fingerprints" },
     ],
   },
   {
@@ -802,6 +806,7 @@ function SuperAdminDashboardContent() {
       platform_agents: ["agents"],
       admin: ["staff", "accounts"],
       admin_monitor: ["activity", "performance"],
+      security_devices: ["security", "devices", "sessions", "ip", "fingerprint"],
       logs: ["audit"],
       analytics: ["usage", "insights"],
       reports: ["export"],
@@ -1557,6 +1562,10 @@ function SuperAdminDashboardContent() {
             )}
           />
         </div>
+      )}
+
+      {tab === "security_devices" && (
+        <SecurityDevicesTab />
       )}
 
       {tab === "logs" && (

@@ -74,6 +74,15 @@ const AdminApplicationDetail = () => {
   const formatOperationLabel = (eventType) =>
     String(eventType || 'updated').replace(/^application_/, '').replace(/_/g, ' ');
 
+  const formatScopeLabel = (scope) => {
+    if (scope === 'lga') return 'LGA admin area';
+    if (scope === 'state') return 'State admin area';
+    if (scope === 'platform') return 'Platform-wide';
+    return 'Recorded area';
+  };
+
+  const formatArea = (state, lga) => [state, lga].filter(Boolean).join(' · ') || '—';
+
   if (loading) return <Loader fullScreen />;
   if (!app) return <div className="card">Application not found</div>;
 
@@ -88,7 +97,13 @@ const AdminApplicationDetail = () => {
 
       <div className="card space-y-4">
         <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-3">
-          <h2 className="text-xl font-bold text-center md:text-left">Application #{app.id}</h2>
+          <div className="text-center md:text-left">
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary-600">
+              Admin decision on behalf of the property owner
+            </p>
+            <h2 className="text-xl font-bold">Application governance</h2>
+            <p className="text-sm text-gray-600">Application #{app.id}</p>
+          </div>
 
           <div className="flex gap-2">
             {app.status === 'pending' && (
@@ -116,30 +131,65 @@ const AdminApplicationDetail = () => {
           <div><strong>Tenant:</strong> {app.tenant_name}</div>
           <div><strong>Tenant Email:</strong> {app.tenant_email}</div>
           <div><strong>Property:</strong> {app.property_title}</div>
-          <div><strong>Landlord:</strong> {app.landlord_name}</div>
+          <div><strong>Property Owner:</strong> {app.landlord_name || '—'}</div>
+          <div><strong>Owner Email:</strong> {app.landlord_email || '—'}</div>
+          <div><strong>Area:</strong> {formatArea(app.property_state, app.property_lga)}</div>
           <div><strong>Status:</strong> {app.status}</div>
           <div><strong>Submitted:</strong> {new Date(app.created_at).toLocaleString()}</div>
         </div>
+
+        <p className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+          Use this screen when the property owner cannot use their phone or the app. Every decision saves the property owner, your admin account and role, and the property's state/LGA.
+        </p>
       </div>
 
       <div className="card mt-6">
         <h3 className="mb-4 text-lg font-semibold text-center">Governance History</h3>
         {Array.isArray(app.operations) && app.operations.length > 0 ? (
           <div className="space-y-3">
-            {app.operations.map((operation) => (
-              <div key={operation.id} className="rounded-lg border border-gray-100 bg-gray-50 px-4 py-3 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold capitalize text-gray-800">
-                    {formatOperationLabel(operation.event_type)}
-                  </span>
-                  <span className="text-xs text-gray-500">
-                    {new Date(operation.created_at).toLocaleString()}
-                  </span>
+            {app.operations.map((operation) => {
+              const metadata = operation.metadata || {};
+              const ownership = metadata.property_ownership || {};
+              const decisionAdmin = metadata.decided_by_admin || {};
+              const jurisdiction = metadata.jurisdiction || {};
+
+              return (
+                <div key={operation.id} className="rounded-lg border border-gray-100 bg-gray-50 px-4 py-3 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold capitalize text-gray-800">
+                      {formatOperationLabel(operation.event_type)}
+                    </span>
+                    <span className="text-xs text-gray-500">
+                      {new Date(operation.created_at).toLocaleString()}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-gray-600">{operation.note || 'No note recorded'}</p>
+                  <p className="mt-1 text-xs text-gray-500">
+                    By {operation.actor_name || decisionAdmin.admin_name || 'Admin'}
+                    {decisionAdmin.admin_role ? ` (${decisionAdmin.admin_role.replace(/_/g, ' ')})` : ''}
+                  </p>
+                  {ownership.landlord_name && (
+                    <p className="mt-1 text-xs text-gray-500">
+                      Property owner: {ownership.landlord_name}
+                      {ownership.landlord_email ? ` · ${ownership.landlord_email}` : ''}
+                    </p>
+                  )}
+                  {(jurisdiction.property_state || jurisdiction.property_lga) && (
+                    <p className="mt-1 text-xs text-gray-500">
+                      Property area: {formatArea(jurisdiction.property_state, jurisdiction.property_lga)}
+                    </p>
+                  )}
+                  {jurisdiction.scope && (
+                    <p className="mt-1 text-xs text-gray-500">
+                      Decision area: {formatScopeLabel(jurisdiction.scope)}
+                      {jurisdiction.property_inside_assigned_area
+                        ? ' · property confirmed inside the admin area'
+                        : ''}
+                    </p>
+                  )}
                 </div>
-                <p className="mt-1 text-gray-600">{operation.note || 'No note recorded'}</p>
-                <p className="mt-1 text-xs text-gray-500">By {operation.actor_name || 'Admin'}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <p className="text-center text-sm text-gray-500">No application governance actions recorded yet.</p>
@@ -157,7 +207,9 @@ const AdminApplicationDetail = () => {
                 {decisionDialog.action === 'approve' ? 'Approve Application' : 'Reject Application'}
               </h3>
               <p className="mt-2 text-sm text-gray-600">
-                This decision will be recorded against application #{app.id}.
+                {decisionDialog.action === 'approve' ? 'You are approving' : 'You are rejecting'}
+                {' '}application #{app.id} on behalf of {app.landlord_name || 'the property owner'}.
+                The owner's details, your admin account and the property area will be saved.
               </p>
             </div>
 

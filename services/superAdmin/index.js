@@ -28,6 +28,9 @@ const {
 const {
   getAuditLogs,
   getAdminMonitor,
+  getSecurityDevices,
+  adminRevokeSecuritySession,
+  adminRemoveSecurityDevice,
   getAnalytics,
 } = require('./auditService');
 
@@ -103,6 +106,9 @@ module.exports = {
   unfeatureProperty,
   getAuditLogs,
   getAdminMonitor,
+  getSecurityDevices,
+  adminRevokeSecuritySession,
+  adminRemoveSecurityDevice,
   getAnalytics,
   getReports,
   updateReportStatus,

@@ -81,6 +81,8 @@ router.post('/devices', authenticate, async (req, res) => {
       token: req.body?.token,
       platform: req.body?.platform,
       deviceId: req.body?.device_id || null,
+      ipAddress: req.ip,
+      userAgent: req.headers?.['user-agent'] || null,
     });
     return res.status(201).json({ success: true, data: device });
   } catch (error) {

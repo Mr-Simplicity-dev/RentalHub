@@ -2,7 +2,7 @@ const db = require('../middleware/database');
 const logger = require('./logger');
 const { getSpokenCopy } = require('./spokenNotificationCopy');
 
-const EVENT_TYPES = Object.freeze({ RENT_SAVINGS_DUE_REMINDER: 'rent_savings_due_reminder', RENT_PAYMENT_SUCCESS: 'rent_payment_success' });
+const EVENT_TYPES = Object.freeze({ RENT_SAVINGS_DUE_REMINDER: 'rent_savings_due_reminder', RENT_PAYMENT_SUCCESS: 'rent_payment_success', PROPERTY_APPROVED: 'property_approved', APPLICATION_APPROVED: 'application_approved' });
 const DEFAULT_EVENT_TTL_MS = 15 * 60 * 1000;
 const CLAIM_TTL_MS = 90 * 1000;
 const MAX_PENDING_EVENTS = 10;

@@ -495,7 +495,7 @@ exports.sendApplicationStatusUpdate = async (
           <p>${statusMessage}</p>
           <p><strong>Property:</strong> ${propertyTitle}</p>
           <p>Log in to view more details.</p>
-          <a href="${FRONTEND_URL}/tenant/applications">View My Applications</a>
+          <a href="${FRONTEND_URL}/applications">View My Applications</a>
         </div>
       `,
     });

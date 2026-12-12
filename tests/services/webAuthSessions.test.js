@@ -6,6 +6,7 @@ test('web sessions with isolated in-memory PostgreSQL engine only',async t=>{
  const pg=new PGlite();await pg.waitReady;
  await pg.exec("CREATE TABLE users(id INTEGER PRIMARY KEY,user_type TEXT NOT NULL,token_version INTEGER NOT NULL DEFAULT 1,is_active BOOLEAN NOT NULL DEFAULT TRUE,deleted_at TIMESTAMPTZ); CREATE TABLE google_signin_requests(id UUID PRIMARY KEY); INSERT INTO users(id,user_type)VALUES(1,'tenant'),(2,'landlord'),(3,'super_admin');");
  await pg.exec(fs.readFileSync(require.resolve('../../migrations/2060_web_auth_sessions.sql'),'utf8'));
+ await pg.exec(fs.readFileSync(require.resolve('../../migrations/2075_auth_session_device_metadata.sql'),'utf8'));
  let tail=Promise.resolve();
  const acquire=async()=>{let release;const next=new Promise(resolve=>{release=resolve;});const previous=tail;tail=next;await previous;return release;};
  const db={query:async(sql,args)=>{const release=await acquire();try{return await pg.query(sql,args);}finally{release();}},connect:async()=>{const release=await acquire();return{query:(sql,args)=>pg.query(sql,args),release};}};

@@ -1,6 +1,7 @@
 const db = require('../middleware/database');
 const logger = require('./logger');
 const { createNotification } = require('./notificationService');
+const { emitSpokenEvent, EVENT_TYPES } = require('./spokenNotificationService');
 
 const ANNOUNCEMENT_TITLE = 'New property available!';
 
@@ -17,7 +18,7 @@ const buildArrivalMessage = (property) => {
 };
 
 const buildLandlordApprovalMessage = (property) =>
-  `Your property (ID ${property.id}) has been approved and is now live on Amana RentalHub. Tap to view your listing.`;
+  `Your property (ID ${property.id}) has been approved and is now live on Amana RentalHub. Tenants can now find it. Tap to view your listing.`;
 
 const loadLiveProperty = async (input, deps) => {
   const dbQuery = deps.dbQuery || db.query;
@@ -68,6 +69,7 @@ const loadLiveProperty = async (input, deps) => {
 exports.notifyNewPropertyArrival = async (input, deps = {}) => {
   const dbQuery = deps.dbQuery || db.query;
   const create = deps.createNotification || createNotification;
+  const speak = deps.emitSpokenEvent || emitSpokenEvent;
   try {
     const property = await loadLiveProperty(input, deps);
     if (!property) return { tenants: { matched: 0, sent: 0 }, landlord: { matched: 0, sent: 0 } };
@@ -128,6 +130,25 @@ exports.notifyNewPropertyArrival = async (input, deps = {}) => {
           `/my-properties?focus=${encodeURIComponent(property.id)}`,
           `property-arrival:${property.id}:${approvalCycle}:landlord:${ownerId}`
         );
+        if (created) {
+          try {
+            await speak({
+              userId: ownerId,
+              eventType: EVENT_TYPES.PROPERTY_APPROVED,
+              sourceType: 'property',
+              sourceId: property.id,
+              dedupKey: `property-approved:${property.id}:${approvalCycle}:landlord:${ownerId}`,
+              title: 'Property approved',
+              message: buildLandlordApprovalMessage(property),
+              payload: {
+                propertyId: property.id,
+                link: `/my-properties?focus=${encodeURIComponent(property.id)}`,
+              },
+            });
+          } catch (error) {
+            logger.error('Property approval spoken alert error:', error);
+          }
+        }
         landlord = { matched: 1, sent: created ? 1 : 0 };
       }
     }

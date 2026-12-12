@@ -26,9 +26,12 @@ const harness = ({
   ownerRows = [{ id: 99 }],
   flags = { require_property_ownership_verification: false },
   createNotification,
+  emitSpokenEvent,
 } = {}) => {
   const statements = [];
   const created = [];
+  const spokenEvents = [];
+  const spokenKeys = new Set();
   const dbQuery = async (sql, params = []) => {
     statements.push({ sql: sql.replace(/\s+/g, ' ').trim(), params });
     if (sql.includes('FROM properties p')) {
@@ -49,10 +52,17 @@ const harness = ({
     created.push(args);
     return { id: created.length };
   });
+  const speak = async (event) => {
+    if (spokenKeys.has(event.dedupKey)) return null;
+    spokenKeys.add(event.dedupKey);
+    spokenEvents.push(event);
+    return emitSpokenEvent ? emitSpokenEvent(event) : { id: spokenEvents.length };
+  };
   return {
-    deps: { dbQuery, createNotification: create, getFeatureFlagsMap: async () => flags },
+    deps: { dbQuery, createNotification: create, emitSpokenEvent: speak, getFeatureFlagsMap: async () => flags },
     statements,
     created,
+    spokenEvents,
   };
 };
 
@@ -77,11 +87,21 @@ test('a live approved listing announces the exact two-bedroom copy to tenants an
   assert.equal(landlord[2], 'Property approved');
   assert.match(landlord[3], /ID 42/);
   assert.match(landlord[3], /approved and is now live/);
+  assert.match(landlord[3], /Tenants can now find it/);
   assert.equal(landlord[4], '/my-properties?focus=42');
   assert.deepEqual(h.created.map((call) => call[5]), [
     'property-arrival:42:tenant:2',
     'property-arrival:42:initial:landlord:99',
   ]);
+  assert.equal(h.spokenEvents.length, 1);
+  const spoken = h.spokenEvents[0];
+  assert.equal(spoken.userId, 99);
+  assert.equal(spoken.eventType, 'property_approved');
+  assert.equal(spoken.sourceType, 'property');
+  assert.equal(spoken.sourceId, 42);
+  assert.equal(spoken.dedupKey, 'property-approved:42:initial:landlord:99');
+  assert.match(spoken.message, /Tenants can now find it/);
+  assert.equal(spoken.payload.link, '/my-properties?focus=42');
 });
 
 test('a featured listing still sends the owner approval notice', async () => {
@@ -92,6 +112,8 @@ test('a featured listing still sends the owner approval notice', async () => {
 
   assert.deepEqual(result.landlord, { matched: 1, sent: 1 });
   assert.equal(h.created.find((call) => call[1] === 'property_approved')[2], 'Property approved');
+  assert.equal(h.spokenEvents.length, 1);
+  assert.equal(h.spokenEvents[0].eventType, 'property_approved');
 });
 
 test('bedroom counts are dynamic and invalid counts use the neutral fallback', async () => {
@@ -157,6 +179,7 @@ test('ineligible listing owner receives no owner announcement', async () => {
   const result = await notifyNewPropertyArrival({ id: 42 }, h.deps);
   assert.equal(result.landlord.sent, 0);
   assert.equal(h.created.some((call) => call[1] === 'property_approved'), false);
+  assert.equal(h.spokenEvents.length, 0);
 });
 
 test('edits, repeated saves and duplicate activation events cannot create duplicate announcements', async () => {
@@ -168,6 +191,8 @@ test('edits, repeated saves and duplicate activation events cannot create duplic
   for (const call of h.created) {
     assert.ok(!String(call[3]).includes('Edited title'));
   }
+  assert.equal(h.spokenEvents.length, 1);
+  assert.equal(h.spokenEvents[0].dedupKey, 'property-approved:42:initial:landlord:99');
 });
 
 test('concurrent activation requests create one announcement per recipient', async () => {
@@ -186,6 +211,7 @@ test('concurrent activation requests create one announcement per recipient', asy
     notifyNewPropertyArrival({ id: 42 }, h.deps),
   ]);
   assert.equal(created.length, 2);
+  assert.equal(h.spokenEvents.length, 1);
 });
 
 test('notification delivery failure does not throw or affect listing activation result', async () => {
@@ -194,13 +220,16 @@ test('notification delivery failure does not throw or affect listing activation 
   assert.deepEqual(result, { tenants: { matched: 0, sent: 0 }, landlord: { matched: 0, sent: 0 } });
 });
 
-test('announcement contains no private contact data and never touches Phase C spoken events or read state', async () => {
+test('announcement contains no private contact data and only the owner approval creates a spoken event', async () => {
   const h = harness();
   await notifyNewPropertyArrival({ id: 42 }, h.deps);
   const allText = h.created.map((call) => `${call[2]} ${call[3]} ${call[4]}`).join(' ');
-  for (const secret of ['Secret riverside penthouse', '@', '+234', 'landlord', 'tenant', 'payment']) {
+  for (const secret of ['Secret riverside penthouse', '@', '+234', 'landlord', 'payment']) {
     assert.equal(allText.toLowerCase().includes(String(secret).toLowerCase()), false);
   }
+  assert.equal(h.spokenEvents.length, 1);
+  assert.equal(h.spokenEvents[0].eventType, 'property_approved');
+  assert.equal(h.spokenEvents[0].userId, 99);
   assert.equal(h.statements.some((entry) => /spoken_notification_events/i.test(entry.sql)), false);
   assert.equal(h.statements.some((entry) => /\bUPDATE notifications\b|is_read/i.test(entry.sql)), false);
 });

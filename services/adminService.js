@@ -9,6 +9,7 @@ const {
 const {
   sendAgentInviteEmail,
   sendAgentAssignmentNoticeEmail,
+  sendApplicationStatusUpdate,
 } = require('../config/utils/emailService');
 const { notifyAlertsForProperty } = require('../config/utils/propertyAlertService');
 const bcrypt = require('bcryptjs');
@@ -231,6 +232,73 @@ const recordApplicationOperation = async ({
       JSON.stringify(metadata || {}),
     ]
   );
+};
+
+const loadApplicationForAdminDecision = async (applicationId, stateCheck, queryParams) => {
+  const result = await db.query(
+    `SELECT applications.id, applications.status,
+            applications.tenant_id, applications.property_id,
+            p.title AS property_title,
+            p.landlord_id,
+            p.lga_name AS property_lga,
+            s.state_name AS property_state,
+            l.full_name AS landlord_name,
+            l.email AS landlord_email,
+            t.full_name AS tenant_name,
+            t.email AS tenant_email
+     FROM applications
+     JOIN properties p ON p.id = applications.property_id
+     JOIN users t ON t.id = applications.tenant_id
+     LEFT JOIN states s ON s.id = p.state_id
+     LEFT JOIN users l ON l.id = p.landlord_id
+     WHERE applications.id = $1
+       ${stateCheck}`,
+    queryParams
+  );
+
+  return result.rows[0] || null;
+};
+
+const buildApplicationDecisionMetadata = ({
+  application,
+  actor,
+  assignedState,
+  assignedCity,
+  eventType,
+}) => {
+  const adminRole = actor?.user_type || actor?.userType || null;
+  const scope = assignedCity ? 'lga' : assignedState ? 'state' : 'platform';
+
+  return {
+    action: eventType === 'application_approved' ? 'approved' : 'rejected',
+    on_behalf_of_landlord: true,
+    property: {
+      id: application.property_id,
+      title: application.property_title || null,
+      state: application.property_state || null,
+      lga: application.property_lga || null,
+    },
+    property_ownership: {
+      landlord_id: application.landlord_id || null,
+      landlord_name: application.landlord_name || null,
+      landlord_email: application.landlord_email || null,
+    },
+    decided_by_admin: {
+      admin_id: actor?.id || null,
+      admin_name: getOperationActorName(actor),
+      admin_role: adminRole,
+      assigned_state: assignedState || null,
+      assigned_city: assignedCity || null,
+    },
+    jurisdiction: {
+      scope,
+      property_inside_assigned_area: scope === 'platform' ? null : true,
+      property_state: application.property_state || null,
+      property_lga: application.property_lga || null,
+      admin_assigned_state: assignedState || null,
+      admin_assigned_city: assignedCity || null,
+    },
+  };
 };
 
 const ensureUserAccountOperationSchema = async () => {
@@ -1602,6 +1670,7 @@ exports.getAllApplications = async (req, res) => {
       FROM applications a
       JOIN users t ON a.tenant_id = t.id
       JOIN properties p ON a.property_id = p.id
+      LEFT JOIN states s ON s.id = p.state_id
       LEFT JOIN users l ON p.landlord_id = l.id
       ${whereClause}
     `;
@@ -1613,12 +1682,19 @@ exports.getAllApplications = async (req, res) => {
         a.id,
         a.status,
         a.created_at,
+        a.property_id,
+        a.tenant_id,
         t.full_name AS tenant_name,
         p.title AS property_title,
-        l.full_name AS landlord_name
+        p.lga_name AS property_lga,
+        s.state_name AS property_state,
+        l.id AS landlord_id,
+        l.full_name AS landlord_name,
+        l.email AS landlord_email
       FROM applications a
       JOIN users t ON a.tenant_id = t.id
       JOIN properties p ON a.property_id = p.id
+      LEFT JOIN states s ON s.id = p.state_id
       LEFT JOIN users l ON p.landlord_id = l.id
       ${whereClause}
       ORDER BY a.created_at DESC
@@ -2212,10 +2288,13 @@ exports.getApplicationById = async (req, res) => {
 
     const result = await db.query(
       `SELECT 
-         a.id, a.status, a.created_at,
+         a.id, a.status, a.created_at, a.tenant_id, a.property_id,
          t.full_name AS tenant_name, t.email AS tenant_email,
-         p.title AS property_title,
+         p.title AS property_title, p.landlord_id,
+         p.lga_name AS property_lga,
+         s.state_name AS property_state,
          l.full_name AS landlord_name,
+         l.email AS landlord_email,
          COALESCE(ops.operations, '[]'::json) AS operations
        FROM applications a
        JOIN users t ON a.tenant_id = t.id
@@ -2295,19 +2374,36 @@ exports.approveApplication = async (req, res) => {
          )`;
     }
 
+    const application = await loadApplicationForAdminDecision(id, stateCheck, queryParams);
+
+    if (!application) {
+      return res.status(404).json({
+        success: false,
+        message: 'Application not found',
+      });
+    }
+
+    if (application.status !== 'pending') {
+      return res.status(409).json({
+        success: false,
+        message: `Application is already ${application.status}`,
+      });
+    }
+
     const result = await db.query(
       `UPDATE applications
        SET status = 'approved', updated_at = NOW()
        WHERE id = $1
+         AND status = 'pending'
          ${stateCheck}
        RETURNING id, status, property_id`,
       queryParams
     );
 
     if (!result.rows.length) {
-      return res.status(404).json({
+      return res.status(409).json({
         success: false,
-        message: 'Application not found',
+        message: 'Application changed while this decision was being saved. Reload and try again.',
       });
     }
 
@@ -2316,17 +2412,40 @@ exports.approveApplication = async (req, res) => {
       actor: req.user,
       eventType: 'application_approved',
       note,
-      previousStatus: 'pending',
+      previousStatus: application.status,
       newStatus: result.rows[0].status,
-      metadata: {
-        property_id: result.rows[0].property_id,
-      },
+      metadata: buildApplicationDecisionMetadata({
+        application,
+        actor: req.user,
+        assignedState,
+        assignedCity,
+        eventType: 'application_approved',
+      }),
     });
+
+    await require('../config/utils/applicationApprovedNotificationService')
+      .notifyApplicationApproved(Number(id));
+
+    // An admin decision stands in for the landlord, so it must leave the same
+    // next step a landlord approval would: a draft tenancy agreement.
+    let tenancyAgreement = null;
+    try {
+      tenancyAgreement = await require('./tenancyAgreementService')
+        .createDraftAgreementFromApplication({
+          applicationId: Number(id),
+          actorUserId: req.user.id,
+          actorRole: req.user.user_type || 'admin',
+          ip: req.ip,
+        });
+    } catch (agreementError) {
+      req.logger.error('Admin approval tenancy agreement error:', agreementError);
+    }
 
     res.json({
       success: true,
-      message: 'Application approved',
+      message: 'Application approved on behalf of the property owner',
       data: result.rows[0],
+      tenancy_agreement: tenancyAgreement,
     });
   } catch (err) {
     req.logger.error('Approve application error:', err);
@@ -2385,19 +2504,36 @@ exports.rejectApplication = async (req, res) => {
          )`;
     }
 
+    const application = await loadApplicationForAdminDecision(id, stateCheck, queryParams);
+
+    if (!application) {
+      return res.status(404).json({
+        success: false,
+        message: 'Application not found',
+      });
+    }
+
+    if (application.status !== 'pending') {
+      return res.status(409).json({
+        success: false,
+        message: `Application is already ${application.status}`,
+      });
+    }
+
     const result = await db.query(
       `UPDATE applications
        SET status = 'rejected', updated_at = NOW()
        WHERE id = $1
+         AND status = 'pending'
          ${stateCheck}
        RETURNING id, status, property_id`,
       queryParams
     );
 
     if (!result.rows.length) {
-      return res.status(404).json({
+      return res.status(409).json({
         success: false,
-        message: 'Application not found',
+        message: 'Application changed while this decision was being saved. Reload and try again.',
       });
     }
 
@@ -2406,16 +2542,34 @@ exports.rejectApplication = async (req, res) => {
       actor: req.user,
       eventType: 'application_rejected',
       note,
-      previousStatus: 'pending',
+      previousStatus: application.status,
       newStatus: result.rows[0].status,
-      metadata: {
-        property_id: result.rows[0].property_id,
-      },
+      metadata: buildApplicationDecisionMetadata({
+        application,
+        actor: req.user,
+        assignedState,
+        assignedCity,
+        eventType: 'application_rejected',
+      }),
     });
+
+    if (application.tenant_email) {
+      try {
+        await sendApplicationStatusUpdate(
+          application.tenant_email,
+          application.tenant_name,
+          application.property_title,
+          'rejected',
+          note
+        );
+      } catch (emailError) {
+        req.logger.error('Admin application rejection email error:', emailError);
+      }
+    }
 
     res.json({
       success: true,
-      message: 'Application rejected',
+      message: 'Application rejected on behalf of the property owner',
       data: result.rows[0],
     });
   } catch (err) {

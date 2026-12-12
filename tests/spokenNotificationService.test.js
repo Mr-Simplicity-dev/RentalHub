@@ -4,10 +4,30 @@ const fs = require('fs');
 const path = require('path');
 
 const service = require('../config/utils/spokenNotificationService');
+const { getSpokenCopy } = require('../config/utils/spokenNotificationCopy');
+const { SPOKEN_ALERT_TYPES } = require('../config/utils/notificationDelivery');
 
 test('spoken notification event types are defined for Phase C', () => {
   assert.equal(service.EVENT_TYPES.RENT_SAVINGS_DUE_REMINDER, 'rent_savings_due_reminder');
   assert.equal(service.EVENT_TYPES.RENT_PAYMENT_SUCCESS, 'rent_payment_success');
+  assert.equal(service.EVENT_TYPES.PROPERTY_APPROVED, 'property_approved');
+  assert.equal(service.EVENT_TYPES.APPLICATION_APPROVED, 'application_approved');
+});
+
+test('every spoken event type is wired to a native voice push', () => {
+  assert.deepEqual([...SPOKEN_ALERT_TYPES].sort(), Object.values(service.EVENT_TYPES).sort());
+});
+
+test('property and application approval have spoken copy for every supported language', () => {
+  for (const language of ['en', 'ha', 'ig', 'yo']) {
+    for (const eventType of [service.EVENT_TYPES.PROPERTY_APPROVED, service.EVENT_TYPES.APPLICATION_APPROVED]) {
+      const copy = getSpokenCopy(eventType, language);
+      assert.ok(copy?.title);
+      assert.ok(copy?.message);
+    }
+  }
+  assert.match(getSpokenCopy(service.EVENT_TYPES.PROPERTY_APPROVED, 'en').message, /Tenants can now find it/);
+  assert.match(getSpokenCopy(service.EVENT_TYPES.APPLICATION_APPROVED, 'en').message, /landlord can now contact you/);
 });
 
 test('normalizeLanguage only allows supported languages and falls back to en', () => {
@@ -47,5 +67,6 @@ test('payment service emits spoken event only for completed rent payment with de
   assert.match(src, /RENT_PAYMENT_SUCCESS/);
   assert.match(src, /rent-payment-success:\$\{paymentId\}/);
   assert.match(src, /event === 'completed'/);
+  assert.match(src, /createNotification\(\s*row\.user_id,\s*'rent_payment_success'/);
   assert.match(src, /Your rent payment was successful\. You can view the receipt details in the app\./);
 });

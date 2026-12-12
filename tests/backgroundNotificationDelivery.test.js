@@ -89,6 +89,70 @@ test('each notification category honours its existing choice without disabling o
   await deliverNotification(notification, f);
   assert.equal(f.sent.length, 1);
 });
+test('spoken alerts add one data-only native voice push alongside the visible bell', async () => {
+  const f = fixture({
+    spokenNotificationsEnabled: true,
+    spokenNotificationLanguage: 'ha'
+  });
+  await deliverNotification({
+    ...notification,
+    type: 'property_approved',
+    message: 'Your property is live.'
+  }, f);
+  assert.equal(f.sent.length, 2);
+  const [spokenOwner, spoken, spokenOptions] = f.sent[0];
+  assert.equal(spokenOwner, 2);
+  assert.equal(spoken.dataOnly, true);
+  assert.equal(spoken.ttl, 15);
+  assert.equal(spoken.data.type, 'spoken_alert');
+  assert.equal(spoken.data.eventType, 'property_approved');
+  assert.equal(spoken.data.language, 'ha');
+  assert.match(spoken.data.spokenText, /An amince da kadarar ku/);
+  assert.match(spoken.data.spokenTextEn, /Tenants can now find it/);
+  assert.equal(spoken.data.spokenKey, 'notification:7');
+  assert.equal(spokenOptions.q, f.q);
+  const [owner, payload] = f.sent[1];
+  assert.equal(owner, 2);
+  assert.equal(payload.title, notification.title);
+  assert.equal(payload.dataOnly, undefined);
+  assert.equal(f.queries.some(([sql]) => /UPDATE|DELETE|INSERT/.test(sql)), false);
+});
+test('spoken alerts still speak when the matching visible category is switched off', async () => {
+  const f = fixture({
+    spokenNotificationsEnabled: true,
+    spokenNotificationLanguage: 'yo',
+    pushApplications: false
+  });
+  const result = await deliverNotification({
+    ...notification,
+    type: 'application_approved',
+    message: 'Your application was approved.'
+  }, f);
+  assert.equal(result.disabled, true);
+  assert.equal(result.spokenSent, 1);
+  assert.equal(f.sent.length, 1);
+  const [owner, payload] = f.sent[0];
+  assert.equal(owner, 2);
+  assert.equal(payload.dataOnly, true);
+  assert.equal(payload.data.type, 'spoken_alert');
+  assert.equal(payload.data.eventType, 'application_approved');
+  assert.equal(payload.data.language, 'yo');
+  assert.match(payload.data.spokenText, /A ti fọwọ́sí/);
+  assert.match(payload.data.spokenTextEn, /The landlord can now contact you/);
+});
+test('spoken alerts are not added for ordinary property announcements or when the preference is off', async () => {
+  const off = fixture({
+    spokenNotificationsEnabled: false
+  });
+  await deliverNotification(notification, off);
+  assert.equal(off.sent.length, 1);
+  const on = fixture({
+    spokenNotificationsEnabled: true
+  });
+  await deliverNotification(notification, on);
+  assert.equal(on.sent.length, 1);
+  assert.equal(on.sent[0][1].dataOnly, undefined);
+});
 test('direct messages keep their existing destination and booking alerts reach the existing booking route', async () => {
   const f = fixture();
   await sendOrdinaryPush(2, {
