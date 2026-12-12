@@ -23,6 +23,7 @@ const startSupportReassignJobs = () => {
       const { reassignUnansweredEscalations } = require('../services/messageService');
       await runResponseMonitor();
       await reassignUnansweredEscalations();
+      await require('../services/whatsappSupportCallService').cleanup();
     } catch (error) {
       logger.error('Support reassign job error:', error);
     }
