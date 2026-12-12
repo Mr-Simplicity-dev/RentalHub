@@ -1,8 +1,9 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 function fixture(options={}){
  const queries=[],ticket={id:4,user_id:options.guest?null:8,state:'Kogi',lga:'Okene',contact_name:'Visitor',contact_email:'visitor@example.test',contact_phone:'08012345678'},person={id:8,full_name:'Customer',user_type:'tenant',email:'account@example.test',phone:'+2348012345678',state_name:options.outside?'Lagos':'Kogi',lga:'Okene',password:'SECRET',nin:'SECRET'};
+ if(options.whatsapp)Object.assign(ticket,{whatsapp_phone:'2348098765432',whatsapp_escalation_stage:'lga'});
  const module={exports:{}};
- vm.runInNewContext(fs.readFileSync(require.resolve('../../services/supportCustomerService'),'utf8'),{module,exports:module.exports,require:name=>name.includes('database')?{query:async(sql,params)=>{queries.push({sql,params});return{rows:sql.includes('support_tickets')?(options.missing?[]:[ticket]):sql.startsWith('SELECT u.id')?(options.noMatch?[]:options.multiple?[person,person]:[person]):[]};}}:name.includes('contactPolicy')?require('../../config/utils/contactPolicy'):name.includes('routes/support')?{canSupportAdminAccessTicket:(actor,row)=>actor.user_type==='super_admin'||actor.assigned_state===row.state&&actor.assigned_city===row.lga}:null});
+ vm.runInNewContext(fs.readFileSync(require.resolve('../../services/supportCustomerService'),'utf8'),{module,exports:module.exports,require:name=>name.includes('database')?{query:async(sql,params)=>{queries.push({sql,params});return{rows:sql.includes('support_tickets')?(options.missing?[]:[ticket]):sql.startsWith('SELECT u.id')?(options.noMatch?[]:options.multiple?[person,person]:[person]):[]};}}:name.includes('contactPolicy')?require('../../config/utils/contactPolicy'):name.includes('whatsappSupportService')?require('../../services/whatsappSupportService'):name.includes('whatsappPolicy')?require('../../config/utils/whatsappPolicy'):name.includes('routes/support')?{canSupportAdminAccessTicket:(actor,row)=>actor.user_type==='super_admin'||actor.assigned_state===row.state&&actor.assigned_city===row.lga}:null});
  return {api:module.exports,queries,staff:{id:9,user_type:'lga_support_admin',assigned_state:'Kogi',assigned_city:'Okene'}};
 }
 test('linked support customer uses the saved account and exposes only approved fields',async()=>{const f=fixture(),data=await f.api.getCustomer(f.staff,4);assert.equal(data.match,'linked');assert.equal(data.contact.email,'account@example.test');assert.equal(data.account.password,undefined);assert.equal(data.account.nin,undefined);assert.equal(data.read_only,true);assert.equal(data.ownership_verified,true);const audit=f.queries.at(-1);assert.match(audit.sql,/SUPPORT_CUSTOMER_DETAILS_VIEWED/);assert.equal(JSON.stringify(audit).includes('example.test'),false);});
@@ -12,3 +13,16 @@ test('ambiguous, unmatched and outside-area guest accounts are not returned',asy
 test('new guest forms require a valid phone; old app requests remain compatible',()=>{const {api}=fixture();assert.throws(()=>api.captureGuestContact({contact_details_version:2}),{statusCode:400});assert.throws(()=>api.captureGuestContact({phone:'not a phone'}),{statusCode:400});assert.equal(api.captureGuestContact({name:'Old app'}).phone,null);assert.equal(api.captureGuestContact({phone:'+234 (801) 234-5678',contact_details_version:2}).phone,'+2348012345678');assert.equal(api.normalizePhone('٠٨٠١٢٣٤٥٦٧٨'),'08012345678');});
 test('search is parameterised and its OR conditions cannot escape staff territory',()=>{const {api}=fixture(),where=['st.state=$1'],params=['Kogi'];api.addTicketSearch(where,params,"x' OR 1=1 --");assert.equal(where.length,2);assert.equal(where[1].includes("x'"),false);assert.equal(params[1],"%x' OR 1=1 --%");assert.ok(where[1].startsWith('(')&&where[1].endsWith(')'));const w=[],p=[];api.addTicketSearch(w,p,'+234 801 234 5678');assert.match(w[0],/rentalhub_phone_key/);assert.equal(p[1],'2348012345678');});
 test('customer lookup and remote search routes require authentication and privileged verification',()=>{const source=fs.readFileSync(require.resolve('../../routes/support'),'utf8');assert.match(source,/router.get\('\/tickets\/:id\/customer',authenticate,require\('[^']+twoFactor'\).requirePrivilegedMfa/);assert.match(source,/router.post\('\/tickets\/search', authenticate, requireSupportAdmin, require\('[^']+twoFactor'\).requirePrivilegedMfa/);});
+
+test('WhatsApp customer details return the sender number and keep manual matches unverified',async()=>{
+ const f=fixture({whatsapp:true});const details=await f.api.getCustomer(f.staff,4);
+ assert.equal(details.contact.phone,'+2348098765432');assert.equal(details.ownership_verified,false);
+ const possible=await f.api.getCustomer(f.staff,4,{lookup:'account@example.test',whatsappOnly:true});
+ assert.equal(possible.match,'possible');assert.equal(possible.account.full_name,'Customer');assert.equal(possible.contact.phone,'+2348098765432');assert.equal(possible.contact.email,null);
+ assert.equal(f.queries.at(-1).params[2].includes('example.test'),false);
+});
+test('WhatsApp lookup blocks out-of-area staff and refuses ambiguous matches',async()=>{
+ const f=fixture({whatsapp:true,multiple:true});const possible=await f.api.getCustomer(f.staff,4,{lookup:'08012345678',whatsappOnly:true});
+ assert.equal(possible.account,null);
+ await assert.rejects(f.api.getCustomer({...f.staff,assigned_state:'Lagos'},4,{lookup:'08012345678',whatsappOnly:true}),{statusCode:403});
+});

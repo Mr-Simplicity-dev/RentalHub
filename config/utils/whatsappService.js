@@ -2,7 +2,7 @@ const axios = require('axios');
 
 const graphVersion = () => /^v\d+\.\d+$/.test(process.env.WHATSAPP_GRAPH_API_VERSION || '') ? process.env.WHATSAPP_GRAPH_API_VERSION : 'v20.0';
 
-const {normalizeWhatsAppPhone}=require('./whatsappPolicy');
+const {normalizeWhatsAppPhone,configuredPhoneNumberIds}=require('./whatsappPolicy');
 const normalizePhone = phone => normalizeWhatsAppPhone(phone) || '';
 const recipientPolicy = async phone => {
   try {
@@ -11,7 +11,7 @@ const recipientPolicy = async phone => {
   } catch {return {success:false,policyBlocked:true,message:'WhatsApp opt-out check unavailable'};}
 };
 
-exports.sendWhatsAppText = async ({ to, message, callbackData }) => {
+exports.sendWhatsAppText = async ({ to, message, callbackData, imageUrl, businessPhoneId }) => {
   const provider = (process.env.WHATSAPP_PROVIDER || 'meta').toLowerCase();
 
   if (provider !== 'meta') {
@@ -19,9 +19,9 @@ exports.sendWhatsAppText = async ({ to, message, callbackData }) => {
   }
 
   const token = process.env.WHATSAPP_META_TOKEN;
-  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  const phoneNumberId = businessPhoneId || process.env.WHATSAPP_PHONE_NUMBER_ID;
 
-  if (!token || !phoneNumberId) {
+  if (!token || !phoneNumberId || !configuredPhoneNumberIds(process.env).has(phoneNumberId)) {
     return { success: false, message: 'WhatsApp provider not configured' };
   }
 
@@ -30,7 +30,7 @@ exports.sendWhatsAppText = async ({ to, message, callbackData }) => {
     return { success: false, message: 'Invalid recipient phone number' };
   }
   const policy=await recipientPolicy(recipient);if(policy)return policy;
-  const windowResult=await require('../middleware/database').query("SELECT 1 FROM support_tickets WHERE whatsapp_phone=$1 AND whatsapp_last_inbound_at>NOW()-INTERVAL '24 hours' AND whatsapp_last_inbound_at<=NOW()",[recipient]);
+  const windowResult=await require('../middleware/database').query("SELECT 1 FROM support_tickets WHERE whatsapp_phone=$1 AND COALESCE(whatsapp_business_phone_id,$3)=$2 AND whatsapp_last_inbound_at>NOW()-INTERVAL '24 hours' AND whatsapp_last_inbound_at<=NOW()",[recipient,phoneNumberId,process.env.WHATSAPP_PHONE_NUMBER_ID]);
   if(!windowResult.rows.length)return {success:false,policyBlocked:true,message:'WhatsApp customer-service window is closed'};
 
   try {
@@ -39,9 +39,9 @@ exports.sendWhatsAppText = async ({ to, message, callbackData }) => {
       {
         messaging_product: 'whatsapp',
         to: recipient,
-        type: 'text',
+        type: imageUrl ? 'image' : 'text',
         ...(callbackData ? {biz_opaque_callback_data:String(callbackData).slice(0,100)} : {}),
-        text: { body: message },
+        ...(imageUrl ? {image:{link:imageUrl,caption:message}} : {text:{body:message}}),
       },
       {
         timeout: Number(process.env.WHATSAPP_TIMEOUT_MS || 10000),
@@ -56,7 +56,8 @@ exports.sendWhatsAppText = async ({ to, message, callbackData }) => {
   } catch (error) {
     return {
       success: false,
-      uncertain: !error.response,
+      uncertain: !error.response || Number(error.response.status)>=500,
+      code: error.response?.data?.error?.code,
       message: error.response?.data?.error?.message || error.message,
     };
   }
@@ -250,4 +251,18 @@ exports.sendWhatsAppMedia = async ({ to, mediaType, link, caption = '' }) => {
       message: error.response?.data?.error?.message || error.message,
     };
   }
+};
+
+exports.sendWhatsAppTyping = async ({messageId,businessPhoneId}) => {
+  const token = process.env.WHATSAPP_META_TOKEN;
+  const phoneNumberId = businessPhoneId || process.env.WHATSAPP_PHONE_NUMBER_ID;
+  if ((process.env.WHATSAPP_PROVIDER || 'meta').toLowerCase() !== 'meta' || !token || !phoneNumberId || !configuredPhoneNumberIds(process.env).has(phoneNumberId)) return false;
+  try {
+    const response = await axios.post(
+      'https://graph.facebook.com/'+graphVersion()+'/'+phoneNumberId+'/messages',
+      {messaging_product:'whatsapp',status:'read',message_id:messageId,typing_indicator:{type:'text'}},
+      {timeout:5000,headers:{Authorization:'Bearer '+token}}
+    );
+    return response.data?.success === true;
+  } catch { return false; }
 };

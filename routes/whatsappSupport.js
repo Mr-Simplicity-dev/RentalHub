@@ -14,4 +14,11 @@ router.use('/:id',(req,res,next)=>/^\d{1,10}$/.test(req.params.id)?next():res.st
 router.get('/:id',safe(async(req,res)=>res.json({success:true,data:await service.history(req.user,Number(req.params.id),req.query.before)})));
 router.patch('/:id',safe(async(req,res)=>res.json(await service.update(req.user,Number(req.params.id),req.body))));
 router.post('/:id/reply',rateLimit({windowMs:60000,max:15,standardHeaders:true,legacyHeaders:false}),safe(async(req,res)=>{const result=await service.reply(req.user,Number(req.params.id),req.body);res.status(result.success?200:409).json(result);}));
+router.post('/:id/typing',safe(async(req,res)=>{await service.typing(req.user,Number(req.params.id));res.sendStatus(204);}));
+router.post('/:id/customer/lookup',require('../config/middleware/securityRateLimiters').supportCustomerLookupLimiter,safe(async(req,res)=>{
+ try {
+  const data=await require('../services/supportCustomerService').getCustomer(req.user,req.params.id,{lookup:req.body?.query??null,whatsappOnly:true});
+  res.json({success:true,data});
+ }catch(error){if(error.statusCode)error.status=error.statusCode;throw error;}
+}));
 module.exports=router;

@@ -31,12 +31,15 @@ exports.captureGuestContact=body=>{
  if(Number(body.contact_details_version)===2&&!phone)throw fail(400,'Enter your phone number so support can contact you about this query.');
  return {name:String(body.name||'').trim().slice(0,255),email:String(body.email||'').trim().toLowerCase(),phone};
 };
-exports.getCustomer=async(actor,ticketId)=>{
- if(!STAFF.has(actor.user_type))throw fail(403,'Only authorised support staff can view customer details.');
+
+exports.getCustomer=async(actor,ticketId,{lookup,whatsappOnly=false}={})=>{
+ const wa=require('./whatsappSupportService');
+ if(!STAFF.has(actor.user_type)&&!wa.STAFF.has(actor.user_type))throw fail(403,'Only authorised support staff can view customer details.');
  if(!/^\d+$/.test(String(ticketId))||Number(ticketId)<1)throw fail(400,'Choose a valid ticket.');
  const ticket=(await db.query('SELECT * FROM support_tickets WHERE id=$1',[ticketId])).rows[0];
  const mayAccess=require('../routes/support').canSupportAdminAccessTicket;
- if(!ticket||!mayAccess(actor,ticket))throw fail(403,'You cannot view this customer through this ticket.');
+ if(ticket?.whatsapp_phone)return getWhatsAppCustomer(actor,ticket,lookup,wa);
+ if(whatsappOnly||!STAFF.has(actor.user_type)||!ticket||!mayAccess(actor,ticket))throw fail(403,'You cannot view this customer through this ticket.');
  let account=null,match='guest';
  const contact={name:ticket.contact_name||'Guest',email:ticket.contact_email||null,phone:ticket.contact_phone||null};
  if(ticket.user_id){
@@ -49,3 +52,27 @@ exports.getCustomer=async(actor,ticketId)=>{
  await db.query("INSERT INTO audit_logs(actor_id,action,target_type,target_id,metadata) VALUES($1,'SUPPORT_CUSTOMER_DETAILS_VIEWED','ticket',$2,$3)",[actor.id,ticket.id,JSON.stringify({match,customer_id:account?.id||null})]);
  return {ticket_id:ticket.id,match,contact,account,read_only:true,ownership_verified:match==='linked'};
 };
+
+async function getWhatsAppCustomer(actor,ticket,lookup,wa){
+ if(!wa.canAccess(actor,ticket))throw fail(403,'You cannot view this customer through this conversation.');
+ const {normalizeWhatsAppPhone}=require('../config/utils/whatsappPolicy');
+ const source=ticket.whatsapp_phone;
+ let phone=source,email=null;
+ if(lookup!==undefined){
+  if(typeof lookup!=='string'||lookup.length>254)throw fail(400,'Enter the customer’s full phone number or email.');
+  const text=lookup.trim();
+  email=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)?text.toLowerCase():null;
+  phone=!email&&/^[+\d\s()-]{7,40}$/.test(text)?normalizeWhatsAppPhone(text):null;
+  if(!phone&&!email)throw fail(400,'Enter the customer’s full phone number or email.');
+ }
+ const isAutomatic=lookup===undefined,verification=isAutomatic?' AND u.phone_verified=TRUE AND u.is_active=TRUE':'';
+ const exact=email?'LOWER(TRIM(u.email))=$1':'rentalhub_phone_key(u.phone)=$1';
+ const candidates=(await db.query(customerQuery+' WHERE '+exact+" AND u.deleted_at IS NULL AND u.user_type IN ('tenant','landlord')"+verification+' LIMIT 2',[email||'+'+phone])).rows;
+ const candidate=candidates.length===1?candidates[0]:null;
+ const inScope=candidate&&(isAutomatic||Number(candidate.id)===Number(ticket.user_id)||wa.canAccess(actor,{...ticket,state:candidate.state_name,lga:candidate.lga}));
+ const account=inScope?profile(candidate):null;
+ const match=account?(isAutomatic?'linked':'possible'):'guest';
+ const contact={name:isAutomatic&&account?account.full_name:'WhatsApp customer',email:isAutomatic&&account?account.email:null,phone:'+'+source};
+ await db.query("INSERT INTO audit_logs(actor_id,action,target_type,target_id,metadata) VALUES($1,'SUPPORT_CUSTOMER_DETAILS_VIEWED','ticket',$2,$3)",[actor.id,ticket.id,JSON.stringify({match,customer_id:account?.id||null,lookup:!isAutomatic,channel:'whatsapp'})]);
+ return {ticket_id:ticket.id,match,contact,account,read_only:true,ownership_verified:false};
+}
