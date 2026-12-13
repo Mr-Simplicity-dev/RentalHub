@@ -1,4 +1,5 @@
 const express = require('express');
+const { assertBcryptPasswordLength } = require('../config/utils/passwordPolicy');
 const {
   body
 } = require('express-validator');
@@ -89,10 +90,7 @@ router.get('/me', authenticate, run(async req => {
 }));
 router.post('/payment', authenticate, sensitiveActionLimiter, run(req => service.initializePayment(req.user, req.body.method)));
 router.post('/payment/verify', authenticate, sensitiveActionLimiter, run(req => service.verifyPayment(req.user)));
-router.post('/password', authenticate, sensitiveActionLimiter, [body('password').isString().isLength({
-  min: 10,
-  max: 128
-}).matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9])/)], validate, run(async req => {
+router.post('/password', authenticate, sensitiveActionLimiter, [body('password').hide().custom(assertBcryptPasswordLength).bail().isLength({ min: 10 }).matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9])/)], validate, run(async req => {
   await service.recordForUser(req.user.id);
   const verified = await service.verifyPhoneCode(req.body, 'recovery');
   if (String(verified.id) !== String(req.user.id)) throw policy.fail(403, 'Verify the phone belonging to this account');

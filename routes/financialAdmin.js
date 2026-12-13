@@ -1,4 +1,5 @@
 const express = require('express');
+const { assertBcryptPasswordLength } = require('../config/utils/passwordPolicy');
 const router = express.Router();
 const { body } = require('express-validator');
 const db = require('../config/middleware/database');
@@ -201,6 +202,7 @@ router.post('/state-admins/create',
     body('email').isEmail().withMessage('Valid email is required'),
     body('phone').notEmpty().withMessage('Phone number is required'),
     body('password')
+      .hide().custom(assertBcryptPasswordLength).bail()
       .isLength({ min: 10 })
       .withMessage('Password must be at least 10 characters')
       .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{10,}$/)
@@ -223,6 +225,7 @@ router.post('/super-financial-admins/create',
     body('email').isEmail().withMessage('Valid email is required'),
     body('phone').notEmpty().withMessage('Phone number is required'),
     body('password')
+      .hide().custom(assertBcryptPasswordLength).bail()
       .isLength({ min: 10 })
       .withMessage('Password must be at least 10 characters')
       .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{10,}$/)

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { isPasswordWithinByteLimit, passwordLengthMessage, passwordPattern } from '../utils/newPasswordPolicy';
 import { useTranslation } from 'react-i18next';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api';
@@ -17,6 +18,10 @@ const ResetPassword = () => {
   const submit = async (e) => {
     e.preventDefault();
     if (loading) return;
+    if (!isPasswordWithinByteLimit(password)) {
+      return toast.error(t('registrationDraft.password_length_bytes', { defaultValue: passwordLengthMessage }));
+    }
+    if (!passwordPattern.test(password)) return toast.error(t('registrationDraft.password_rule'));
 
     if (!turnstileToken && process.env.REACT_APP_TURNSTILE_SITE_KEY)
       return toast.error('Please complete the security check.');
@@ -41,6 +46,8 @@ const ResetPassword = () => {
         <h1 className="text-xl font-bold mb-4">{t('reset_password.title')}</h1>
         <input
           type="password"
+          autoComplete="new-password"
+          required
           className="input mb-4"
           placeholder={t('reset_password.new_password_placeholder')}
           value={password}

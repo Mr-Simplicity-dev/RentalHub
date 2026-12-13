@@ -1,4 +1,5 @@
 const {getReviewStatus} = require('../config/utils/verificationStatus');
+const { assertBcryptPasswordLength, isBcryptPasswordLengthValid } = require('../config/utils/passwordPolicy');
 const express = require('express');
 const router = express.Router();
 const db = require('../config/middleware/database');
@@ -1038,8 +1039,8 @@ const validateCommissionPassword = (value) => {
   if (password.length < 6) {
     return 'Commission password must be at least 6 characters';
   }
-  if (password.length > 128) {
-    return 'Commission password must be 128 characters or fewer';
+  if (!isBcryptPasswordLengthValid(password)) {
+    return 'Use a shorter commission password. The limit is 72 bytes.';
   }
   return null;
 };
@@ -1979,8 +1980,9 @@ router.put('/profile', authenticate, [
 
 // Change password
 router.put('/change-password', authenticate, requireNotImpersonating, sensitiveActionLimiter, [
-  body('current_password').notEmpty().withMessage('Current password is required'),
+  body('current_password').hide().notEmpty().withMessage('Current password is required'),
   body('new_password')
+    .hide().custom(assertBcryptPasswordLength).bail()
     .isLength({ min: 10 })
     .withMessage('New password must be at least 10 characters')
     .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{10,}$/)
