@@ -5,7 +5,7 @@ const router = express.Router();
 const disputeController = require('../controllers/disputeController');
 const legalController = require('../controllers/legalController');
 
-const { authenticate } = require('../config/middleware/auth');
+const { authenticate, requireNotImpersonating } = require('../config/middleware/auth');
 const { allowRoles } = require('../config/middleware/roleMiddleware');
 const { canLawyerAccessProperty } = require('../config/middleware/legalAccessMiddleware');
 const audit = require('../config/middleware/auditMiddleware');
@@ -244,4 +244,29 @@ router.post(
   legalController.submitSupportRequest
 );
 
+const transfers=require('../services/lawyerTransfers');
+const transferMfa=require('../config/utils/twoFactor').requirePrivilegedMfa;
+const transferId=value=>{const id=Number(value);return Number.isInteger(id)&&id>0&&id<=2147483647?id:null;};
+const transferError=(res,next,error)=>error.status?res.status(error.status).json({success:false,message:error.message}):next(error);
+router.get('/internal/lawyer-transfers', authenticate, requireNotImpersonating, async(req,res,next)=>{
+  try {res.set('Cache-Control','no-store');res.json({success:true,data:await transfers.list(req.user),can_review:req.user.user_type==='super_admin'});}
+  catch(error){return transferError(res,next,error);}
+});
+router.get('/internal/lawyer-transfers/candidates/:id', authenticate, requireNotImpersonating, async(req,res,next)=>{
+  try {const id=transferId(req.params.id);if(!id)return res.status(400).json({message:'Enter a valid customer ID.'});
+    res.set('Cache-Control','no-store');res.json({success:true,data:await transfers.getCandidates(req.user,id)});}
+  catch(error){return transferError(res,next,error);}
+});
+router.post('/internal/lawyer-transfers', authenticate, requireNotImpersonating, transferMfa, async(req,res,next)=>{
+  try {const client=transferId(req.body.client_id),target=transferId(req.body.lawyer_id),note=typeof req.body.reason==='string'?req.body.reason.trim().slice(0,1000):'';
+    if(!client||!target||!note)return res.status(400).json({message:'Choose a customer, lawyer and reason.'});
+    res.status(201).json({success:true,data:await transfers.propose(req.user,client,target,note)});}
+  catch(error){return transferError(res,next,error);}
+});
+router.patch('/internal/lawyer-transfers/:id', authenticate, requireNotImpersonating, transferMfa, async(req,res,next)=>{
+  try {const id=transferId(req.params.id), {decision}=req.body,note=typeof req.body.note==='string'?req.body.note.trim().slice(0,1000):'';
+    if(!id||!['approved','rejected'].includes(decision)||!note)return res.status(400).json({message:'Choose a decision and enter a reason.'});
+    res.json({success:true,data:await transfers.review(req.user,id,decision,note)});}
+  catch(error){return transferError(res,next,error);}
+});
 module.exports = router;

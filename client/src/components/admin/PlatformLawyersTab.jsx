@@ -1,3 +1,4 @@
+import LawyerTransfers from './LawyerTransfers';
 import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
@@ -292,6 +293,7 @@ const PlatformLawyersTab = () => {
 
   return (
     <div className="space-y-6 animate-fadeIn text-left">
+      <LawyerTransfers />
       <div className="grid gap-6 lg:grid-cols-2">
         <form
           onSubmit={createManualEntry}
