@@ -3,6 +3,7 @@ import DisputeHandoverPanel from '../components/common/DisputeHandoverPanel';
 import SupportContactForms from '../components/common/SupportContactForms';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../services/api';
+import { useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { FaTicketAlt, FaPaperPlane, FaClock, FaExclamationCircle, FaBug, FaLightbulb, FaQuestionCircle, FaSpinner, FaChevronDown, FaChevronUp, FaUser, FaShieldAlt, FaPaperclip, FaFile, FaTrash, FaEdit, FaCheck, FaTimes } from 'react-icons/fa';
 import Loader from '../components/common/Loader';
@@ -80,6 +81,10 @@ const ChatMessage = ({ reply, isOwn, onEdit, onDelete, ticketId }) => {
 };
 
 const Support = ({initialTicketId}) => {
+  const { search } = useLocation();
+  const requestParams = new URLSearchParams(search);
+  const transport = requestParams.get('topic') === 'transport';
+  const linkedBooking = transport && /^\d+$/.test(requestParams.get('booking') || '') ? requestParams.get('booking') : '';
   const { t } = useTranslation();
   const priorityOptions = [
     { value: 'low', label: t('support.low'), color: 'bg-gray-100 text-gray-600' },
@@ -112,10 +117,12 @@ const Support = ({initialTicketId}) => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [sendingReply, setSendingReply] = useState(false);
-  const [form, setForm] = useState({ subject: '', description: '', priority: 'medium', category: 'general', related_type: '', related_id: '' });
+  const [form, setForm] = useState(() => ({ subject: '', description: '', priority: 'medium', category: transport ? 'transportation' : 'general', related_type: linkedBooking ? 'transportation_booking' : '', related_id: linkedBooking, state: '', lga: '' }));
+  const [transportStates, setTransportStates] = useState([]);
+  const [transportLgas, setTransportLgas] = useState([]);
   const [serviceOptions, setServiceOptions] = useState([]);
   const [loadingServices, setLoadingServices] = useState(false);
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(transport);
   const [expandedTicket, setExpandedTicket] = useState(null);
   const [conversations, setConversations] = useState({});
   const [replyTexts, setReplyTexts] = useState({});
@@ -229,6 +236,20 @@ const Support = ({initialTicketId}) => {
     loadServiceOptions();
   }, [form.category]);
 
+  useEffect(() => {
+    if (form.category !== 'transportation' || form.related_id) return undefined;
+    const controller = new AbortController();
+    api.get('/recruitment/locations/states', { signal: controller.signal }).then(res => setTransportStates(res.data?.data || [])).catch(() => {});
+    return () => controller.abort();
+  }, [form.category, form.related_id]);
+
+  useEffect(() => {
+    if (form.category !== 'transportation' || form.related_id || !form.state) return undefined;
+    const controller = new AbortController();
+    api.get('/recruitment/locations/lgas/' + encodeURIComponent(form.state), { signal: controller.signal }).then(res => setTransportLgas(res.data?.data || [])).catch(() => {});
+    return () => controller.abort();
+  }, [form.state, form.category, form.related_id]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.subject.trim()) {
@@ -237,7 +258,12 @@ const Support = ({initialTicketId}) => {
     }
     setSubmitting(true);
     try {
-      const res = await api.post('/support/tickets', form);
+      if (form.category === 'transportation' && !form.related_id && (!form.state || !form.lga)) {
+        toast.error(t('support.transport_location_required', 'Select the pickup state and local government.'));
+        return;
+      }
+      const { related_id, related_type, ...fields } = form;
+      const res = await api.post('/support/tickets', { ...fields, ...(related_id ? { related_id, related_type } : {}) });
       setTickets((prev) => [res.data.data, ...prev]);
       setForm({ subject: '', description: '', priority: 'medium', category: 'general', related_type: '', related_id: '' });
       setShowForm(false);
@@ -346,6 +372,22 @@ const Support = ({initialTicketId}) => {
                   <option value="technical">{t('support.technical')}</option>
                 </select>
               </div>
+              {form.category === 'transportation' && !form.related_id && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label>{t('support.pickup_state', 'Pickup state')}
+                    <select className="input w-full" value={form.state} onChange={e => { setTransportLgas([]); setForm(p => ({ ...p, state: e.target.value, lga: '' })); }}>
+                      <option value="">{t('support.pickup_state', 'Pickup state')}</option>
+                      {transportStates.map(state => <option key={state.name} value={state.displayName || state.name}>{state.displayName || state.name}</option>)}
+                    </select>
+                  </label>
+                  <label>{t('support.pickup_lga', 'Pickup local government')}
+                    <select className="input w-full" value={form.lga} disabled={!form.state} onChange={e => setForm(p => ({ ...p, lga: e.target.value }))}>
+                      <option value="">{t('support.pickup_lga', 'Pickup local government')}</option>
+                      {transportLgas.map(lga => <option key={lga} value={lga}>{lga}</option>)}
+                    </select>
+                  </label>
+                </div>
+              )}
               {['transportation', 'fumigation_cleaning'].includes(form.category) && (
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-gray-700">{t('support.related_booking')}</label>

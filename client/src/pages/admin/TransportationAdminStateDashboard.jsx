@@ -1,3 +1,4 @@
+import TransportWorkspace from '../../components/admin/TransportWorkspace';
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -168,6 +169,7 @@ export default function TransportationAdminStateDashboard() {
           </div>
         }
       />
+      <TransportWorkspace />
 
       {/* Commission Withdrawal Banner */}
       <div className="mb-6">

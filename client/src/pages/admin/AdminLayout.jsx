@@ -1,3 +1,4 @@
+import { isTransportDashboard, TransportHeaderActions } from '../../components/admin/TransportWorkspace';
 import { NotificationDayGroups, NotificationSearchField, useNotificationSearch } from '../../components/common/NotificationSearch';
 import AdminDashboardGate from '../../components/admin/AdminDashboardGate';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
@@ -1638,7 +1639,8 @@ const AdminLayoutContent = () => {
           </div>
 
           <div className="flex items-center gap-1">
-            <Link
+            {isTransportDashboard(location.pathname) ? <TransportHeaderActions /> : (
+<Link
               to="/messages"
               data-tour-id="header-messages"
               className="relative p-2.5 text-gray-600 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-all duration-200 shrink-0"
@@ -1650,8 +1652,10 @@ const AdminLayoutContent = () => {
                 </span>
               )}
             </Link>
+            )}
 
             <HeadphoneSupportButton />
+            {!isTransportDashboard(location.pathname) && (
             <div className="relative shrink-0" ref={notifRef}>
               <button
                 onClick={() => setShowNotifications(!showNotifications)}
@@ -1667,6 +1671,7 @@ const AdminLayoutContent = () => {
                 )}
               </button>
             </div>
+            )}
           </div>
 
           <div className="relative shrink-0" ref={profileMenuRef}>
@@ -1764,7 +1769,8 @@ const AdminLayoutContent = () => {
             </p>
           </div>
           <div className="flex items-center gap-1">
-            <Link
+            {isTransportDashboard(location.pathname) ? <TransportHeaderActions /> : (
+<Link
               to="/messages"
               data-tour-id="header-messages"
               className="relative p-2 text-gray-600 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-all duration-200 shrink-0"
@@ -1776,7 +1782,9 @@ const AdminLayoutContent = () => {
                 </span>
               )}
             </Link>
+            )}
             <HeadphoneSupportButton compact />
+            {!isTransportDashboard(location.pathname) && (
             <div className="relative" ref={notifRefMobile}>
               <button
                 onClick={() => setShowNotifications(!showNotifications)}
@@ -1792,6 +1800,7 @@ const AdminLayoutContent = () => {
                 )}
               </button>
             </div>
+            )}
           </div>
           <RoleBadge role={role} compact className="shrink-0" />
         </header>

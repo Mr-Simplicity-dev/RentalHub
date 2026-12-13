@@ -1,3 +1,4 @@
+const transportWorkspace = require('../services/transportWorkspace');
 const express = require('express');
 const db = require('../config/middleware/database');
 const { authenticate } = require('../config/middleware/auth');
@@ -681,6 +682,13 @@ const canAccessDepartmentEscalation = (user, ticket = {}) => {
   const department = normalizeDepartment(ticket.escalation_department, ticket.category, ticket.related_type);
   const roleDepartments = departmentsForUser(user);
   if (!roleDepartments.includes(department)) return false;
+  if (transportWorkspace.dedicatedRole(user) && department === 'transportation') {
+    try {
+      const scope = transportWorkspace.transportScope(user);
+      if (scope.level === 'national') return Boolean(ticket.transport_national_escalated_at || ticket.escalation_status === 'action_required');
+      return scope.states.includes(normalizeText(ticket.state)) && (!scope.city || scope.city === normalizeText(ticket.lga));
+    } catch { return false; }
+  }
 
   if (role.startsWith('super_') || role === 'super_admin') return true;
   const ticketState = normalizeText(ticket.state);
@@ -711,6 +719,22 @@ const addDepartmentEscalationScope = (where, params, user, alias = 'st') => {
   params.push(departments);
   where.push(`${alias}.escalation_department = ANY($${params.length})`);
 
+  if (transportWorkspace.dedicatedRole(user)) {
+    try {
+      const scope = transportWorkspace.transportScope(user);
+      if (scope.level === 'national') {
+        where.push('(' + alias + '.transport_national_escalated_at IS NOT NULL OR ' + alias + ".escalation_status='action_required')");
+      } else {
+        params.push(scope.states);
+        where.push('LOWER(TRIM(' + alias + '.state)) = ANY($' + params.length + ')');
+        if (scope.city) {
+          params.push(scope.city);
+          where.push('LOWER(TRIM(' + alias + '.lga)) = $' + params.length);
+        }
+      }
+    } catch { where.push('1 = 0'); }
+    return;
+  }
   if (role.startsWith('state_') && user.assigned_state) {
     params.push(normalizeText(user.assigned_state));
     where.push(`(LOWER(COALESCE(${alias}.state, '')) = $${params.length} OR ${alias}.state IS NULL)`);
@@ -775,8 +799,8 @@ const getRelatedServiceContext = async (ticket) => {
        LEFT JOIN transportation_services ts ON ts.id = tb.service_id
        LEFT JOIN properties p ON p.id = tb.property_id
        LEFT JOIN users u ON u.id = tb.tenant_id
-       WHERE tb.id = $1`,
-      [relatedId]
+       WHERE tb.id = $1 AND tb.tenant_id = $2`,
+      [relatedId, ticket.user_id]
     );
     return result.rows[0] ? { type: 'transportation_booking', data: result.rows[0] } : null;
   }
@@ -887,7 +911,7 @@ const findDepartmentEscalationRecipients = async (ticket, department) => {
   }
 
   const result = await db.query(
-    `SELECT id, full_name, email, user_type
+    `SELECT id, full_name, email, user_type, assigned_state, assigned_city, assigned_zone
      FROM users
      WHERE ${where.join(' AND ')}
      ORDER BY
@@ -911,6 +935,7 @@ const notifyDepartmentEscalation = async (ticket, department, note = '') => {
     const notified = new Set();
 
     for (const user of recipients) {
+      if (normalizeDepartment(department) === 'transportation' && transportWorkspace.dedicatedRole(user) && !canAccessDepartmentEscalation(user, ticket)) continue;
       if (!user.id || notified.has(user.id)) continue;
       notified.add(user.id);
       await createNotification(
@@ -1602,6 +1627,15 @@ router.post('/tickets', authenticate, [
     const category = normalizeSupportCategory(req.body.category, relatedType);
     const relatedId = relatedType && Number.isInteger(Number(related_id)) ? Number(related_id) : null;
 
+    if (category === 'transportation') {
+      if (relatedType === 'transportation_booking' && relatedId) {
+        const booking = await db.query('SELECT id FROM transportation_bookings WHERE id=$1 AND tenant_id=$2', [relatedId, req.user.id]);
+        if (!booking.rows.length) return res.status(404).json({ success: false, message: 'Transport booking not found.' });
+      } else if (!state?.trim() || !lga?.trim()) {
+        return res.status(400).json({ success: false, message: 'Choose the pickup state and local government.' });
+      }
+    }
+
     const normalizedPriority = ['low', 'medium', 'high', 'urgent'].includes(priority) ? priority : 'medium';
     const escalationDepartment = normalizeDepartment(req.body.escalation_department, category, relatedType);
     const slaDueAt = resolveSlaDueAt(category, normalizedPriority);
@@ -2187,6 +2221,21 @@ router.patch('/tickets/:id/escalation-status', authenticate, requireSupportAdmin
 // ─── Conversation endpoints ────────────────────────────────────────────────
 
 // GET /tickets/:id/conversation — paginated, with read receipts
+router.post('/tickets/:id/escalate-transport-national', authenticate, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const note = typeof req.body.note === 'string' ? req.body.note.trim().slice(0, 1000) : '';
+    if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647 || !note) return res.status(400).json({ success: false, message: 'A ticket and reason are required.' });
+    const ticket = await transportWorkspace.escalate(req.user, id, note);
+    if (!ticket) return res.status(409).json({ success: false, message: 'This case is unavailable or already escalated.' });
+    await addTicketTimeline(id, req.user, 'transport_national_escalated', note, { department: 'transportation' });
+    res.json({ success: true });
+  } catch (error) {
+    if (!error.statusCode) req.logger.error('Transport escalation error:', error);
+    res.status(error.statusCode || 500).json({ success: false, message: error.statusCode ? error.message : 'Could not escalate this transport case.' });
+  }
+});
+
 router.get('/department-escalations', authenticate, async (req, res) => {
   try {
     await ensureSupportSchema();
@@ -2516,7 +2565,7 @@ router.get('/tickets/:id/conversation', authenticate, async (req, res) => {
     const isSupportAdmin = SUPPORT_ADMIN_ROLES.has(role);
 
     // Access check
-    if (isSupportAdmin) {
+    if (isSupportAdmin && req.query.workspace !== 'transport') {
       const { status } = await getScopedTicket(ticketId, req.user);
       if (status === 404) {
         return res.status(404).json({ success: false, message: 'Ticket not found' });
@@ -2530,7 +2579,9 @@ router.get('/tickets/:id/conversation', authenticate, async (req, res) => {
       if (!ticketResult.rows.length) return res.status(404).json({ success: false, message: 'Ticket not found' });
       const ticket = ticketResult.rows[0];
       const isOwner = ticket.user_id === req.user.id;
-      const isDeptAdmin = canAccessDepartmentEscalation(req.user, ticket);
+      const isDeptAdmin = transportWorkspace.dedicatedRole(req.user) || req.query.workspace === 'transport'
+        ? !isOwner && Boolean(await transportWorkspace.getTicket(req.user, ticketId))
+        : canAccessDepartmentEscalation(req.user, ticket);
       if (!isOwner && !isDeptAdmin) {
         return res.status(403).json({ success: false, message: 'Access denied' });
       }
@@ -2582,8 +2633,8 @@ router.get('/tickets/:id/conversation', authenticate, async (req, res) => {
       }
     }
 
-    // If viewer is the ticket owner, mark all admin replies as read
-    if (!isSupportAdmin) {
+    // Only the customer can acknowledge staff replies.
+    if (!isSupportAdmin && ticketResult.rows[0]?.user_id === req.user.id) {
       await db.query(
         `UPDATE support_ticket_replies SET read_at = CURRENT_TIMESTAMP
          WHERE ticket_id = $1 AND is_admin = TRUE AND read_at IS NULL`,
@@ -2621,7 +2672,7 @@ router.post('/tickets/:id/reply', authenticate, uploadAttachment.single('attachm
 
     // Fetch ticket
     const ticketResult = await db.query(
-      'SELECT id, subject, user_id, status, assigned_to, state, lga FROM support_tickets WHERE id = $1',
+      'SELECT id, subject, user_id, status, assigned_to, state, lga, category, related_type, escalation_department, whatsapp_phone FROM support_tickets WHERE id = $1',
       [ticketId]
     );
     if (!ticketResult.rows.length) {
@@ -2632,9 +2683,13 @@ router.post('/tickets/:id/reply', authenticate, uploadAttachment.single('attachm
     const role = String(req.user.user_type || '').toLowerCase();
     const isSupportAdmin = SUPPORT_ADMIN_ROLES.has(role);
     const isOwner = ticket.user_id === req.user.id;
-    const isDeptAdmin = !isSupportAdmin && !isOwner && canAccessDepartmentEscalation(req.user, ticket);
+    const transport = transportWorkspace.dedicatedRole(req.user) || req.query.workspace === 'transport';
+    const isDeptAdmin = !isOwner && (transport ? Boolean(await transportWorkspace.getTicket(req.user, ticketId)) : !isSupportAdmin && canAccessDepartmentEscalation(req.user, ticket));
+    if (transport && !isOwner && (!isDeptAdmin || ticket.whatsapp_phone)) {
+      return res.status(403).json({ success: false, message: ticket.whatsapp_phone && isDeptAdmin ? 'Reply from the WhatsApp support inbox.' : 'You cannot reply to this ticket.' });
+    }
 
-    if (isSupportAdmin && !canSupportAdminAccessTicket(req.user, ticket)) {
+    if (isSupportAdmin && !isDeptAdmin && !canSupportAdminAccessTicket(req.user, ticket)) {
       return res.status(403).json({ success: false, message: 'You cannot reply to this ticket' });
     }
 
@@ -2683,7 +2738,7 @@ router.post('/tickets/:id/reply', authenticate, uploadAttachment.single('attachm
     });
 
     // Notifications & email (async, non-blocking)
-    const recipientId = isSupportAdmin ? ticket.user_id : (ticket.assigned_to || null);
+    const recipientId = isAdminReply ? ticket.user_id : (ticket.assigned_to || null);
     addReplyNotification(reply, ticket, req.user.id, recipientId).catch(() => {});
     sendReplyEmail(reply, ticket, req.user).catch(() => {});
 

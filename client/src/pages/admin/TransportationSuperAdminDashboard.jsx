@@ -1,3 +1,4 @@
+import TransportWorkspace from '../../components/admin/TransportWorkspace';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -229,6 +230,7 @@ export default function TransportationSuperAdminDashboard() {
           </div>
         }
       />
+      <TransportWorkspace />
 
       <SectionTabs tabs={tabs} active={activeTab} onChange={setActiveTab} />
 

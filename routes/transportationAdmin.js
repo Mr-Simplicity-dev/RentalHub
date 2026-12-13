@@ -288,6 +288,35 @@ const createTransportationOperation = async ({
 router.use(authenticate);
 router.use(requireTransportationAdminAccess);
 
+const transportWorkspace = require('../services/transportWorkspace');
+
+const workspaceError = (req, res, error) => {
+  if (!error.statusCode) req.logger.error('Transport workspace error:', error);
+  return res.status(error.statusCode || 500).json({ success: false, message: error.statusCode ? error.message : 'Could not load the transport workspace.' });
+};
+
+router.get('/workspace', async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store, private');
+    let data;
+    if (req.query.view === 'messages') {
+      const scope = transportWorkspace.transportScope(req.user);
+      data = { tickets: await transportWorkspace.listTickets(req.user), can_escalate: scope.level !== 'national' };
+    } else {
+      data = await transportWorkspace.listAlerts(req.user);
+    }
+    res.json({ success: true, data });
+  } catch (error) { return workspaceError(req, res, error); }
+});
+
+router.post('/workspace/alerts/read', [body('key').isString().isLength({ min: 1, max: 180 })], validateRequest, async (req, res) => {
+  try {
+    await transportWorkspace.listAlerts(req.user, req.body.key);
+    res.json({ success: true });
+  } catch (error) { return workspaceError(req, res, error); }
+});
+
+
 // ====================== TRANSPORTATION ADMIN DASHBOARD ======================
 
 /**

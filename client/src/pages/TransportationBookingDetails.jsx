@@ -196,6 +196,7 @@ const TransportationBookingDetails = () => {
                   <FaArrowLeft className="mr-2" />
                   Back to Bookings
                 </button>
+                <button type="button" className="btn btn-secondary" onClick={() => navigate('/support?topic=transport&booking=' + encodeURIComponent(bookingId))}>{t('support.ask_transport', 'Ask the transport team')}</button>
                 <BackToDashboard />
               </div>
               <h1 className="text-3xl font-bold text-gray-900">Booking Details</h1>
