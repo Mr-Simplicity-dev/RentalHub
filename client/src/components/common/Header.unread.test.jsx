@@ -53,8 +53,8 @@ test('notification dropdown searches titles and messages and resets when reopene
       success: true,
       data: url === '/notifications'
         ? [
-            { id: 1, title: 'Rent reminder', message: 'Your payment is due', is_read: true },
-            { id: 2, title: 'Viewing confirmed', message: 'Meet Amina at Ikeja', is_read: true },
+            { id: 1, title: 'Rent reminder', message: 'Your payment is due', created_at: '2025-11-13T12:00:00', is_read: true },
+            { id: 2, title: 'Viewing confirmed', message: 'Meet Amina at Ikeja', created_at: '2026-12-13T12:00:00', is_read: true },
           ]
         : url === '/notifications/unread/activity' ? counts : {},
     },
@@ -66,11 +66,15 @@ test('notification dropdown searches titles and messages and resets when reopene
   const bell = host.querySelector('[data-tour-id="header-notifications"] button');
   await act(async () => fireEvent.click(bell));
   const search = view.getByRole('searchbox', { name: 'Search notifications' });
+  expect(view.getAllByRole('heading', { level: 4 }).map(heading => heading.textContent)).toEqual([
+    '13 December 2026', '13 November 2025',
+  ]);
   expect(view.getByText('Rent reminder')).toBeTruthy();
 
   await act(async () => fireEvent.change(search, { target: { value: 'AMINA ikeja' } }));
   expect(view.getByText('Viewing confirmed')).toBeTruthy();
   expect(view.queryByText('Rent reminder')).toBeNull();
+  expect(view.queryByText('13 November 2025')).toBeNull();
 
   await act(async () => fireEvent.change(search, { target: { value: 'unknown' } }));
   expect(view.getByText('No matching notifications')).toBeTruthy();
