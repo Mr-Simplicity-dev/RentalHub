@@ -51,6 +51,53 @@ async function getOperationsAnalytics(range, database = db) {
   return rows[0];
 }
 
+async function getClientServiceAnalytics(range, database = db) {
+  const { rows } = await database.query(`
+    WITH frame AS (SELECT CASE WHEN $1 IN ('today','week','month') THEN
+      date_trunc(CASE $1 WHEN 'today' THEN 'day' ELSE $1 END, NOW() AT TIME ZONE 'Africa/Lagos') AT TIME ZONE 'Africa/Lagos' END AS since),
+    grace AS (
+      SELECT COUNT(*) FILTER (WHERE since IS NULL OR r.requested_at::timestamptz>=since)::int AS requests,
+        COUNT(DISTINCT tenant_id) FILTER (WHERE since IS NULL OR r.requested_at::timestamptz>=since)::int AS applicants,
+        COUNT(*) FILTER (WHERE r.grace_ends_at IS NOT NULL AND (since IS NULL OR r.landlord_reviewed_at::timestamptz>=since))::int AS granted,
+        COUNT(*) FILTER (WHERE r.status='pending_admin_review')::int AS awaiting_admin,
+        COUNT(*) FILTER (WHERE r.status='enabled')::int AS awaiting_landlord
+      FROM tenancy_adjustment_requests r CROSS JOIN frame WHERE r.request_type='grace_period'
+    ), state_moves AS (
+      SELECT COUNT(*) FILTER (WHERE since IS NULL OR requested_at::timestamptz>=since)::int AS requests,
+        COUNT(DISTINCT user_id) FILTER (WHERE since IS NULL OR requested_at::timestamptz>=since)::int AS applicants,
+        COUNT(*) FILTER (WHERE status='approved' AND (since IS NULL OR reviewed_at::timestamptz>=since))::int AS approved,
+        COUNT(*) FILTER (WHERE status='approved' AND migration_applied_at IS NOT NULL AND (since IS NULL OR migration_applied_at::timestamptz>=since))::int AS applied,
+        COUNT(*) FILTER (WHERE status='pending')::int AS pending
+      FROM role_state_migration_requests CROSS JOIN frame
+    ), platform AS (
+      SELECT COUNT(*)::int AS registered,
+        COUNT(*) FILTER (WHERE is_active)::int AS active,
+        COUNT(*) FILTER (WHERE source_type='application')::int AS approved_applicants,
+        COUNT(*) FILTER (WHERE source_type='manual')::int AS manual
+      FROM platform_lawyers
+    ), lawyer_requests AS (
+      SELECT COUNT(*)::int AS requests, COUNT(DISTINCT client_user_id)::int AS applicants,
+        COUNT(*) FILTER (WHERE assigned_lawyer_id IS NOT NULL)::int AS assigned_requests,
+        COUNT(DISTINCT client_user_id) FILTER (WHERE assigned_lawyer_id IS NOT NULL)::int AS assigned_clients
+      FROM legal_support_requests CROSS JOIN frame WHERE since IS NULL OR created_at::timestamptz>=since
+    ), coverage AS (
+      SELECT COUNT(DISTINCT p.user_id)::int AS paid_clients,
+        COUNT(DISTINCT p.user_id) FILTER (WHERE EXISTS (
+          SELECT 1 FROM legal_authorizations a JOIN users u ON u.id=a.lawyer_user_id
+          WHERE a.client_user_id=p.user_id AND a.property_id IS NULL AND a.status='active'
+          AND a.granted_by=a.lawyer_user_id AND u.deleted_at IS NULL AND u.is_active=TRUE
+        ))::int AS assigned_clients
+      FROM payments p CROSS JOIN frame WHERE p.payment_type='lawyer_access_fee' AND p.payment_status='completed'
+        AND (since IS NULL OR COALESCE(p.completed_at,p.created_at)::timestamptz>=since)
+    )
+    SELECT (SELECT to_jsonb(grace) FROM grace) AS grace,
+      (SELECT to_jsonb(state_moves) FROM state_moves) AS state_moves,
+      (SELECT to_jsonb(platform) FROM platform) AS platform,
+      (SELECT to_jsonb(lawyer_requests) FROM lawyer_requests) AS lawyer_requests,
+      (SELECT to_jsonb(coverage) FROM coverage) AS coverage
+  `,[range]);
+  return rows[0];
+}
 async function getRoster() {
   const [members, teams] = await Promise.all([
     db.query(`SELECT r.user_id, u.full_name, r.team_id, COALESCE(t.company_name, lead.full_name) AS team_name
@@ -71,4 +118,4 @@ async function setRosterMember(userId, teamId, actorId) {
   return rows[0];
 }
 
-module.exports = { getOperationsAnalytics, getRoster, setRosterMember };
+module.exports = { getOperationsAnalytics, getClientServiceAnalytics, getRoster, setRosterMember };

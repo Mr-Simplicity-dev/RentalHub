@@ -43,6 +43,15 @@ export default function OperationsAnalytics({ operations }) {
   };
   const workforce = operations.workforce || {};
   const move = operations.move_ins || {};
+  const client = operations.client_services;
+  const following = client ? [
+    ['Rent grace periods', [['Applicants',client.grace.applicants],['Requests',client.grace.requests],['Granted by landlord',client.grace.granted],['Awaiting admin',client.grace.awaiting_admin],['Awaiting landlord',client.grace.awaiting_landlord]]],
+    ['State migration', [['Applicants',client.state_moves.applicants],['Requests',client.state_moves.requests],['Approved',client.state_moves.approved],['Applied',client.state_moves.applied],['Pending',client.state_moves.pending]]],
+    ['Platform lawyer records', [['Total',client.platform.registered],['Active',client.platform.active],['Approved applicants',client.platform.approved_applicants],['Manual entries',client.platform.manual]]],
+    ['Lawyer assistance requests', [['Applicants',client.lawyer_requests.applicants],['Requests',client.lawyer_requests.requests],['Assigned requests',client.lawyer_requests.assigned_requests],['Assigned applicants',client.lawyer_requests.assigned_clients]]],
+    ['Paid platform lawyer access', [['Customers with paid access',client.coverage.paid_clients],['With active platform assignment',client.coverage.assigned_clients]]],
+  ] : [];
+
   return (
     <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
       <h2 className="text-lg font-semibold">Service operations and account safety</h2>
@@ -62,6 +71,7 @@ export default function OperationsAnalytics({ operations }) {
           <p>Fumigation teams {number(workforce.fumigation_teams)} · Rostered fumigators {number(workforce.fumigators)}</p></div>
         <div className="rounded-xl bg-slate-50 p-3"><h3 className="font-semibold">Confirmed move-ins</h3>
           <p>Move-ins {number(move.confirmed)} · Unique tenants {number(move.tenants)} · Landlords {number(move.landlords)}</p></div>
+        {following.map(([title,values])=><div key={title} className="rounded-xl bg-slate-50 p-3"><h3 className="font-semibold">{title}</h3>{values.map(([label,value])=><p key={label}>{label} {number(value)}</p>)}</div>)}
         {['tenant','landlord'].map(role=>{const v=operations.suspensions?.[role]||{};return <div key={role} className="rounded-xl bg-slate-50 p-3">
           <h3 className="font-semibold capitalize">{role} suspensions</h3>
           <p>Currently suspended for violations {number(v.current_violations)}</p>
