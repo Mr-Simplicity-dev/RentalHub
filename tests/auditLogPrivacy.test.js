@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const vm = require('vm');
 const { EventEmitter } = require('node:events');
-const { sanitizeAuditBody } = require('../config/middleware/auditMiddleware');
+const { sanitizeAuditBody, safeAuditRoute, isCredentialRoute } = require('../config/middleware/auditMiddleware');
 const {
   batchSize,
   createAuditLogRetentionService,
@@ -47,6 +47,19 @@ test('audit bodies lose personal, credential and location values', () => {
   assert.equal(sanitized.contact_email, '[REDACTED]');
   assert.equal(sanitized['filter[email]'], '[REDACTED]');
   assert.equal(sanitized['filter[state]'], '[REDACTED]');
+});
+
+test('password variants and password reset links are masked', () => {
+  const value = 'test-secret';
+  const input = { loginPassword: value, one_time_password: value, 'profile[current-commission-password]': value,
+    nested: [{ newCommissionPassword: value, pwd: value }], amount: 1000 };
+  assert.equal(JSON.stringify(sanitizeAuditBody(input)).includes(value), false);
+  assert.equal(sanitizeAuditBody(input).amount, 1000);
+  assert.equal(safeAuditRoute('/api/auth/reset-password/' + value + '?password=' + value), '/api/auth/reset-password/[REDACTED]');
+  assert.equal(isCredentialRoute('/api/auth/login'), true);
+  assert.equal(isCredentialRoute('/api/users/commission-password/verify'), true);
+  assert.equal(isCredentialRoute('/api/admin/create-admin'), true);
+  assert.equal(isCredentialRoute('/api/properties'), false);
 });
 
 test('audit middleware stores a query-free route and redacted request metadata', async () => {
@@ -96,6 +109,16 @@ test('audit middleware stores a query-free route and redacted request metadata',
   assert.equal(metadata.body.lat, '[REDACTED]');
   assert.equal(metadata.body.reason, 'Viewing requested');
   assert.equal(metadata.body.amount, 1000);
+  req.originalUrl = '/api/auth/reset-password/test-token?secret=test-value';
+  req.body = { details: 'another-test-secret', password: 'test-password' };
+  const authResponse = new EventEmitter();
+  authResponse.statusCode = 400;
+  module.exports('API Request', 'system')(req, authResponse, () => {});
+  authResponse.emit('finish');
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(inserted[6], '/api/auth/reset-password/[REDACTED]');
+  assert.equal('body' in JSON.parse(inserted[9]), false);
+  assert.equal('query' in JSON.parse(inserted[9]), false);
 });
 
 test('audit retention reads its window and batch from the environment', () => {

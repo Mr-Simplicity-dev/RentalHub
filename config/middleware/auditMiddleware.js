@@ -37,10 +37,18 @@ const SENSITIVE_FIELDS = new Set([
   'csrf', 'authorization', 'cookie',
 ]);
 const normalizeAuditField = (key) => String(key).replace(/[^a-z0-9]/gi, '').toLowerCase();
+const isPasswordAuditField = key => {
+  const normalized = normalizeAuditField(key);
+  return /password|passphrase|passwd/.test(normalized)
+    || String(key).split(/[.[\]]+/).some(part => normalizeAuditField(part) === 'pwd');
+};
+const safeAuditRoute = url => String(url || '').split('?')[0]
+  .replace(/(\/(?:verify-email|reset-password)\/)[^/]+/gi, '$1[REDACTED]');
+const isCredentialRoute = route => /^\/(?:api\/)?(?:auth|assisted-registration)(?:\/|$)|^\/api\/users\/(?:commission-password|change-password|reset-password)(?:\/|$)|^\/api\/admin\/create-admin(?:\/|$)|^\/reset-password(?:\/|$)/i.test(route);
 const SENSITIVE_FIELDS_NORMALIZED = new Set([...SENSITIVE_FIELDS].map(normalizeAuditField));
 const isSensitiveAuditField = (key) => {
   const normalized = normalizeAuditField(key);
-  if (SENSITIVE_FIELDS_NORMALIZED.has(normalized)) return true;
+  if (isPasswordAuditField(key) || SENSITIVE_FIELDS_NORMALIZED.has(normalized)) return true;
   return String(key).split(/[.[\]]+/).some(part => {
     const segment = normalizeAuditField(part);
     return segment && SENSITIVE_FIELDS_NORMALIZED.has(segment);
@@ -111,7 +119,8 @@ const audit = (action, targetType) => {
           null
         );
 
-        const safeRoute = String(req.originalUrl || '').split('?')[0].replace(/(\/auth\/verify-email\/)[^/]+/gi, '$1[REDACTED]');
+        const safeRoute = safeAuditRoute(req.originalUrl);
+        const credentialRoute = isCredentialRoute(safeRoute);
         const actionText = action || `${req.method} ${safeRoute}`;
 
         // Create deterministic data string
@@ -149,8 +158,9 @@ const audit = (action, targetType) => {
             req.headers['user-agent'] || null,
             JSON.stringify({
               responseTimeMs: Date.now() - start,
-              query: sanitizeAuditBody(req.query || {}),
-              body: req.method !== 'GET' ? sanitizeAuditBody(req.body) : undefined
+              query: credentialRoute ? undefined : sanitizeAuditBody(req.query || {}),
+              body: !credentialRoute && req.method !== 'GET' && req.body && typeof req.body === 'object'
+                ? sanitizeAuditBody(req.body) : undefined
             }),
             previousHash,
             currentHash
@@ -169,3 +179,6 @@ module.exports = audit;
 module.exports.isRoutinePublicRead = isRoutinePublicRead;
 module.exports.sanitizeAuditBody = sanitizeAuditBody;
 
+module.exports.isPasswordAuditField = isPasswordAuditField;
+module.exports.safeAuditRoute = safeAuditRoute;
+module.exports.isCredentialRoute = isCredentialRoute;
