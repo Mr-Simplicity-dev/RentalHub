@@ -1,3 +1,5 @@
+require('dotenv').config();
+require('./config/utils/runtimePrivileges').dropRuntimePrivileges();
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -6,11 +8,8 @@ const jwt = require('jsonwebtoken');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
-const dotenv = require('dotenv');
 const http = require('http');
 const { Server } = require('socket.io');
-
-dotenv.config();
 
 // ==================== STARTUP VALIDATION ====================
 if (process.env.NODE_ENV === 'production') {
