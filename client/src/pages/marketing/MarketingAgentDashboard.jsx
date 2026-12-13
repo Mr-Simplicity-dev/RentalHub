@@ -1,3 +1,4 @@
+import { NotificationSearchField, useNotificationSearch } from '../../components/common/NotificationSearch';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
@@ -66,6 +67,7 @@ const MarketingAgentDashboard = () => {
   const [notifications, setNotifications] = useState([]);
   const [notifUnreadCount, setNotifUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
+  const { query: notificationQuery, setQuery: setNotificationQuery, visibleNotifications, isSearching } = useNotificationSearch(notifications, showNotifications);
   const notifRef = useRef(null);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef(null);
@@ -368,13 +370,14 @@ const MarketingAgentDashboard = () => {
                       <FaTimes className="text-xs" />
                     </button>
                   </div>
+                  <NotificationSearchField value={notificationQuery} onChange={setNotificationQuery} />
                   <div className="flex-1 overflow-y-auto">
-                    {notifications.length === 0 ? (
+                    {visibleNotifications.length === 0 ? (
                       <p className="px-4 py-8 text-center text-xs text-slate-500">
-                        No notifications yet.
+                        {isSearching ? t('header.no_matching_notifications', 'No matching notifications') : "No notifications yet."}
                       </p>
                     ) : (
-                      notifications.map((notif) => (
+                      visibleNotifications.map((notif) => (
                         <button
                           key={notif.id}
                           type="button"

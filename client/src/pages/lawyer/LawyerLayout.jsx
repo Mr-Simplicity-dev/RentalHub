@@ -1,3 +1,4 @@
+import { NotificationSearchField, useNotificationSearch } from '../../components/common/NotificationSearch';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
@@ -83,6 +84,7 @@ const LawyerLayout = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState([]);
+  const { query: notificationQuery, setQuery: setNotificationQuery, visibleNotifications, isSearching } = useNotificationSearch(notifications, showNotifications);
   const [notifUnreadCount, setNotifUnreadCount] = useState(0);
   const [selectedNotification, setSelectedNotification] = useState(null);
   const mainContentRef = useRef(null);
@@ -345,14 +347,15 @@ const LawyerLayout = () => {
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2">
               <h3 className="text-sm font-semibold text-slate-900">Notifications</h3>
             </div>
+            <NotificationSearchField value={notificationQuery} onChange={setNotificationQuery} />
             <div className="flex-1 overflow-y-auto">
-              {notifications.length === 0 ? (
+              {visibleNotifications.length === 0 ? (
                 <div className="px-4 py-8 text-center">
                   <FaBell className="mx-auto mb-2 text-2xl text-slate-300" />
-                  <p className="text-sm text-slate-500">No notifications yet</p>
+                  <p className="text-sm text-slate-500">{isSearching ? t('header.no_matching_notifications', 'No matching notifications') : "No notifications yet"}</p>
                 </div>
               ) : (
-                notifications.map((notif) => (
+                visibleNotifications.map((notif) => (
                   <div
                     key={notif.id}
                     className={`cursor-pointer border-b border-slate-50 px-4 py-3 transition-colors hover:bg-slate-50 ${!notif.is_read ? 'bg-primary-50/40' : ''}`}
