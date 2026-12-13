@@ -32,7 +32,6 @@ const {
 const {
   sendVerificationEmail,
   sendWelcomeEmail,
-  sendPasswordResetEmail,
   sendLawyerInviteEmail,
   sendFraudAlertEmail,
   sendAgentInviteEmail,
@@ -5038,38 +5037,23 @@ exports.forgotPassword = async (req, res) => {
 
     const { email } = req.body;
 
-    // Find user by email
     const result = await db.query(
-      `SELECT id, email, full_name, COALESCE(token_version, 1) AS token_version
+      `SELECT id, email, COALESCE(token_version, 1) AS token_version
        FROM users
-       WHERE email = $1 AND deleted_at IS NULL`,
+       WHERE LOWER(email) = LOWER($1) AND deleted_at IS NULL`,
       [email]
     );
-
-    // Always return success to prevent email enumeration
-    if (result.rows.length === 0) {
-      return res.json({
-        success: true,
-        message: 'If that email is registered, a password reset link has been sent.',
-      });
+    if (result.rows.length === 1) {
+      const { sendPasswordRecovery } = require('./passwordRecovery');
+      try {
+        const delivery = await sendPasswordRecovery(result.rows[0]);
+        if (!delivery.success) req.logger.warn('Password recovery email was not accepted');
+      } catch {
+        req.logger.warn('Password recovery email could not be submitted');
+      }
     }
 
-    const user = result.rows[0];
-
-    // Generate a JWT-based reset token (self-contained, no DB column needed)
-    const resetToken = jwt.sign(
-      {
-        userId: user.id,
-        purpose: 'password-reset',
-        tv: user.token_version,
-      },
-      process.env.JWT_SECRET,
-      { expiresIn: '1h' }
-    );
-
-    // Send reset email
-    const resetUrl = `${FRONTEND_URL}/reset-password/${resetToken}`;
-    await sendPasswordResetEmail(user.email, resetUrl, user.full_name);
+    // Keep the same reply whether or not the address belongs to an account.
 
     res.json({
       success: true,
