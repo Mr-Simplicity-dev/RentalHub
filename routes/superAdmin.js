@@ -443,6 +443,47 @@ router.delete('/security-devices/sessions/:sessionId', authenticate, requireSupe
 router.delete('/security-devices/app-devices/:deviceId', authenticate, requireSuperAdmin, require('../config/utils/twoFactor').requirePrivilegedMfa, audit('admin_remove_app_device', 'push_device_token'), superCtrl.adminRemoveSecurityDevice);
 
 router.get('/analytics', authenticate, requireSuperAdmin, superCtrl.getAnalytics);
+const operationsAnalytics = require('../services/operationsAnalytics');
+const operationsDb = require('../config/middleware/database');
+const operationsMfa = require('../config/utils/twoFactor').requirePrivilegedMfa;
+router.get('/analytics/fumigator-roster', authenticate, requireSuperAdmin, async (req,res,next) => {
+  try { res.set('Cache-Control','no-store'); res.json({success:true,data:await operationsAnalytics.getRoster()}); } catch (error) { next(error); }
+});
+router.put('/analytics/fumigator-roster/:id', authenticate, requireSuperAdmin, operationsMfa, async (req,res,next) => {
+  try {
+    const id=Number(req.params.id), team=Number(req.body.team_id);
+    if (![id,team].every(n=>Number.isInteger(n)&&n>0&&n<=2147483647)) return res.status(400).json({message:'A valid user ID and team are required.'});
+    const data=await operationsAnalytics.setRosterMember(id,team,req.user.id);
+    if (!data) return res.status(404).json({message:'An active user or the selected team could not be found.'});
+    res.json({success:true,data});
+  } catch (error) { next(error); }
+});
+router.delete('/analytics/fumigator-roster/:id', authenticate, requireSuperAdmin, operationsMfa, async (req,res,next) => {
+  try {
+    const id=Number(req.params.id);
+    if (!Number.isInteger(id)||id<1||id>2147483647) return res.status(400).json({message:'Enter a valid user ID.'});
+    await operationsDb.query('DELETE FROM fumigator_roster WHERE user_id=$1',[id]);
+    res.json({success:true});
+  } catch(error) { next(error); }
+});
+router.patch('/analytics/customer-suspension/:id', authenticate, requireSuperAdmin, operationsMfa, async (req,res,next) => {
+  try {
+    const id=Number(req.params.id), { action, category }=req.body;
+    const reason=String(req.body.reason || '').trim().slice(0,2000);
+    if (!Number.isInteger(id)||id<1||id>2147483647||!['suspend','restore','classify'].includes(action) || !reason ||
+      (action!=='restore'&&!['policy_violation','other'].includes(category))) return res.status(400).json({message:'A valid account, action, category and reason are required.'});
+    const allowed=" WHERE id=$1 AND user_type IN ('tenant','landlord') AND deleted_at IS NULL";
+    const result=action==='restore' ? await operationsDb.query(`UPDATE users SET is_active=TRUE,account_suspended_at=NULL,account_suspended_reason=NULL,
+      suspension_category=NULL,account_suspended_by=NULL,token_version=COALESCE(token_version,1)+1,updated_at=NOW()`+allowed+' AND account_suspended_at IS NOT NULL RETURNING id',[id])
+      : action==='classify' ? await operationsDb.query('UPDATE users SET suspension_category=$2,updated_at=NOW()'+allowed+' AND account_suspended_at IS NOT NULL RETURNING id',[id,category])
+      : await operationsDb.query(`UPDATE users SET is_active=FALSE,account_suspended_at=NOW(),account_suspended_reason=$2,suspension_category=$3,
+        account_suspended_by=$4,token_version=COALESCE(token_version,1)+1,updated_at=NOW()`+allowed+' AND account_suspended_at IS NULL AND is_active=TRUE RETURNING id',[id,reason,category,req.user.id]);
+    if (!result.rows.length) return res.status(409).json({message:'The account state does not allow this action.'});
+    await require('../services/adminService').recordUserAccountOperation({userId:id,actor:req.user,eventType:'customer_suspension_'+action,note:reason,metadata:{category}});
+    res.json({success:true,message:action==='restore'?'Account restored.':action==='classify'?'Suspension category saved.':'Account suspended.'});
+  } catch (error) { next(error); }
+});
+
 
 router.get('/reports', authenticate, requireSuperAdmin, superCtrl.getReports);
 router.patch('/reports/:id', authenticate, requireSuperAdmin, superCtrl.updateReportStatus);

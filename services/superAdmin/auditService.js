@@ -1,3 +1,4 @@
+const { getOperationsAnalytics } = require('../operationsAnalytics');
 const db = require('../../config/middleware/database');
 const logger = require('../../config/utils/logger');
 const deviceSessions = require('../deviceSessionService');
@@ -153,7 +154,8 @@ const getAnalytics = async (req, res) => {
       ? `date_trunc('${config.bucket}', NOW()) - ${config.span}`
       : `date_trunc('month', NOW())`;
 
-    const [users, properties, apps, verified, byState, userGrowth] = await Promise.all([
+    const [operations, users, properties, apps, verified, byState, userGrowth] = await Promise.all([
+      getOperationsAnalytics(range),
       db.query(
         `SELECT user_type AS role, COUNT(*)::INT AS count
          FROM users
@@ -210,7 +212,8 @@ const getAnalytics = async (req, res) => {
         totalProperties: Number(properties.rows[0].count),
         totalApplications: Number(apps.rows[0].count),
         verifiedUsers: Number(verified.rows[0].count),
-        propertiesByState: byState.rows,
+        propertiesByState: byState.rows,
+        operations,
         userGrowth: userGrowth.rows
       }
     });

@@ -1,4 +1,9 @@
 const transportWorkspace = require('../services/transportWorkspace');
+const fumigationWorkspace = transportWorkspace.fumigation;
+const workspaceFor = req => req.query.workspace === 'fumigation' ? fumigationWorkspace :
+  req.query.workspace === 'transport' ? transportWorkspace :
+    fumigationWorkspace.dedicatedRole(req.user) ? fumigationWorkspace :
+      transportWorkspace.dedicatedRole(req.user) ? transportWorkspace : null;
 const express = require('express');
 const db = require('../config/middleware/database');
 const { authenticate } = require('../config/middleware/auth');
@@ -682,10 +687,11 @@ const canAccessDepartmentEscalation = (user, ticket = {}) => {
   const department = normalizeDepartment(ticket.escalation_department, ticket.category, ticket.related_type);
   const roleDepartments = departmentsForUser(user);
   if (!roleDepartments.includes(department)) return false;
-  if (transportWorkspace.dedicatedRole(user) && department === 'transportation') {
+  if ((transportWorkspace.dedicatedRole(user) && department === 'transportation') || (fumigationWorkspace.dedicatedRole(user) && department === 'fumigation')) {
     try {
-      const scope = transportWorkspace.transportScope(user);
-      if (scope.level === 'national') return Boolean(ticket.transport_national_escalated_at || ticket.escalation_status === 'action_required');
+      const fumigation = department === 'fumigation';
+      const scope = (fumigation ? fumigationWorkspace : transportWorkspace).transportScope(user);
+      if (scope.level === 'national') return Boolean((fumigation ? ticket.fumigation_national_escalated_at : ticket.transport_national_escalated_at) || ticket.escalation_status === 'action_required');
       return scope.states.includes(normalizeText(ticket.state)) && (!scope.city || scope.city === normalizeText(ticket.lga));
     } catch { return false; }
   }
@@ -719,11 +725,12 @@ const addDepartmentEscalationScope = (where, params, user, alias = 'st') => {
   params.push(departments);
   where.push(`${alias}.escalation_department = ANY($${params.length})`);
 
-  if (transportWorkspace.dedicatedRole(user)) {
+  if (transportWorkspace.dedicatedRole(user) || fumigationWorkspace.dedicatedRole(user)) {
     try {
-      const scope = transportWorkspace.transportScope(user);
+      const fumigation = fumigationWorkspace.dedicatedRole(user);
+      const scope = (fumigation ? fumigationWorkspace : transportWorkspace).transportScope(user);
       if (scope.level === 'national') {
-        where.push('(' + alias + '.transport_national_escalated_at IS NOT NULL OR ' + alias + ".escalation_status='action_required')");
+        where.push('(' + alias + (fumigation ? '.fumigation_national_escalated_at' : '.transport_national_escalated_at') + ' IS NOT NULL OR ' + alias + ".escalation_status='action_required')");
       } else {
         params.push(scope.states);
         where.push('LOWER(TRIM(' + alias + '.state)) = ANY($' + params.length + ')');
@@ -826,8 +833,8 @@ const getRelatedServiceContext = async (ticket) => {
          ORDER BY assigned_at DESC
          LIMIT 1
        )
-       WHERE fcb.id = $1`,
-      [relatedId]
+       WHERE fcb.id = $1 AND fcb.tenant_id = $2`,
+      [relatedId,ticket.user_id]
     );
     return result.rows[0] ? { type: 'fumigation_cleaning_booking', data: result.rows[0] } : null;
   }
@@ -935,7 +942,7 @@ const notifyDepartmentEscalation = async (ticket, department, note = '') => {
     const notified = new Set();
 
     for (const user of recipients) {
-      if (normalizeDepartment(department) === 'transportation' && transportWorkspace.dedicatedRole(user) && !canAccessDepartmentEscalation(user, ticket)) continue;
+      if (((normalizeDepartment(department) === 'transportation' && transportWorkspace.dedicatedRole(user)) || (normalizeDepartment(department) === 'fumigation' && fumigationWorkspace.dedicatedRole(user))) && !canAccessDepartmentEscalation(user, ticket)) continue;
       if (!user.id || notified.has(user.id)) continue;
       notified.add(user.id);
       await createNotification(
@@ -1636,6 +1643,14 @@ router.post('/tickets', authenticate, [
       }
     }
 
+    if (category === 'fumigation_cleaning') {
+      if (relatedType === 'fumigation_cleaning_booking' && relatedId) {
+        const booking = await db.query('SELECT id FROM fumigation_cleaning_bookings WHERE id=$1 AND tenant_id=$2',[relatedId,req.user.id]);
+        if (!booking.rows.length) return res.status(404).json({success:false,message:'Fumigation booking not found.'});
+      } else if (!state?.trim() || !lga?.trim()) {
+        return res.status(400).json({success:false,message:'Choose the service state and local government.'});
+      }
+    }
     const normalizedPriority = ['low', 'medium', 'high', 'urgent'].includes(priority) ? priority : 'medium';
     const escalationDepartment = normalizeDepartment(req.body.escalation_department, category, relatedType);
     const slaDueAt = resolveSlaDueAt(category, normalizedPriority);
@@ -2221,14 +2236,16 @@ router.patch('/tickets/:id/escalation-status', authenticate, requireSupportAdmin
 // ─── Conversation endpoints ────────────────────────────────────────────────
 
 // GET /tickets/:id/conversation — paginated, with read receipts
-router.post('/tickets/:id/escalate-transport-national', authenticate, async (req, res) => {
+router.post(['/tickets/:id/escalate-transport-national','/tickets/:id/escalate-fumigation-national'], authenticate, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const note = typeof req.body.note === 'string' ? req.body.note.trim().slice(0, 1000) : '';
     if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647 || !note) return res.status(400).json({ success: false, message: 'A ticket and reason are required.' });
-    const ticket = await transportWorkspace.escalate(req.user, id, note);
+    const fumigation = req.path.endsWith('fumigation-national');
+    const workspace = fumigation ? fumigationWorkspace : transportWorkspace;
+    const ticket = await workspace.escalate(req.user, id, note);
     if (!ticket) return res.status(409).json({ success: false, message: 'This case is unavailable or already escalated.' });
-    await addTicketTimeline(id, req.user, 'transport_national_escalated', note, { department: 'transportation' });
+    await addTicketTimeline(id, req.user, fumigation ? 'fumigation_national_escalated' : 'transport_national_escalated', note, { department: fumigation ? 'fumigation' : 'transportation' });
     res.json({ success: true });
   } catch (error) {
     if (!error.statusCode) req.logger.error('Transport escalation error:', error);
@@ -2565,7 +2582,7 @@ router.get('/tickets/:id/conversation', authenticate, async (req, res) => {
     const isSupportAdmin = SUPPORT_ADMIN_ROLES.has(role);
 
     // Access check
-    if (isSupportAdmin && req.query.workspace !== 'transport') {
+    if (isSupportAdmin && !['transport','fumigation'].includes(req.query.workspace)) {
       const { status } = await getScopedTicket(ticketId, req.user);
       if (status === 404) {
         return res.status(404).json({ success: false, message: 'Ticket not found' });
@@ -2579,8 +2596,9 @@ router.get('/tickets/:id/conversation', authenticate, async (req, res) => {
       if (!ticketResult.rows.length) return res.status(404).json({ success: false, message: 'Ticket not found' });
       const ticket = ticketResult.rows[0];
       const isOwner = ticket.user_id === req.user.id;
-      const isDeptAdmin = transportWorkspace.dedicatedRole(req.user) || req.query.workspace === 'transport'
-        ? !isOwner && Boolean(await transportWorkspace.getTicket(req.user, ticketId))
+      const workspace = workspaceFor(req);
+      const isDeptAdmin = workspace
+        ? !isOwner && Boolean(await workspace.getTicket(req.user, ticketId))
         : canAccessDepartmentEscalation(req.user, ticket);
       if (!isOwner && !isDeptAdmin) {
         return res.status(403).json({ success: false, message: 'Access denied' });
@@ -2683,9 +2701,9 @@ router.post('/tickets/:id/reply', authenticate, uploadAttachment.single('attachm
     const role = String(req.user.user_type || '').toLowerCase();
     const isSupportAdmin = SUPPORT_ADMIN_ROLES.has(role);
     const isOwner = ticket.user_id === req.user.id;
-    const transport = transportWorkspace.dedicatedRole(req.user) || req.query.workspace === 'transport';
-    const isDeptAdmin = !isOwner && (transport ? Boolean(await transportWorkspace.getTicket(req.user, ticketId)) : !isSupportAdmin && canAccessDepartmentEscalation(req.user, ticket));
-    if (transport && !isOwner && (!isDeptAdmin || ticket.whatsapp_phone)) {
+    const workspace = workspaceFor(req);
+    const isDeptAdmin = !isOwner && (workspace ? Boolean(await workspace.getTicket(req.user, ticketId)) : !isSupportAdmin && canAccessDepartmentEscalation(req.user, ticket));
+    if (workspace && !isOwner && (!isDeptAdmin || ticket.whatsapp_phone)) {
       return res.status(403).json({ success: false, message: ticket.whatsapp_phone && isDeptAdmin ? 'Reply from the WhatsApp support inbox.' : 'You cannot reply to this ticket.' });
     }
 

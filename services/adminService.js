@@ -281,6 +281,8 @@ const recordUserAccountOperation = async ({
   );
 };
 
+exports.recordUserAccountOperation = recordUserAccountOperation;
+
 const buildDeletedEmail = (userId) => `deleted+u${userId}.${Date.now()}@deleted.local`;
 
 const buildDeletedUniqueValue = (prefix, userId) => `${prefix}${userId}${Date.now().toString().slice(-8)}`;

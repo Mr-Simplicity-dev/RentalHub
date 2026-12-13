@@ -1,3 +1,4 @@
+import TransportWorkspace from './TransportWorkspace';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FaCalendarAlt,
@@ -86,6 +87,7 @@ const FumigationOversightPanel = () => {
 
   return (
     <div className="space-y-6">
+      <TransportWorkspace service="fumigation" />
       <section className="rounded-xl bg-gradient-to-r from-emerald-700 to-teal-600 p-6 text-white shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>

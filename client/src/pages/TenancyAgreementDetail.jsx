@@ -1,3 +1,4 @@
+import api from '../services/api';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -186,6 +187,12 @@ const TenancyAgreementDetail = () => {
             </span>
           </div>
 
+          {agreement.move_in_confirmed_at ? <p className="mt-4 text-sm">Move-in confirmed {formatDate(agreement.move_in_confirmed_at)}</p> :
+            role === 'tenant' && agreement.status === 'FULLY_EXECUTED' && (
+              <button type="button" className="btn btn-secondary mt-4" disabled={Boolean(busy)} onClick={() => {
+                if (window.confirm('Confirm that you have moved into this property?')) void runAction('move-in', () => api.post('/tenancy-agreements/' + id + '/confirm-move-in'));
+              }}>Confirm I moved in</button>
+            )}
           <dl className="mt-6 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
             <div><dt className="text-xs uppercase tracking-wide text-slate-500">Agreement ID</dt><dd className="mt-1 font-semibold text-slate-900">#{agreement.id}</dd></div>
             <div><dt className="text-xs uppercase tracking-wide text-slate-500">Version</dt><dd className="mt-1 font-semibold text-slate-900">{agreement.current_version}</dd></div>

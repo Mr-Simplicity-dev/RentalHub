@@ -1,3 +1,4 @@
+import OperationsAnalytics from './OperationsAnalytics';
 import React from "react";
 import {
   LineChart,
@@ -92,6 +93,7 @@ const AnalyticsTab = ({ analytics }) => {
 
   return (
     <div className="space-y-6 animate-fadeIn">
+      <OperationsAnalytics operations={analytics.operations} />
 
       {/* STAT CARDS */}
 
