@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
+const { requestIp, browserDeviceFingerprint } = require('../config/utils/deviceNetwork');
 const TAB_HEADER = 'x-rentalhub-session-id';
 const ID_PATTERN = /^[a-f0-9]{64}$/;
 const UUID_PATTERN = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
@@ -9,10 +10,6 @@ const digest = value => crypto.createHash('sha256').update(String(value)).digest
 const secretValue = () => crypto.randomBytes(32).toString('hex');
 const denied = () => Object.assign(new Error('Please sign in again.'), { statusCode: 401, code: 'AUTH_SESSION_INVALID' });
 const nativeRequest = req => String(req?.headers?.['x-rentalhub-client'] || req?.headers?.['x-client-platform'] || '').toLowerCase() === 'native';
-const requestIp = req => {
-  const value = String(req?.ip || req?.socket?.remoteAddress || '').trim().replace(/^::ffff:/, '');
-  return value ? value.slice(0, 64) : null;
-};
 const requestUserAgent = req => {
   const value = String(req?.headers?.['user-agent'] || '').trim();
   return value ? value.slice(0, 500) : null;
@@ -82,22 +79,22 @@ function createService({ db, signingKey = process.env.JWT_SECRET, now = Date.now
         if(credential&&same(previous.refresh_hash,digest(credential)))await client.query("UPDATE authentication_sessions SET revoked_at=NOW(),revocation_reason='account_switch' WHERE id=$1",[previous.id]);
       }
       const created=new Date(now()),expires=new Date(now()+Math.min(ABSOLUTE_MS,maxAge)),idle=new Date(Math.min(expires.getTime(),now()+IDLE_MS));
-      const candidate={id:recordId,public_id_hash:digest(id),user_id:user.id,user_type:user.user_type,client_type:'web',token_version:Number(user.token_version),refresh_hash:digest(refresh),family_id:recordId,created_at:created.toISOString(),expires_at:expires.toISOString(),idle_expires_at:idle.toISOString(),impersonation_parent_id:parentId,impersonated_by:identity.impersonatedBy,ip_address:requestIp(req),user_agent:requestUserAgent(req)};
+      const candidate={id:recordId,public_id_hash:digest(id),user_id:user.id,user_type:user.user_type,client_type:'web',token_version:Number(user.token_version),refresh_hash:digest(refresh),family_id:recordId,created_at:created.toISOString(),expires_at:expires.toISOString(),idle_expires_at:idle.toISOString(),impersonation_parent_id:parentId,impersonated_by:identity.impersonatedBy,ip_address:requestIp(req),user_agent:requestUserAgent(req),device_fingerprint:browserDeviceFingerprint(req)||previous?.device_fingerprint||null};
       if(parentId){candidate.authority_expires_at=previous.expires_at;candidate.authority_idle_expires_at=previous.idle_expires_at;}
       candidate.csrf_hash=digest(csrf(candidate));
-      await client.query(`INSERT INTO authentication_sessions(id,public_id_hash,user_id,client_type,token_version,refresh_hash,csrf_hash,family_id,created_at,last_used_at,expires_at,idle_expires_at,impersonation_parent_id,impersonated_by,ip_address,user_agent) VALUES($1,$2,$3,'web',$4,$5,$6,$7,$8,$8,$9,$10,$11,$12,$13,$14)`,[candidate.id,candidate.public_id_hash,candidate.user_id,candidate.token_version,candidate.refresh_hash,candidate.csrf_hash,candidate.family_id,candidate.created_at,candidate.expires_at,candidate.idle_expires_at,parentId,identity.impersonatedBy||null,candidate.ip_address,candidate.user_agent]);
+      await client.query(`INSERT INTO authentication_sessions(id,public_id_hash,user_id,client_type,token_version,refresh_hash,csrf_hash,family_id,created_at,last_used_at,expires_at,idle_expires_at,impersonation_parent_id,impersonated_by,ip_address,user_agent,device_fingerprint) VALUES($1,$2,$3,'web',$4,$5,$6,$7,$8,$8,$9,$10,$11,$12,$13,$14,$15)`,[candidate.id,candidate.public_id_hash,candidate.user_id,candidate.token_version,candidate.refresh_hash,candidate.csrf_hash,candidate.family_id,candidate.created_at,candidate.expires_at,candidate.idle_expires_at,parentId,identity.impersonatedBy||null,candidate.ip_address,candidate.user_agent,candidate.device_fingerprint]);
       return candidate;
     });
     writeCookie(res,id,refresh,row.expires_at);
     if(!parentId)clearCookie(res,tabId(req));
     return response(row,id,data);
   };
-  const validateAccess = async (decoded,id,{ touch=true }={}) => {
+  const validateAccess = async (decoded,id,{ touch=true, req }={}) => {
     if(!UUID_PATTERN.test(decoded?.sid || '')||!Number.isFinite(decoded.exp))throw denied();
     const row=live(await find(id));
     await checkParent(row);
     if(row.id!==decoded.sid||Number(row.user_id)!==Number(decoded.userId)||Number(row.token_version)!==Number(decoded.tv))throw denied();
-    if(touch)await db.query("UPDATE authentication_sessions SET last_used_at=NOW(),idle_expires_at=LEAST(expires_at,NOW()+INTERVAL '1 hour') WHERE id=$1 AND revoked_at IS NULL AND last_used_at<NOW()-INTERVAL '1 minute'",[row.id]);
+    if(touch)await db.query("UPDATE authentication_sessions SET last_used_at=NOW(),idle_expires_at=LEAST(expires_at,NOW()+INTERVAL '1 hour'),ip_address=COALESCE($2,ip_address),user_agent=COALESCE($3,user_agent),device_fingerprint=COALESCE(device_fingerprint,$4) WHERE id=$1 AND revoked_at IS NULL AND (last_used_at<NOW()-INTERVAL '1 minute' OR (ip_address IS NULL AND $2::text IS NOT NULL) OR (device_fingerprint IS NULL AND $4::text IS NOT NULL))",[row.id,requestIp(req),requestUserAgent(req),browserDeviceFingerprint(req)]);
     return row;
   };
   const bootstrap = async (req,res) => {
@@ -125,7 +122,7 @@ function createService({ db, signingKey = process.env.JWT_SECRET, now = Date.now
         await client.query("UPDATE authentication_sessions SET revoked_at=NOW(),revocation_reason='refresh_credential_reuse' WHERE id=$1",[row.id]);
         return {reused:true};
       }
-      await client.query("UPDATE authentication_sessions SET previous_refresh_hash=refresh_hash,refresh_hash=$2,rotation_count=rotation_count+1,rotated_at=NOW(),last_used_at=NOW(),idle_expires_at=LEAST(expires_at,NOW()+INTERVAL '1 hour') WHERE id=$1",[row.id,digest(next)]);
+      await client.query("UPDATE authentication_sessions SET previous_refresh_hash=refresh_hash,refresh_hash=$2,rotation_count=rotation_count+1,rotated_at=NOW(),last_used_at=NOW(),idle_expires_at=LEAST(expires_at,NOW()+INTERVAL '1 hour'),ip_address=COALESCE($3,ip_address),user_agent=COALESCE($4,user_agent),device_fingerprint=COALESCE(device_fingerprint,$5) WHERE id=$1",[row.id,digest(next),requestIp(req),requestUserAgent(req),browserDeviceFingerprint(req)]);
       return {row};
     });
     if(result.reused){clearCookie(res,id);throw denied();}

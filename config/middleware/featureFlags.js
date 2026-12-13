@@ -217,7 +217,7 @@ const attachUserFromToken = async (req) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
     const identity = getSessionTokenIdentity(decoded);
     const sessions = require('../../services/webAuthSessions');
-    if (decoded.sid) await sessions.getService().validateAccess(decoded,sessions.tabId(req));
+    if (decoded.sid) await sessions.getService().validateAccess(decoded,sessions.tabId(req),{ req });
     else if (!sessions.nativeRequest(req)) return;
     req.user = {
       ...(req.user || {}),

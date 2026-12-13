@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { randomUUID } = require('node:crypto');
 const db = require('../middleware/database');
 const logger = require('./logger');
 
@@ -28,7 +29,8 @@ const ensurePushSchema = async () => {
   await db.query(`
     ALTER TABLE push_device_tokens
       ADD COLUMN IF NOT EXISTS ip_address VARCHAR(64),
-      ADD COLUMN IF NOT EXISTS user_agent TEXT;
+      ADD COLUMN IF NOT EXISTS user_agent TEXT,
+      ADD COLUMN IF NOT EXISTS installation_id UUID;
   `);
   schemaReady = true;
 };
@@ -38,8 +40,9 @@ const isExpoPushToken = (token) => {
   return normalized.length <= 255 && EXPO_TOKEN_PATTERN.test(normalized);
 };
 
-const registerDevice = async ({ userId, token, platform, deviceId = null, ipAddress = null, userAgent = null }) => {
+const registerDevice = async ({ userId, token, platform, deviceId = null, ipAddress = null, userAgent = null, installationId = null }) => {
   await ensurePushSchema();
+  const resolvedInstallationId = typeof installationId === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(installationId) ? installationId : randomUUID();
   const normalizedToken = String(token || '').trim();
   const normalizedIp = String(ipAddress || '').trim().replace(/^::ffff:/, '').slice(0, 64) || null;
   const normalizedUserAgent = String(userAgent || '').trim().slice(0, 500) || null;
@@ -58,19 +61,20 @@ const registerDevice = async ({ userId, token, platform, deviceId = null, ipAddr
 
   const result = await db.query(
     `INSERT INTO push_device_tokens (
-       user_id, expo_push_token, platform, device_id, ip_address, user_agent, enabled, last_seen_at, updated_at
+       user_id, expo_push_token, platform, device_id, ip_address, user_agent, installation_id, enabled, last_seen_at, updated_at
      )
-     VALUES ($1, $2, $3, $4, $5, $6, TRUE, NOW(), NOW())
+     VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE, NOW(), NOW())
      ON CONFLICT (expo_push_token) DO UPDATE SET
        user_id = EXCLUDED.user_id,
        platform = EXCLUDED.platform,
        device_id = EXCLUDED.device_id,
-       ip_address = EXCLUDED.ip_address,
+       ip_address = COALESCE(EXCLUDED.ip_address, push_device_tokens.ip_address),
+       installation_id = COALESCE(push_device_tokens.installation_id, EXCLUDED.installation_id),
        user_agent = EXCLUDED.user_agent,
        enabled = TRUE,
        last_seen_at = NOW(),
        updated_at = NOW()
-     RETURNING id, platform, device_id, ip_address, user_agent, last_seen_at`,
+     RETURNING id, platform, device_id, ip_address, user_agent, last_seen_at, installation_id`,
     [
       userId,
       normalizedToken,
@@ -78,6 +82,7 @@ const registerDevice = async ({ userId, token, platform, deviceId = null, ipAddr
       deviceId ? String(deviceId).slice(0, 255) : null,
       normalizedIp,
       normalizedUserAgent,
+      resolvedInstallationId,
     ]
   );
   return result.rows[0];
