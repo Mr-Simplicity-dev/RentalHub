@@ -2,6 +2,7 @@
 // accounts and flag a device that is shared across multiple accounts.
 const crypto = require('crypto');
 const db = require('../middleware/database');
+const { requestIp, browserDeviceFingerprint } = require('./deviceNetwork');
 const { raiseSecurityAlert } = require('./securityAlert');
 
 const fingerprintFromRequest = (req, explicitDeviceId) => {
@@ -9,6 +10,8 @@ const fingerprintFromRequest = (req, explicitDeviceId) => {
   if (explicit) {
     return crypto.createHash('sha256').update(`device:${explicit}`).digest('hex');
   }
+  const browserFingerprint = browserDeviceFingerprint(req);
+  if (browserFingerprint) return browserFingerprint;
   const ua = String(req.headers?.['user-agent'] || '').slice(0, 200);
   const ip = String(req.ip || req.socket?.remoteAddress || '');
   return crypto.createHash('sha256').update(`ipua:${ip}:${ua}`).digest('hex');
@@ -20,11 +23,11 @@ const recordDeviceLink = async ({ userId, req, deviceId = null }) => {
 
   try {
     await db.query(
-      `INSERT INTO device_links (device_fingerprint, user_id, first_seen, last_seen)
-       VALUES ($1, $2, NOW(), NOW())
+      `INSERT INTO device_links (device_fingerprint, user_id, first_seen, last_seen, ip_address)
+       VALUES ($1, $2, NOW(), NOW(), $3)
        ON CONFLICT (device_fingerprint, user_id)
-       DO UPDATE SET last_seen = NOW()`,
-      [fingerprint, userId]
+       DO UPDATE SET last_seen = NOW(), ip_address = COALESCE(EXCLUDED.ip_address, device_links.ip_address)`,
+      [fingerprint, userId, requestIp(req)]
     );
 
     const shared = await db.query(

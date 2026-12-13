@@ -15,6 +15,17 @@ const api = axios.create({
   },
 });
 
+const browserDeviceId = () => {
+  try {
+    const key = 'rentalhub.browser-device';
+    const saved = window.localStorage.getItem(key);
+    if (saved && /^[a-f0-9-]{36}$/.test(saved)) return saved;
+    const id = window.crypto.randomUUID();
+    window.localStorage.setItem(key, id);
+    return id;
+  } catch { return null; }
+};
+
 // Track if a refresh is already in-flight to avoid multiple simultaneous calls
 let isRefreshing = false;
 let pendingRequests = [];
@@ -37,6 +48,8 @@ api.interceptors.request.use(
     if(!config.explicitSession && generation!==authGeneration())throw Error('Sign-in changed while the request was running.');
     config.authGeneration=generation;
     config.headers['X-RentalHub-Session-Id']=config.webSessionId;
+    const deviceId = browserDeviceId();
+    if (deviceId) config.headers['X-RentalHub-Device-Id'] = deviceId;
     config.mfaGeneration = mfaVerification.generation();
     const token = getAuthToken();
     if (config.explicitSession) { return config; }

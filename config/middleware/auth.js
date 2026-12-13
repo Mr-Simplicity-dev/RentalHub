@@ -38,7 +38,7 @@ const authenticate = async (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
     const { userId, tokenVersion } = getSessionTokenIdentity(decoded);
     if (decoded.sid) {
-      req.webSession = await webSessions.getService().validateAccess(decoded, webSessions.tabId(req));
+      req.webSession = await webSessions.getService().validateAccess(decoded, webSessions.tabId(req),{ req });
       req.webSessionValidated = true;
     } else if (!webSessions.nativeRequest(req)) { throw webSessions.denied(); }
 
@@ -114,7 +114,7 @@ const optionalAuthenticate = async (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
     const { userId, tokenVersion } = getSessionTokenIdentity(decoded);
     if (decoded.sid) {
-      req.webSession = await webSessions.getService().validateAccess(decoded, webSessions.tabId(req));
+      req.webSession = await webSessions.getService().validateAccess(decoded, webSessions.tabId(req),{ req });
       req.webSessionValidated = true;
     } else if (!webSessions.nativeRequest(req)) { throw webSessions.denied(); }
 

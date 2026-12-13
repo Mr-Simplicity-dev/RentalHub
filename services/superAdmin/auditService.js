@@ -88,9 +88,14 @@ const getAdminMonitor = async (req, res) => {
 // Read-only security console: browser sessions, app devices and shared fingerprints.
 const getSecurityDevices = async (req, res) => {
   try {
-    const data = await deviceSessions.listAdmin({ q: req.query.q, limit: req.query.limit });
+    res.set('Cache-Control', 'no-store, private');
+    const { view, q, limit, offset, key } = req.query;
+    const data = view === 'devices' || view === 'history'
+      ? await deviceSessions.listInventory({ q, limit, offset, key: view === 'history' ? key || '' : null })
+      : await deviceSessions.listAdmin({ q, limit });
     res.json({ success: true, data });
   } catch (err) {
+    if (err.statusCode) return res.status(err.statusCode).json({ success: false, message: err.message });
     req.logger.error('Get security devices error:', err);
     res.status(500).json({ message: 'Failed to load security devices' });
   }

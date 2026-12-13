@@ -191,3 +191,65 @@ test('app device removal requires a numeric id owned by the user', async () => {
   assert.deepEqual(await service.removeAppDevice(7, 9), { removed: true });
   assert.equal(query.params[1], 7);
 });
+
+
+
+test('device inventory groups browser sessions, finds older IPs and opens ordered history', async () => {
+  const { PGlite } = require('@electric-sql/pglite');
+  const fs = require('node:fs');
+  const pg = new PGlite();
+  try {
+    await pg.exec(`
+      CREATE TABLE users (id INTEGER PRIMARY KEY, full_name TEXT, email TEXT);
+      CREATE TABLE authentication_sessions (
+        id UUID PRIMARY KEY, user_id INTEGER, ip_address VARCHAR(64), user_agent TEXT,
+        created_at TIMESTAMPTZ, last_used_at TIMESTAMPTZ, expires_at TIMESTAMPTZ,
+        idle_expires_at TIMESTAMPTZ, revoked_at TIMESTAMPTZ, parked_at TIMESTAMPTZ,
+        revocation_reason TEXT
+      );
+      CREATE TABLE push_device_tokens (
+        id INTEGER PRIMARY KEY, user_id INTEGER, ip_address VARCHAR(64), user_agent TEXT,
+        device_id TEXT, platform TEXT, created_at TIMESTAMPTZ, last_seen_at TIMESTAMPTZ, enabled BOOLEAN
+      );
+      INSERT INTO users VALUES (1,'One Person','person@example.test'),(2,'Another Person','other@example.test');
+    `);
+    await pg.exec(fs.readFileSync(require.resolve('../migrations/163_device_links.sql'), 'utf8'));
+    await pg.exec(fs.readFileSync(require.resolve('../migrations/2081_security_device_history.sql'), 'utf8'));
+    const fingerprint = 'a'.repeat(64);
+    await pg.query(`INSERT INTO authentication_sessions (id, user_id, ip_address, user_agent, created_at, last_used_at, device_fingerprint) VALUES
+      ('11111111-1111-4111-8111-111111111111', 1, '192.0.2.4', 'Chrome/1', '2025-11-21', '2025-11-22', $1),
+      ('22222222-2222-4222-8222-222222222222', 2, '192.0.2.5', 'Chrome/1', '2026-12-12', '2026-12-13', $1),
+      ('33333333-3333-4333-8333-333333333333', 2, '192.0.2.5', 'Chrome/1', '2026-10-11', '2026-10-12', NULL)`, [fingerprint]);
+    await pg.query("INSERT INTO device_links (device_fingerprint, user_id, first_seen, last_seen) VALUES ($1, 1, '2026-01-01', '2026-01-02')", [fingerprint]);
+    await pg.exec("INSERT INTO push_device_tokens (id,user_id,ip_address,user_agent,device_id,platform,created_at,last_seen_at,enabled) VALUES (1,1,'192.0.2.8',NULL,'Example model','android','2026-11-01','2026-11-02',TRUE)");
+
+    const svc = createDeviceSessionService({ db: pg });
+    const list = await svc.listInventory();
+    assert.deepEqual(list.records.map(row => row.kind), ['browser', 'app', 'browser']);
+    const matching = await svc.listInventory({ q: '192.0.2.4' });
+    assert.equal(matching.records.length, 1);
+    assert.equal(Number(matching.records[0].record_count), 3);
+    assert.equal((await svc.listInventory({ q: '13 December 2026' })).records.length, 1);
+
+    const appId = '44444444-4444-4444-8444-444444444444';
+    await pg.query('UPDATE push_device_tokens SET installation_id=$1 WHERE id=1', [appId]);
+    await pg.query("INSERT INTO push_device_tokens (id,user_id,platform,last_seen_at,enabled,installation_id) VALUES (2,1,'android','2026-11-03',TRUE,$1)", [appId]);
+    const appHistory = await svc.listInventory({ key: 'app:' + appId });
+    assert.deepEqual(appHistory.records.map(row => row.id), ['2','1']);
+
+    const key = matching.records[0].device_key;
+    const page = await svc.listInventory({ key, limit: 2 });
+    assert.deepEqual(page.records.map(row => row.kind), ['browser', 'fingerprint']);
+    assert.equal(page.next_offset, 2);
+    assert.equal((await svc.listInventory({ key, offset: 2 })).records[0].ip_address, '192.0.2.4');
+    await assert.rejects(svc.listInventory({ key: 'invalid' }), err => err.statusCode === 400);
+  } finally { await pg.close(); }
+});
+
+test('device IP trusts the dedicated header only on a local proxy connection', () => {
+  const { requestIp } = require('../config/utils/deviceNetwork');
+  const headers = { 'x-rentalhub-device-ip': '198.51.100.12' };
+  assert.equal(requestIp({ headers, socket: { remoteAddress: '::ffff:127.0.0.1' } }), '198.51.100.12');
+  assert.equal(requestIp({ headers, socket: { remoteAddress: '192.0.2.4' } }), '192.0.2.4');
+  assert.equal(requestIp({ headers: { 'x-rentalhub-device-ip': 'invalid' }, ip: '2001:db8::1', socket: { remoteAddress: '::1' } }), '2001:db8::1');
+});

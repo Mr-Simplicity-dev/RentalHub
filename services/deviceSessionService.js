@@ -41,6 +41,33 @@ const appLabel = row => {
 const badRequest = message => Object.assign(new Error(message), { statusCode: 400, code: 'DEVICE_SESSION_INVALID' });
 const notFound = message => Object.assign(new Error(message), { statusCode: 404, code: 'DEVICE_SESSION_NOT_FOUND' });
 
+const inventoryRows = `
+  SELECT COALESCE('device:' || s.device_fingerprint, 'browser:' || s.id) AS device_key,
+         'browser' AS kind, s.id::text AS record_id, s.user_id, u.full_name AS user_name, u.email,
+         s.ip_address, s.user_agent, NULL::text AS platform, NULL::text AS device_id,
+         s.created_at AS first_seen, s.last_used_at AS last_seen, s.expires_at,
+         s.idle_expires_at, s.revoked_at, s.parked_at, s.revocation_reason,
+         (s.revoked_at IS NULL AND s.parked_at IS NULL AND s.expires_at > NOW() AND s.idle_expires_at > NOW()) AS active
+  FROM authentication_sessions s JOIN users u ON u.id = s.user_id
+  UNION ALL
+  SELECT 'app:' || COALESCE(p.installation_id::text, p.id::text), 'app', p.id::text, p.user_id, u.full_name, u.email,
+         p.ip_address, p.user_agent, p.platform, p.device_id, p.created_at, p.last_seen_at,
+         NULL, NULL, NULL, NULL, NULL, p.enabled
+  FROM push_device_tokens p JOIN users u ON u.id = p.user_id
+  UNION ALL
+  SELECT 'device:' || d.device_fingerprint, 'fingerprint', d.id::text, d.user_id, u.full_name, u.email,
+         d.ip_address, NULL, NULL, NULL, d.first_seen, d.last_seen, NULL, NULL, NULL, NULL, NULL, NULL
+  FROM device_links d JOIN users u ON u.id = d.user_id
+`;
+
+const formatInventoryRecord = row => ({
+  ...row,
+  id: row.record_id,
+  ip_address: normalizeIp(row.ip_address),
+  device_label: row.kind === 'browser' ? sessionLabel(row.user_agent) :
+    row.kind === 'app' ? appLabel(row) : 'Device fingerprint',
+});
+
 const createDeviceSessionService = ({ db = database } = {}) => {
   const listForUser = async (userId, { currentSessionId = null } = {}) => {
     const [sessions, devices] = await Promise.all([
@@ -204,7 +231,37 @@ const createDeviceSessionService = ({ db = database } = {}) => {
     };
   };
 
-  return { listForUser, revokeSession, removeAppDevice, listAdmin, adminRevokeSession, adminRemoveAppDevice };
+  const listInventory = async ({ q = '', limit = 30, offset = 0, key = null } = {}) => {
+    const pageSize = Math.max(1, Math.min(parseInt(limit, 10) || 30, MAX_LIMIT));
+    const start = Math.max(0, Math.min(parseInt(offset, 10) || 0, 2147483647));
+    let result;
+    if (key !== null) {
+      if (typeof key !== 'string' || !/^(device:[a-f0-9]{64}|browser:[a-f0-9-]{36}|app:(?:\d+|[a-f0-9-]{36}))$/.test(key)) {
+        throw badRequest('Invalid device record.');
+      }
+      result = await db.query(`WITH records AS (${inventoryRows})
+        SELECT * FROM records WHERE device_key = $1
+        ORDER BY last_seen DESC, kind, record_id LIMIT $2 OFFSET $3`, [key, pageSize + 1, start]);
+    } else {
+      const term = String(q || '').trim().slice(0, 120);
+      result = await db.query(`WITH records AS (${inventoryRows}), ranked AS (
+        SELECT records.*, COUNT(*) OVER device AS record_count,
+          BOOL_OR(CONCAT_WS(' ', user_name, email, user_id, ip_address, device_key,
+            device_id, platform, user_agent, kind,
+            TO_CHAR(last_seen AT TIME ZONE 'Africa/Lagos', 'DD FMMonth YYYY HH24:MI'),
+            TO_CHAR(last_seen AT TIME ZONE 'Africa/Lagos', 'YYYY-MM-DD')) ILIKE $1) OVER device AS matches,
+          ROW_NUMBER() OVER (PARTITION BY device_key ORDER BY (kind = 'fingerprint'), last_seen DESC, kind, record_id) AS label_order,
+          MAX(last_seen) OVER device AS latest_activity
+        FROM records WINDOW device AS (PARTITION BY device_key)
+      ) SELECT * FROM ranked WHERE matches AND label_order = 1
+        ORDER BY latest_activity DESC, device_key LIMIT $2 OFFSET $3`, ['%' + term + '%', pageSize + 1, start]);
+    }
+    return {
+      records: result.rows.slice(0, pageSize).map(formatInventoryRecord),
+      next_offset: result.rows.length > pageSize ? start + pageSize : null,
+    };
+  };
+  return { listInventory, listForUser, revokeSession, removeAppDevice, listAdmin, adminRevokeSession, adminRemoveAppDevice };
 };
 
 const defaultService = createDeviceSessionService();
