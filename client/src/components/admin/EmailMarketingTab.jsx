@@ -62,6 +62,52 @@ const governanceCopy = {
   },
 };
 
+
+const CAMPAIGN_VISUALS = [
+  ['Platform flyer', 'flagship-16x9.jpg'],
+  ['Tenant flyer', 'tenant-16x9.jpg'],
+  ['Landlord flyer', 'landlord-16x9.jpg'],
+  ['Property protection flyer', 'protection-16x9.jpg'],
+];
+const escapeAttribute = value => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+  .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function CampaignVisualPicker({ onInsert }) {
+  const [address, setAddress] = useState('');
+  const [description, setDescription] = useState('');
+  const insertCustom = () => {
+    try {
+      const link = new URL(address.trim());
+      if (link.protocol !== 'https:' || link.username || link.password) throw new Error();
+      onInsert(link.href, description.trim() || 'Amana RentalHub NG campaign image');
+      setAddress('');
+      setDescription('');
+    } catch {
+      toast.error('Enter a public image link starting with https://.');
+    }
+  };
+
+  return (
+    <fieldset className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 md:col-span-2">
+      <legend className="px-1 text-sm font-semibold text-gray-900">Campaign photo or flyer</legend>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {CAMPAIGN_VISUALS.map(([label, file]) => (
+          <button key={file} type="button" onClick={() => onInsert('https://rentalhub.com.ng/promo-videos/posters/' + file, label)}
+            className="overflow-hidden rounded-lg border border-gray-200 text-left text-xs font-medium text-slate-700 hover:border-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600">
+            <img src={'/promo-videos/posters/' + file} alt="" loading="lazy" className="aspect-video w-full object-cover" />
+            <span className="block px-2 py-2">{label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Public image link"><TextInput value={address} type="url" onChange={e => setAddress(e.target.value)} placeholder="https://…" /></Field>
+        <Field label="Image description"><TextInput value={description} onChange={e => setDescription(e.target.value)} placeholder="e.g., Two-bedroom apartment in Abuja" /></Field>
+      </div>
+      <SecondaryButton type="button" onClick={insertCustom} disabled={!address.trim()}>Insert image</SecondaryButton>
+    </fieldset>
+  );
+}
+
 const EmailMarketingTab = () => {
   const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(false);
@@ -730,12 +776,7 @@ const EmailMarketingTab = () => {
               <Field label="Email Subject" required>
                 <TextInput value={campaignForm.subject} onChange={(e) => setCampaignForm({ ...campaignForm, subject: e.target.value })} aria-label="Email Subject" placeholder="Subject line" />
               </Field>
-              <Field label="Sender Name">
-                <TextInput value={campaignForm.sender_name} onChange={(e) => setCampaignForm({ ...campaignForm, sender_name: e.target.value })} aria-label="Sender Name" placeholder="Amana RentalHub NG" />
-              </Field>
-              <Field label="Sender Email">
-                <TextInput value={campaignForm.sender_email} onChange={(e) => setCampaignForm({ ...campaignForm, sender_email: e.target.value })} aria-label="Sender Email" placeholder="support@rentalhub.com.ng" />
-              </Field>
+              <p className="text-sm text-slate-600 md:col-span-2">From <strong>Amana RentalHub NG</strong></p>
               <Field label="Template">
                 <SelectInput value={campaignForm.template_id} onChange={(e) => setCampaignForm({ ...campaignForm, template_id: e.target.value })} aria-label="Template">
                   <option value="">No template (use raw HTML)</option>
@@ -745,6 +786,13 @@ const EmailMarketingTab = () => {
               <Field label="Recipient Filter (JSON)">
                 <TextArea value={campaignForm.recipient_filter} onChange={(e) => setCampaignForm({ ...campaignForm, recipient_filter: e.target.value })} rows={3} aria-label="Recipient Filter (JSON)" className="min-h-[60px] font-mono text-xs" placeholder='{"sources":["user","lead"],"user_types":["tenant","landlord"]}' />
               </Field>
+              <CampaignVisualPicker onInsert={(url, description) => setCampaignForm(current => {
+                const template = templates.find(item => String(item.id) === String(current.template_id));
+                const content = current.content_html || template?.content_html || '';
+                const image = '<p style="margin:0 0 20px;"><img src="' + escapeAttribute(url) + '" alt="' + escapeAttribute(description) + '" width="560" style="display:block;width:100%;height:auto;max-width:560px;border:0;border-radius:10px;"></p>';
+                const opening = /<body\b[^>]*>/i;
+                return { ...current, content_html: opening.test(content) ? content.replace(opening, tag => tag + image) : image + '\n' + content };
+              })} />
               <Field label="HTML Content" hint="Leave empty to use template. If provided, this overrides the template." className="md:col-span-2">
                 <TextArea value={campaignForm.content_html} onChange={(e) => setCampaignForm({ ...campaignForm, content_html: e.target.value })} rows={8} aria-label="HTML Content" className="min-h-[200px] font-mono text-xs" placeholder="<h1>Your HTML here</h1>" />
               </Field>

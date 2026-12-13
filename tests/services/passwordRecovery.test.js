@@ -54,5 +54,5 @@ test('recovery mail fails closed on rejected and simulated delivery in productio
   delivery = { success: true, id: 'actual-message-id' };
   assert.equal((await send()).id, 'actual-message-id');
   assert.match(sent.html, /ended your previous sign-ins/);
-  assert.match(sent.html, /verify your new sign-in email/);
+  assert.match(sent.html, /verify your new sign-in email/i);
 });

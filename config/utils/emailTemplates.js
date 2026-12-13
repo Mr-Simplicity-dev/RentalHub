@@ -1,120 +1,5 @@
-const baseUrl = process.env.BASE_URL || 'https://rentalhub.com.ng';
-
-const responsiveWrapper = (content, { title = 'Amana RentalHub NG', previewText = '', unsubscribeUrl = '' } = {}) => `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <meta name="color-scheme" content="light">
-  <meta name="supported-color-schemes" content="light">
-  <title>${title}</title>
-  <!--[if mso]>
-  <noscript>
-    <xml>
-      <o:OfficeDocumentSettings>
-        <o:PixelsPerInch>96</o:PixelsPerInch>
-      </o:OfficeDocumentSettings>
-    </xml>
-  </noscript>
-  <style>
-    table { border-collapse: collapse; }
-    td { font-family: 'Segoe UI', Tahoma, Verdana, sans-serif; }
-  </style>
-  <![endif]-->
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { -webkit-font-smoothing: antialiased; }
-    img { border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }
-    table { border-collapse: collapse; }
-    .ExternalClass, .ReadMsgBody { width: 100%; }
-    .ExternalClass p, .ExternalClass span, .ExternalClass td { line-height: 100%; }
-    @media only screen and (max-width: 600px) {
-      .responsive-table { width: 100% !important; }
-      .responsive-padding { padding-left: 20px !important; padding-right: 20px !important; }
-      .responsive-stack { display: block !important; width: 100% !important; }
-      .responsive-center { text-align: center !important; }
-      .responsive-hide { display: none !important; }
-      .responsive-button { width: 100% !important; display: block !important; }
-      .responsive-button a { display: block !important; width: 100% !important; }
-      .responsive-text { font-size: 15px !important; }
-      .responsive-h2 { font-size: 22px !important; }
-    }
-  </style>
-</head>
-<body style="margin:0;padding:0;background-color:#f4f6f9;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;">
-  ${previewText ? `<!--[if !mso]><!-- --><div style="display:none;font-size:1px;color:#ffffff;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;">${previewText}</div><!--<![endif]-->` : ''}
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f6f9;">
-    <tr>
-      <td align="center" style="padding:20px 10px;">
-        <table role="presentation" class="responsive-table" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
-          <!-- Header -->
-          <tr>
-            <td align="center" style="padding:0 0 20px 0;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td align="center" style="padding:10px 0;">
-                    <a href="${baseUrl}" target="_blank" style="text-decoration:none;">
-                      <img src="${baseUrl}/logo.png" alt="Amana RentalHub NG" width="180" height="auto" style="display:block;max-width:180px;height:auto;border:0;">
-                    </a>
-                  </td>
-                </tr>
-                <tr>
-                  <td align="center" style="font-size:12px;color:#94a3b8;padding-top:4px;">
-                    Nigeria's Trusted Property Platform
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          <!-- Content -->
-          <tr>
-            <td style="background-color:#ffffff;border-radius:12px;padding:0;" class="responsive-padding">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:12px;overflow:hidden;">
-                <tr>
-                  <td style="padding:40px 40px 30px 40px;" class="responsive-padding">
-                    ${content}
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          <!-- Footer -->
-          <tr>
-            <td style="padding:20px 0 0 0;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td align="center" style="padding:0 20px 12px 20px;font-size:12px;line-height:1.5;color:#94a3b8;">
-                    &copy; ${new Date().getFullYear()} Amana RentalHub NG. All rights reserved.
-                  </td>
-                </tr>
-                <tr>
-                  <td align="center" style="padding:0 20px 8px 20px;font-size:12px;line-height:1.5;color:#94a3b8;">
-                    You received this email because you're subscribed to RentalHub communications.
-                  </td>
-                </tr>
-                ${unsubscribeUrl ? `
-                <tr>
-                  <td align="center" style="padding:0 20px 20px 20px;font-size:12px;">
-                    <a href="${unsubscribeUrl}" target="_blank" style="color:#94a3b8;text-decoration:underline;">Unsubscribe</a>
-                  </td>
-                </tr>
-                ` : ''}
-                <tr>
-                  <td align="center" style="padding:0 20px 20px 20px;font-size:11px;line-height:1.5;color:#cbd5e1;">
-                    Amana RentalHub NG, Nigeria
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+const { SITE_URL: baseUrl, renderBrandedEmail: responsiveWrapper, emailBody } = require('./emailBranding');
+const { esc } = require('./receiptFormat');
 
 const newsletterContent = ({ title, body, ctaText, ctaUrl, highlights = [], imageUrl = '' }) => {
   const highlightsHtml = highlights.length > 0 ? `
@@ -374,7 +259,7 @@ const reEngagementContent = ({ name, daysSinceLastVisit, ctaUrl }) => `
 
 const buildEmail = ({ template, data, unsubscribeToken }) => {
   const unsubscribeUrl = unsubscribeToken
-    ? `${baseUrl}/email/unsubscribe?token=${unsubscribeToken}`
+    ? `${baseUrl}/api/email-marketing/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`
     : '';
 
   let content = '';
@@ -410,4 +295,17 @@ const buildEmail = ({ template, data, unsubscribeToken }) => {
   return responsiveWrapper(content, { title, previewText, unsubscribeUrl });
 };
 
-module.exports = { buildEmail, responsiveWrapper, newsletterContent, promoContent, propertyAlertContent, reEngagementContent };
+
+function buildCampaignEmail({ subject, html, unsubscribeToken }) {
+  const token = encodeURIComponent(unsubscribeToken);
+  const unsubscribeUrl = baseUrl + '/api/email-marketing/unsubscribe?token=' + token;
+  const content = String(html || '');
+  const body = emailBody(content);
+  const visual = /<img\b/i.test(body) ? '' : '<p style="margin:0 0 22px;"><img src="' + baseUrl + '/promo-videos/posters/flagship-16x9.jpg" width="560" alt="Explore homes with Amana RentalHub NG" style="display:block;border:0;width:100%;max-width:560px;height:auto;border-radius:10px;"></p>';
+  const bodyWithVisual = /<body\b[^>]*>/i.test(content)
+    ? content.replace(/<body\b[^>]*>/i, opening => opening + visual)
+    : visual + newsletterContent({ title: esc(subject), body, ctaText: /<a\b/i.test(body) ? '' : 'Explore homes', ctaUrl: baseUrl + '/properties' });
+  return { html: bodyWithVisual, unsubscribeUrl, unsubscribeOneClickUrl: unsubscribeUrl };
+}
+
+module.exports = { buildCampaignEmail, buildEmail, responsiveWrapper, newsletterContent, promoContent, propertyAlertContent, reEngagementContent };

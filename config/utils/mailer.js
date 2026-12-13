@@ -1,7 +1,8 @@
 const logger = require('./logger');
 const { Resend } = require('resend');
+const { BRAND_NAME, renderBrandedEmail, emailPlainText } = require('./emailBranding');
+const { esc: escapeText } = require('./receiptFormat');
 
-const FROM = process.env.EMAIL_FROM || 'Amana RentalHub NG <support@rentalhub.com.ng>';
 const REPLY_TO = process.env.EMAIL_REPLY_TO || undefined;
 const EMAIL_TIMEOUT_MS = Number(process.env.EMAIL_TIMEOUT_MS || 12000);
 const resend = process.env.RESEND_API_KEY
@@ -16,6 +17,8 @@ const extractEmailAddress = (value) => {
 
   return (match ? match[1] : input).trim().toLowerCase();
 };
+
+const FROM = `${BRAND_NAME} <${extractEmailAddress(process.env.EMAIL_FROM || 'support@rentalhub.com.ng')}>`;
 
 // Validate EMAIL_FROM domain at startup
 const validateSenderDomain = () => {
@@ -53,23 +56,6 @@ const formatProviderError = (providerError) => {
   return code ? `${message} (code: ${code})` : message;
 };
 
-const isSenderVerificationError = (providerError) => {
-  const text = String(
-    providerError?.message ||
-    providerError?.name ||
-    providerError?.code ||
-    providerError ||
-    ''
-  ).toLowerCase();
-
-  return (
-    text.includes('domain is not verified') ||
-    text.includes('verify your domain') ||
-    text.includes('invalid from address') ||
-    text.includes('from address')
-  );
-};
-
 const getSenderHint = () => {
   if (extractEmailAddress(FROM) !== 'support@rentalhub.com.ng') {
     return '';
@@ -78,25 +64,27 @@ const getSenderHint = () => {
   return 'The configured sender was rejected by the email provider. Confirm that EMAIL_FROM uses a verified sender on your Resend domain.';
 };
 
-const sendWithTimeout = async (payload) => {
-  if (!process.env.RESEND_API_KEY || !resend) {
-    return { data: { id: `simulated-${Date.now()}` } };
+const sendWithTimeout = async payload => {
+  let timer;
+  try {
+    return await Promise.race([
+      resend.emails.send(payload),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Email send timeout')), EMAIL_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
   }
-
-  return Promise.race([
-    resend.emails.send(payload),
-    new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('Email send timeout')), EMAIL_TIMEOUT_MS)
-    ),
-  ]);
 };
 
-exports.sendEmail = async ({ to, subject, html, attachments }) => {
+exports.sendEmail = async ({ to, subject, html, text, attachments, unsubscribeUrl, unsubscribeOneClickUrl }) => {
   if(!to || (Array.isArray(to)&&to.length===0))return {success:false,skipped:true,reason:'missing_recipient'};
   const recipients=Array.isArray(to)?to:[to];
   if(recipients.some(value=>!require('validator').isEmail(extractEmailAddress(value))))throw new Error('A valid recipient email is required');
 
-  if (!process.env.RESEND_API_KEY || !resend) {
+  if (!resend) {
+    if (process.env.NODE_ENV === 'production') throw new Error('Email delivery is not configured.');
     logger.info('Simulated email delivery (RESEND_API_KEY not configured)', {
       to: Array.isArray(to) ? to.join(', ') : to,
       subject,
@@ -104,26 +92,24 @@ exports.sendEmail = async ({ to, subject, html, attachments }) => {
     return { success: true, simulated: true, id: `simulated-${Date.now()}` };
   }
 
+  const textHtml = text ? '<p>' + escapeText(text).replace(/\r?\n/g, '<br>') + '</p>' : '';
   const primaryPayload = {
     from: FROM,
     to,
     subject,
-    html,
+    html: renderBrandedEmail(html || textHtml, { title: subject, unsubscribeUrl }),
+    text: emailPlainText(textHtml || html, { unsubscribeUrl }),
+    ...(unsubscribeOneClickUrl ? {
+      headers: {
+        'List-Unsubscribe': '<' + unsubscribeOneClickUrl + '>',
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+      },
+    } : {}),
     ...(attachments ? { attachments } : {}),
     ...(REPLY_TO ? { replyTo: REPLY_TO } : {}),
   };
 
-  let result = await sendWithTimeout(primaryPayload);
-
-  if (result?.error && isSenderVerificationError(result.error)) {
-    const fallbackFrom = extractEmailAddress(FROM);
-    if (fallbackFrom && fallbackFrom !== primaryPayload.from) {
-      result = await sendWithTimeout({
-        ...primaryPayload,
-        from: fallbackFrom,
-      });
-    }
-  }
+  const result = await sendWithTimeout(primaryPayload);
 
   if (!result) {
     throw new Error('Email provider returned an empty response');
