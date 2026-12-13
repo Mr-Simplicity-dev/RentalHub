@@ -167,7 +167,7 @@ const getLandlordRentDeductionTotal = async (landlordId, executor = db) => {
   return Number(result.rows[0]?.deducted_amount || 0);
 };
 
-const createWalletTransaction = async ({
+const writeWalletTransaction = async ({
   userId,
   paymentId = null,
   amount,
@@ -268,6 +268,23 @@ const createWalletTransaction = async ({
   }
 
   return transaction;
+};
+
+const createWalletTransaction = async (payload) => {
+  if (payload.executor && payload.executor !== db) return writeWalletTransaction(payload);
+  await ensureWalletLedgerSchema();
+  const executor = await db.connect();
+  try {
+    await executor.query('BEGIN');
+    const transaction = await writeWalletTransaction({ ...payload, executor });
+    await executor.query('COMMIT');
+    return transaction;
+  } catch (error) {
+    await executor.query('ROLLBACK');
+    throw error;
+  } finally {
+    executor.release();
+  }
 };
 
 const creditWallet = (payload) =>

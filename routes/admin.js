@@ -40,6 +40,16 @@ router.get('/background-jobs',superAdminOnly,require('../config/utils/twoFactor'
  res.set('Cache-Control','no-store');try{const db=require('../config/middleware/database');const leader=(await db.query("SELECT * FROM background_job_runtime WHERE app='rentalhub'")).rows[0]||null;const jobs=leader?(await db.query('SELECT * FROM background_job_status WHERE registered_by=$1 ORDER BY job_key',[leader.owner_id])).rows:[];res.json({success:true,data:{leader,jobs,healthy:!!leader&&leader.status==='leader'&&Date.now()-new Date(leader.heartbeat_at).getTime()<45000}});}catch(e){res.status(503).json({message:'Background job status is temporarily unavailable.'});}
 });
 
+router.get('/payment-reconciliation', superAdminOnly, require('../config/utils/twoFactor').requirePrivilegedMfa, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const data = await require('../services/paystackSettlementChecks').reviewStatus();
+    res.json({ success: true, data });
+  } catch {
+    res.status(503).json({ success: false, message: 'Payment reconciliation is temporarily unavailable.' });
+  }
+});
+
 router.patch('/users/:id/identity-flags/:flagId/review',superAdminOnly,require('../config/utils/twoFactor').requirePrivilegedMfa,async(req,res)=>{
   const note=String(req.body?.note || '').trim();
   if(note.length<10 || note.length>2000)return res.status(400).json({success:false,message:'Write a review note of 10–2000 characters.'});

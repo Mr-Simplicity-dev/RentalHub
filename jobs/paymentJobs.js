@@ -14,6 +14,29 @@ const CRON_TIMEZONE = process.env.CRON_TIMEZONE || "Africa/Lagos";
 //               START PAYMENT JOBS
 // =====================================================
 exports.startPaymentJobs = () => {
+  cron.schedule('*/10 * * * *', () => {
+    if (!process.env.PAYSTACK_SECRET_KEY) return { skipped: true, reason: 'PAYSTACK_NOT_CONFIGURED' };
+    const commissionTypes = new Set(['wallet_funding', 'rent_payment', 'property_unlock',
+      'landlord_listing', 'tenant_subscription', 'landlord_subscription']);
+    return require('../services/paystackReconciliation').reconcilePayments({
+      afterApply: async payment => {
+        if (commissionTypes.has(payment.payment_type)) {
+          await require('../services/commissionService').processPaymentCommission(payment.id);
+        }
+      },
+    });
+  }, { name: 'paystack-payment-reconciliation', timezone: CRON_TIMEZONE });
+
+  cron.schedule('3-59/10 * * * *', () => {
+    if (!process.env.PAYSTACK_SECRET_KEY) return { skipped: true, reason: 'PAYSTACK_NOT_CONFIGURED' };
+    return require('../services/paystackReconciliation').reconcilePropertyRequests();
+  }, { name: 'paystack-property-request-reconciliation', timezone: CRON_TIMEZONE });
+
+  cron.schedule('25 4 * * *', () => {
+    if (!process.env.PAYSTACK_SECRET_KEY) return { skipped: true, reason: 'PAYSTACK_NOT_CONFIGURED' };
+    return require('../services/paystackSettlementChecks').checkSettlements();
+  }, { name: 'paystack-daily-settlement-check', timezone: CRON_TIMEZONE });
+
   // Check expired subscriptions daily at 00:00
   cron.schedule("0 0 * * *", async () => {
     logger.info("Running expired subscriptions check...");
