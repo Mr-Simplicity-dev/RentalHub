@@ -1,4 +1,4 @@
-import { NotificationSearchField, useNotificationSearch } from '../../components/common/NotificationSearch';
+import { NotificationDayGroups, NotificationSearchField, useNotificationSearch } from '../../components/common/NotificationSearch';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
@@ -377,26 +377,28 @@ const MarketingAgentDashboard = () => {
                         {isSearching ? t('header.no_matching_notifications', 'No matching notifications') : "No notifications yet."}
                       </p>
                     ) : (
-                      visibleNotifications.map((notif) => (
-                        <button
-                          key={notif.id}
-                          type="button"
-                          onClick={() => {
-                            if (!notif.is_read) markNotifAsRead(notif.id);
-                            setShowNotifications(false);
-                          }}
-                          className={`block w-full border-b border-slate-50 px-4 py-3 text-left transition hover:bg-slate-50 ${
-                            !notif.is_read ? 'bg-primary-50/40' : ''
-                          }`}
-                        >
-                          <p className="text-xs font-semibold text-slate-900">
-                            {notif.title || 'Update'}
-                          </p>
-                          <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">
-                            {notif.message || notif.body || ''}
-                          </p>
-                        </button>
-                      ))
+                      <NotificationDayGroups notifications={visibleNotifications}>
+                        {notif => (
+                            <button
+                              key={notif.id}
+                              type="button"
+                              onClick={() => {
+                                if (!notif.is_read) markNotifAsRead(notif.id);
+                                setShowNotifications(false);
+                              }}
+                              className={`block w-full border-b border-slate-50 px-4 py-3 text-left transition hover:bg-slate-50 ${
+                                !notif.is_read ? 'bg-primary-50/40' : ''
+                              }`}
+                            >
+                              <p className="text-xs font-semibold text-slate-900">
+                                {notif.title || 'Update'}
+                              </p>
+                              <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">
+                                {notif.message || notif.body || ''}
+                              </p>
+                            </button>
+                        )}
+                      </NotificationDayGroups>
                     )}
                   </div>
                 </div>

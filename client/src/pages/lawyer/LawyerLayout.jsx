@@ -1,4 +1,4 @@
-import { NotificationSearchField, useNotificationSearch } from '../../components/common/NotificationSearch';
+import { NotificationDayGroups, NotificationSearchField, useNotificationSearch } from '../../components/common/NotificationSearch';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
@@ -355,45 +355,47 @@ const LawyerLayout = () => {
                   <p className="text-sm text-slate-500">{isSearching ? t('header.no_matching_notifications', 'No matching notifications') : "No notifications yet"}</p>
                 </div>
               ) : (
-                visibleNotifications.map((notif) => (
-                  <div
-                    key={notif.id}
-                    className={`cursor-pointer border-b border-slate-50 px-4 py-3 transition-colors hover:bg-slate-50 ${!notif.is_read ? 'bg-primary-50/40' : ''}`}
-                    onClick={() => {
-                      setSelectedNotification(notif);
-                      if (!notif.is_read) markNotifAsRead(notif.id);
-                    }}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-slate-900">{notif.title}</p>
-                        <p className="mt-0.5 truncate text-xs text-slate-600">{notif.message}</p>
-                        <p className="mt-1 text-[10px] text-slate-400">
-                          {new Date(notif.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                        </p>
+                <NotificationDayGroups notifications={visibleNotifications}>
+                  {notif => (
+                      <div
+                        key={notif.id}
+                        className={`cursor-pointer border-b border-slate-50 px-4 py-3 transition-colors hover:bg-slate-50 ${!notif.is_read ? 'bg-primary-50/40' : ''}`}
+                        onClick={() => {
+                          setSelectedNotification(notif);
+                          if (!notif.is_read) markNotifAsRead(notif.id);
+                        }}
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-slate-900">{notif.title}</p>
+                            <p className="mt-0.5 truncate text-xs text-slate-600">{notif.message}</p>
+                            <p className="mt-1 text-[10px] text-slate-400">
+                              {new Date(notif.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                            </p>
+                          </div>
+                          {!notif.is_read && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-primary-500" />}
+                        </div>
+                        {notif.link && (
+                          <div className="mt-2 flex justify-end">
+                            {(() => {
+                              const action = getNotificationAction(notif.link);
+                              const ActionIcon = action.icon;
+                              return (
+                                <Link
+                                  to={notif.link}
+                                  onClick={(e) => { e.stopPropagation(); setShowNotifications(false); }}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-primary-700"
+                                >
+                                  <ActionIcon className="text-[10px]" />
+                                  {t(`header.${action.labelKey}`, 'Take Action')}
+                                </Link>
+                              );
+                            })()}
+                          </div>
+                        )}
                       </div>
-                      {!notif.is_read && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-primary-500" />}
-                    </div>
-                    {notif.link && (
-                      <div className="mt-2 flex justify-end">
-                        {(() => {
-                          const action = getNotificationAction(notif.link);
-                          const ActionIcon = action.icon;
-                          return (
-                            <Link
-                              to={notif.link}
-                              onClick={(e) => { e.stopPropagation(); setShowNotifications(false); }}
-                              className="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-primary-700"
-                            >
-                              <ActionIcon className="text-[10px]" />
-                              {t(`header.${action.labelKey}`, 'Take Action')}
-                            </Link>
-                          );
-                        })()}
-                      </div>
-                    )}
-                  </div>
-                ))
+                  )}
+                </NotificationDayGroups>
               )}
             </div>
           </div>
