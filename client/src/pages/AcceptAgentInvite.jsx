@@ -1,4 +1,5 @@
 import { useAuth } from '../hooks/useAuth';
+import { isPasswordWithinByteLimit, passwordLengthMessage, passwordPattern } from '../utils/newPasswordPolicy';
 import React, { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -57,10 +58,10 @@ const AcceptAgentInvite = () => {
       return;
     }
 
-    if (String(formData.password || '').length < 8) {
-      toast.error(t('accept_agent_invite.password_min_length'));
-      return;
-    }
+    if (!isPasswordWithinByteLimit(formData.password))
+      return toast.error(t('registrationDraft.password_length_bytes', { defaultValue: passwordLengthMessage }));
+    if (!passwordPattern.test(formData.password))
+      return toast.error(t('registrationDraft.password_rule'));
 
     if (formData.password !== formData.confirm_password) {
       toast.error(t('accept_agent_invite.password_mismatch'));

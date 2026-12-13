@@ -1,4 +1,5 @@
 import { useAuth } from '../hooks/useAuth';
+import { isPasswordWithinByteLimit, passwordLengthMessage, passwordPattern } from '../utils/newPasswordPolicy';
 import React, { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -61,8 +62,10 @@ const AcceptLawyerInvite = () => {
     if (!formData.chamber_phone.trim()) return toast.error(t('accept_lawyer_invite.chamber_phone_required'));
     if (!formData.phone.trim()) return toast.error(t('accept_lawyer_invite.phone_required'));
     if (!formData.consent) return toast.error(t('accept_lawyer_invite.consent_required'));
-    if (formData.password.length < 8)
-      return toast.error(t('accept_lawyer_invite.password_min_length'));
+    if (!isPasswordWithinByteLimit(formData.password))
+      return toast.error(t('registrationDraft.password_length_bytes', { defaultValue: passwordLengthMessage }));
+    if (!passwordPattern.test(formData.password))
+      return toast.error(t('registrationDraft.password_rule'));
     if (formData.password !== formData.confirm_password)
       return toast.error(t('accept_lawyer_invite.password_mismatch'));
     if (!turnstileToken && process.env.REACT_APP_TURNSTILE_SITE_KEY)

@@ -1,4 +1,5 @@
 const express = require('express');
+const { assertBcryptPasswordLength } = require('../config/utils/passwordPolicy');
 const { body } = require('express-validator');
 const authController = require('../controllers/authController');
 const { uploadPassportLocal, validateFileMagicBytesMiddleware } = require('../config/middleware/upload');
@@ -21,6 +22,7 @@ const registerValidators = [
     .matches(/^\+?\d{10,15}$/)
     .withMessage('Please enter a valid phone number (10-15 digits, optional +)'),
   body('password')
+    .hide().custom(assertBcryptPasswordLength).bail()
     .isLength({ min: 10 })
     .withMessage('Password must be at least 10 characters')
     .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{10,}$/)
@@ -199,6 +201,7 @@ router.post(
       .customSanitizer(v => String(v || '').replace(/\s+/g, ''))
       .matches(/^\+?\d{10,15}$/),
     body('password')
+      .hide().custom(assertBcryptPasswordLength).bail()
       .isLength({ min: 10 })
       .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{10,}$/)
       .withMessage('Password must be 10+ characters with uppercase, lowercase, number, and special character'),
@@ -222,6 +225,7 @@ router.post(
       .customSanitizer(v => String(v || '').replace(/\s+/g, ''))
       .matches(/^\+?\d{10,15}$/),
     body('password')
+      .hide().custom(assertBcryptPasswordLength).bail()
       .isLength({ min: 10 })
       .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{10,}$/)
       .withMessage('Password must be 10+ characters with uppercase, lowercase, number, and special character'),
@@ -240,6 +244,7 @@ router.post(
       .customSanitizer(v => String(v || '').replace(/\s+/g, ''))
       .matches(/^\+?\d{10,15}$/),
     body('password')
+      .hide().custom(assertBcryptPasswordLength).bail()
       .isLength({ min: 10 })
       .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{10,}$/)
       .withMessage('Password must be 10+ characters with uppercase, lowercase, number, and special character'),
@@ -324,6 +329,7 @@ router.post(
   requireTurnstile('rentalhub_reset_password'),
   passwordResetLimiter,
   [body('password')
+    .hide().custom(assertBcryptPasswordLength).bail()
     .isLength({ min: 10 })
     .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{10,}$/)
     .withMessage('Password must be 10+ characters with uppercase, lowercase, number, and special character')],

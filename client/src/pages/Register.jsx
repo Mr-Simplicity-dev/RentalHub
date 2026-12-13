@@ -1,4 +1,5 @@
 import {rememberRegistrationEmail} from '../components/common/EmailVerificationNotice';
+import { isPasswordWithinByteLimit, passwordLengthMessage, passwordPattern } from '../utils/newPasswordPolicy';
 import { preparePassportDocument } from '../utils/passportDocument';
 import {readRegistrationDraft,saveRegistrationDraft,clearRegistrationDraft} from '../utils/registrationDraft';
 import React, { useEffect, useState, useRef, useMemo } from 'react';
@@ -173,7 +174,6 @@ const Register = () => {
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const referralCodePattern = /^[A-Za-z0-9_-]+$/;
   const passportPattern = /^[A-Za-z0-9]{6,20}$/;
-  const passwordPattern=/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{10,}$/;
 
   const getPasswordStrength = (pwd) => {
     if (!pwd) return null;
@@ -716,6 +716,11 @@ const Register = () => {
     return;
   }
 
+  if (!isPasswordWithinByteLimit(formData.password)) {
+    toast.error(t('registrationDraft.password_length_bytes', { defaultValue: passwordLengthMessage }));
+    return;
+  }
+
   if (!passwordPattern.test(formData.password)) {
     toast.error(t('registrationDraft.password_rule'));
     return;
@@ -1081,6 +1086,8 @@ const validateStep = () => {
     if (!formData.password) newErrors.password = t('register.password_required');
     if (!passwordPattern.test(formData.password))
       newErrors.password = t('registrationDraft.password_rule');
+    if (!isPasswordWithinByteLimit(formData.password))
+      newErrors.password = t('registrationDraft.password_length_bytes', { defaultValue: passwordLengthMessage });
     if (formData.password !== formData.confirm_password)
       newErrors.confirm = t('register.password_mismatch');
     if (!termsAccepted) newErrors.terms = t('register.terms_required');
@@ -1150,6 +1157,7 @@ const isStepThreeComplete = (() => {
 
 const isStepFourComplete =
   passwordPattern.test(String(formData.password || "")) &&
+  isPasswordWithinByteLimit(formData.password) &&
   formData.password === formData.confirm_password &&
   termsAccepted;
 

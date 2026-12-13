@@ -1,4 +1,5 @@
 const express = require("express");
+const { assertBcryptPasswordLength } = require('../config/utils/passwordPolicy');
 const router = express.Router();
 const { body, param } = require('express-validator');
 const { authenticate } = require("../config/middleware/auth");
@@ -242,7 +243,7 @@ router.post(
     body('email').isEmail().normalizeEmail(),
     body('phone').isString().trim().isLength({ min: 5, max: 20 }),
     body('full_name').isString().trim().isLength({ min: 1, max: 200 }),
-    body('password').isString().isLength({ min: 8, max: 128 }),
+    body('password').hide().custom(assertBcryptPasswordLength).bail().isLength({ min: 8 }),
     body('user_type').isString().trim().isIn(CREATABLE_ADMIN_ROLES),
     body('assigned_state').optional().isString().trim().isLength({ max: 200 }),
     body('assigned_city').optional().isString().trim().isLength({ max: 200 }),
