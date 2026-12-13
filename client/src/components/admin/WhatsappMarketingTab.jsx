@@ -517,12 +517,10 @@ const WhatsappMarketingTab = () => {
     setChecking(true);
     try {
       const res = await api.post('/whatsapp-marketing/contacts/check', { all: true });
-      const { checked, valid, invalid } = res.data.data;
-      if (checked === 0) {
-        toast.info('Nothing new to check — every contact already has a verdict');
-      } else {
-        toast.success(`Checked ${checked} · On WhatsApp: ${valid} · Not on WhatsApp: ${invalid}`);
-      }
+      const { valid, unconfirmed } = res.data.data;
+      const note = unconfirmed > 0 ? ` · ${unconfirmed} contacts still unconfirmed` : '';
+      if (valid > 0) toast.success(`Confirmed ${valid} WhatsApp contacts${note}`);
+      else toast.info(`No new WhatsApp contacts confirmed${note}`);
       loadContacts(contactSearch, contactPage);
     } catch (err) {
       toast.error(err.response?.data?.message || 'WhatsApp check failed');
@@ -727,10 +725,10 @@ const WhatsappMarketingTab = () => {
           />
           <StatCard
             label="Sent today"
-            value={`${stats.daily_quota?.sent_today ?? 0} / ${stats.daily_quota?.limit ?? 250}`}
+            value={stats.daily_quota?.sent_today ?? '—'}
             tone="warning"
             icon={<FaWhatsapp />}
-            hint="Sends pause at the daily cap and resume automatically the next day"
+            hint={stats.daily_quota?.limit == null ? undefined : `RentalHub campaign cap: ${stats.daily_quota.limit} per day`}
           />
         </StatGrid>
       ) : null}
@@ -1094,7 +1092,7 @@ const WhatsappMarketingTab = () => {
               className="btn w-full bg-green-600 text-white shadow-sm hover:bg-green-700 disabled:opacity-60"
             >
               <FaCheckCircle className="mr-2" />
-              {checking ? 'Checking…' : 'Check on WhatsApp'}
+              {checking ? 'Checking…' : 'Check WhatsApp activity'}
             </button>
           </div>
 

@@ -1,5 +1,5 @@
 const db = require('../config/middleware/database');
-const { sendWhatsAppText, sendWhatsAppTemplate, checkWhatsAppContacts } = require('../config/utils/whatsappService');
+const { sendWhatsAppText, sendWhatsAppTemplate } = require('../config/utils/whatsappService');
 const { classifyNewPhones } = require('./contactIdentityService');
 
 let schemaReady = false;
@@ -995,62 +995,44 @@ const cleanDuplicateContacts = async (req, res) => {
   }
 };
 
-// Asks Meta which of our contacts are actually on WhatsApp, then stores the
-// verdict. Chunked to Meta's small batch cap so one big list does not fail whole.
-const CHECK_BATCH_SIZE = 50;
-
 const checkContacts = async (req, res) => {
   try {
+    const requestedIds = req.body?.ids;
+    const ids = req.body?.all === true || requestedIds == null ? null :
+      Array.isArray(requestedIds) ? requestedIds.map(Number) : [];
+    if (ids && (!ids.length || ids.some(id => !Number.isInteger(id) || id < 1 || id > 2147483647))) {
+      return res.status(400).json({ success: false, message: 'Select valid contact IDs to check' });
+    }
     await ensureSchema();
-
-    const requestedIds = Array.isArray(req.body?.ids) ? req.body.ids.map((n) => parseInt(n, 10)).filter(Number.isInteger) : [];
-    const checkAll = req.body?.all === true || requestedIds.length === 0;
-
-    const { rows: contacts } = checkAll
-      ? await db.query(`SELECT id, phone FROM whatsapp_contacts WHERE wa_status = 'unknown' OR wa_status IS NULL LIMIT 500`)
-      : await db.query(`SELECT id, phone FROM whatsapp_contacts WHERE id = ANY($1::int[])`, [requestedIds]);
-
-    if (contacts.length === 0) {
-      return res.json({ success: true, data: { checked: 0, valid: 0, invalid: 0 } });
-    }
-
-    let valid = 0;
-    let invalid = 0;
-    let failures = 0;
-
-    for (let i = 0; i < contacts.length; i += CHECK_BATCH_SIZE) {
-      const chunk = contacts.slice(i, i + CHECK_BATCH_SIZE);
-      const { success, results, message } = await checkWhatsAppContacts(chunk.map((c) => c.phone));
-
-      if (!success) {
-        failures++;
-        if (failures === 1 && i === 0) {
-          return res.status(502).json({ success: false, message: message || 'WhatsApp contact check failed' });
-        }
-        // Keep the rows as 'unknown' — a later run will retry them.
-        continue;
-      }
-
-      for (const result of results) {
-        const status = result.status === 'valid' ? 'valid' : 'invalid';
-        if (status === 'valid') valid++; else invalid++;
-        await db.query(
-          `UPDATE whatsapp_contacts SET wa_status = $2, wa_checked_at = NOW(), updated_at = NOW()
-           WHERE phone = $1`,
-          [result.phone, status]
-        );
-      }
-    }
-
+    const { rows } = await db.query(
+      `WITH candidates AS (
+         SELECT id, phone FROM whatsapp_contacts
+         WHERE ($1::int[] IS NULL OR id = ANY($1::int[])) AND wa_status IS DISTINCT FROM 'valid'
+       ), confirmed AS (
+         UPDATE whatsapp_contacts AS contact
+         SET wa_status = 'valid', wa_checked_at = NOW(), updated_at = NOW()
+         FROM candidates AS candidate
+         WHERE contact.id = candidate.id AND contact.wa_status IS DISTINCT FROM 'valid'
+           AND EXISTS (
+             SELECT 1 FROM support_tickets AS ticket
+             WHERE ticket.whatsapp_phone = candidate.phone AND ticket.whatsapp_last_inbound_at IS NOT NULL
+           )
+         RETURNING contact.id
+       )
+       SELECT (SELECT COUNT(*)::int FROM confirmed) AS valid,
+              ((SELECT COUNT(*) FROM candidates) - (SELECT COUNT(*) FROM confirmed))::int AS unconfirmed`,
+      [ids]
+    );
+    const { valid, unconfirmed } = rows[0];
+    const data = { checked: valid, valid, invalid: 0, unconfirmed };
     await recordOperation({
       actor: req.user,
       entityType: 'whatsapp_contact',
       entityId: null,
       eventType: 'contacts_checked',
-      metadata: { checked: contacts.length, valid, invalid, failures },
+      metadata: data,
     });
-
-    res.json({ success: true, data: { checked: contacts.length - (failures * CHECK_BATCH_SIZE), valid, invalid } });
+    res.json({ success: true, data });
   } catch (error) {
     req.logger.error('Check WhatsApp contacts error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to check WhatsApp contacts' });
