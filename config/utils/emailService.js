@@ -15,7 +15,7 @@ exports.sendVerificationEmail = async (email, verificationToken) => {
   try {
     const delivery = await sendEmail({
       to: email,
-      subject: 'Verify Your Email - Rental Hub',
+      subject: 'Verify your email | Amana RentalHub NG',
       html: `
         <div style="font-family: sans-serif; line-height: 1.6;">
           <h2>Email Verification</h2>
@@ -418,17 +418,19 @@ exports.sendPasswordResetEmail = async (email, resetUrl, { securityNotice = fals
   try {
     const delivery = await sendEmail({
       to: email,
-      subject: securityNotice ? 'Important: Choose a new RentalHub password' : 'Reset your RentalHub password',
+      subject: securityNotice ? 'Choose a new password | Amana RentalHub NG' : 'Reset your password | Amana RentalHub NG',
       html: `
-        <div style="font-family: sans-serif; line-height: 1.6;">
-          <h2>Choose a new RentalHub password</h2>
-          <p>${securityNotice
-            ? 'We reset your password and ended your previous sign-ins after a security review. Choose a new password to use RentalHub again.'
-            : 'We received a request to reset your password.'}</p>
-          ${verificationUrl ? `<p>First, <a href="${esc(verificationUrl)}">verify your new sign-in email</a>. Then set your password below.</p>` : ''}
-          <p><a href="${esc(resetUrl)}" style="background:#0A66C2;color:#fff;padding:12px 18px;border-radius:6px;text-decoration:none;">Choose a new password</a></p>
-          <p>The password link lasts one hour. If it expires, choose Forgot password on the RentalHub sign-in page.</p>
-        </div>
+        <h1 style="margin:0 0 14px;font:700 25px/1.3 Arial,Helvetica,sans-serif;color:#0a1b36;">Choose a new password</h1>
+        <p style="margin:0 0 20px;">${securityNotice
+          ? 'We reset your password and ended your previous sign-ins after a security review. Choose a new password to use Amana RentalHub NG again.'
+          : 'We received a request to reset the password for your Amana RentalHub NG account.'}</p>
+        ${verificationUrl ? `
+          <p style="margin:0 0 12px;"><strong>1. Verify your new sign-in email</strong><br>
+            <a href="${esc(verificationUrl)}" style="color:#155799;font-weight:700;">Verify email address</a></p>
+          <p style="margin:0 0 10px;"><strong>2. Choose a new password</strong></p>
+        ` : ''}
+        <p style="margin:0 0 20px;"><a href="${esc(resetUrl)}" style="display:inline-block;background:#0c4585;color:#fff;padding:12px 20px;border-radius:7px;text-decoration:none;font-weight:700;">Choose a new password</a></p>
+        <p style="margin:0;color:#43556d;font-size:14px;">The password link lasts one hour. If it expires, choose Forgot password on the Amana RentalHub NG sign-in page.</p>
       `,
     });
     if (delivery?.success !== true || (delivery.simulated && process.env.NODE_ENV === 'production')) {

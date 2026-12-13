@@ -12,6 +12,7 @@ const requireSuperAdmin = (req, res, next) => {
 
 // Public unsubscribe page
 router.get('/unsubscribe', emailCtrl.unsubscribe);
+router.post('/unsubscribe', emailCtrl.unsubscribe);
 
 // Admin routes
 router.get('/stats', authenticate, requireSuperAdmin, emailCtrl.getDashboardStats);

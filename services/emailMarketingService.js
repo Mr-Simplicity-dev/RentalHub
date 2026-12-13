@@ -1,10 +1,9 @@
 const db = require('../config/middleware/database');
 const crypto = require('crypto');
 const { sendEmail } = require('../config/utils/mailer');
-const { buildEmail } = require('../config/utils/emailTemplates');
+const { buildCampaignEmail } = require('../config/utils/emailTemplates');
 const { classifyNewEmails } = require('./contactIdentityService');
 
-const EMAIL_FROM = process.env.EMAIL_FROM || 'Amana RentalHub NG <support@rentalhub.com.ng>';
 const BASE_URL = process.env.BASE_URL || 'https://rentalhub.com.ng';
 const BATCH_SIZE = 50;
 
@@ -562,7 +561,8 @@ const unsubscribe = async (req, res) => {
     await ensureSchema();
     const { token } = req.query;
 
-    if (!token) {
+    if (req.method === 'POST' && req.body?.['List-Unsubscribe'] !== 'One-Click') return res.sendStatus(400);
+    if (typeof token !== 'string' || !/^[a-zA-Z0-9_-]{16,128}$/.test(token)) {
       return res.status(400).send(`
         <!DOCTYPE html><html><body style="font-family:sans-serif;text-align:center;padding:40px;">
         <h2>Invalid unsubscribe link</h2>
@@ -578,6 +578,7 @@ const unsubscribe = async (req, res) => {
       [token]
     );
 
+    if (req.method === 'POST') return res.status(204).end();
     if (result.rows.length > 0) {
       res.send(`
         <!DOCTYPE html><html><body style="font-family:sans-serif;text-align:center;padding:40px;background:#f4f6f9;">
@@ -834,7 +835,7 @@ const sendCampaign = async (req, res) => {
     const approvalNote = requireActionNote(req, res, 'A launch approval note is required');
     if (!approvalNote) return;
 
-    const campaign = await db.query(`SELECT * FROM email_campaigns WHERE id = $1`, [id]);
+    const campaign = await db.query(`SELECT c.*, t.content_html AS template_content_html FROM email_campaigns c LEFT JOIN email_templates t ON t.id = c.template_id WHERE c.id = $1`, [id]);
     if (!campaign.rows.length) return res.status(404).json({ success: false, message: 'Campaign not found' });
 
     const c = campaign.rows[0];
@@ -884,7 +885,6 @@ const sendCampaign = async (req, res) => {
 
     // Insert recipient records
     const recipientInserts = subscribers.rows.map((s) => {
-      const token = s.unsubscribe_token || generateUnsubscribeToken();
       return db.query(
         `INSERT INTO email_campaign_recipients (campaign_id, subscriber_id, email, full_name, status)
          VALUES ($1, $2, $3, $4, 'pending')`,
@@ -897,27 +897,27 @@ const sendCampaign = async (req, res) => {
     let sent = 0;
     let failed = 0;
 
-    const fromAddress = c.sender_name
-      ? `${c.sender_name} <${c.sender_email || 'support@rentalhub.com.ng'}>`
-      : EMAIL_FROM;
-
     for (let i = 0; i < subscribers.rows.length; i += BATCH_SIZE) {
       const batch = subscribers.rows.slice(i, i + BATCH_SIZE);
       const batchPromises = batch.map(async (sub) => {
         try {
-          const html = c.content_html.includes('<!DOCTYPE')
-            ? c.content_html
-            : buildEmail({
-                template: 'newsletter',
-                data: { title: c.subject, body: c.content_html },
-                unsubscribeToken: sub.unsubscribe_token,
-              });
-
-          await sendEmail({
-            to: sub.email,
+          if (!sub.unsubscribe_token) {
+            const repaired = await db.query(
+              'UPDATE email_subscribers SET unsubscribe_token = COALESCE(unsubscribe_token, $2) WHERE id = $1 RETURNING unsubscribe_token',
+              [sub.id, generateUnsubscribeToken()]
+            );
+            sub.unsubscribe_token = repaired.rows[0]?.unsubscribe_token;
+          }
+          if (!sub.unsubscribe_token) throw new Error('No unsubscribe link is available for this recipient.');
+          const message = buildCampaignEmail({
             subject: c.subject,
-            html,
+            html: c.content_html || c.template_content_html || '',
+            unsubscribeToken: sub.unsubscribe_token,
           });
+          const delivery = await sendEmail({ to: sub.email, subject: c.subject, ...message });
+          if (!delivery?.success || (delivery.simulated && process.env.NODE_ENV === 'production')) {
+            throw new Error('The email provider did not accept the campaign message.');
+          }
 
           await db.query(
             `UPDATE email_campaign_recipients SET status = 'sent', sent_at = CURRENT_TIMESTAMP
