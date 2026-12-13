@@ -25,6 +25,11 @@ const ensurePushSchema = async () => {
     CREATE INDEX IF NOT EXISTS idx_push_device_tokens_user
       ON push_device_tokens(user_id, enabled);
   `);
+  await db.query(`
+    ALTER TABLE push_device_tokens
+      ADD COLUMN IF NOT EXISTS ip_address VARCHAR(64),
+      ADD COLUMN IF NOT EXISTS user_agent TEXT;
+  `);
   schemaReady = true;
 };
 
@@ -33,9 +38,11 @@ const isExpoPushToken = (token) => {
   return normalized.length <= 255 && EXPO_TOKEN_PATTERN.test(normalized);
 };
 
-const registerDevice = async ({ userId, token, platform, deviceId = null }) => {
+const registerDevice = async ({ userId, token, platform, deviceId = null, ipAddress = null, userAgent = null }) => {
   await ensurePushSchema();
   const normalizedToken = String(token || '').trim();
+  const normalizedIp = String(ipAddress || '').trim().replace(/^::ffff:/, '').slice(0, 64) || null;
+  const normalizedUserAgent = String(userAgent || '').trim().slice(0, 500) || null;
   if (!isExpoPushToken(normalizedToken)) {
     const error = new Error('Invalid Expo push token');
     error.statusCode = 400;
@@ -51,22 +58,26 @@ const registerDevice = async ({ userId, token, platform, deviceId = null }) => {
 
   const result = await db.query(
     `INSERT INTO push_device_tokens (
-       user_id, expo_push_token, platform, device_id, enabled, last_seen_at, updated_at
+       user_id, expo_push_token, platform, device_id, ip_address, user_agent, enabled, last_seen_at, updated_at
      )
-     VALUES ($1, $2, $3, $4, TRUE, NOW(), NOW())
+     VALUES ($1, $2, $3, $4, $5, $6, TRUE, NOW(), NOW())
      ON CONFLICT (expo_push_token) DO UPDATE SET
        user_id = EXCLUDED.user_id,
        platform = EXCLUDED.platform,
        device_id = EXCLUDED.device_id,
+       ip_address = EXCLUDED.ip_address,
+       user_agent = EXCLUDED.user_agent,
        enabled = TRUE,
        last_seen_at = NOW(),
        updated_at = NOW()
-     RETURNING id, platform, device_id, last_seen_at`,
+     RETURNING id, platform, device_id, ip_address, user_agent, last_seen_at`,
     [
       userId,
       normalizedToken,
       normalizedPlatform,
       deviceId ? String(deviceId).slice(0, 255) : null,
+      normalizedIp,
+      normalizedUserAgent,
     ]
   );
   return result.rows[0];

@@ -23,6 +23,7 @@ const {
 } = require('../config/utils/premblyValidator');
 const { checkPasswordBreached } = require('../config/utils/breachCheck');
 const credentialRevalidationCtrl = require('../controllers/credentialRevalidationController');
+const deviceSessions = require('../services/deviceSessionService');
 
 // Ensure uploads directory exists
 const uploadDir = path.join(__dirname, '..', 'uploads', 'passports');
@@ -40,6 +41,48 @@ const IDENTITY_PHOTO_LGA_ROLES = new Set(['admin', 'lga_admin']);
 
 router.get('/credential-revalidations', authenticate, credentialRevalidationCtrl.getMyRequests);
 router.post('/credential-revalidations/:requestId/submit', authenticate, sensitiveActionLimiter, credentialRevalidationCtrl.submitRequest);
+
+router.get('/security/devices', authenticate, requireNotImpersonating, async (req, res) => {
+  res.set('Cache-Control', 'no-store, private');
+  try {
+    const data = await deviceSessions.listForUser(req.user.id, { currentSessionId: req.auth?.sid || null });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      code: error.code,
+      message: error.statusCode ? error.message : 'Could not load devices and sessions.',
+    });
+  }
+});
+
+router.delete('/security/sessions/:sessionId', authenticate, requireNotImpersonating, sensitiveActionLimiter, async (req, res) => {
+  res.set('Cache-Control', 'no-store, private');
+  try {
+    const data = await deviceSessions.revokeSession(req.user.id, req.params.sessionId, req.auth?.sid || null);
+    return res.json({ success: true, data });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      code: error.code,
+      message: error.statusCode ? error.message : 'Could not sign out that device.',
+    });
+  }
+});
+
+router.delete('/security/devices/:deviceId', authenticate, requireNotImpersonating, sensitiveActionLimiter, async (req, res) => {
+  res.set('Cache-Control', 'no-store, private');
+  try {
+    const data = await deviceSessions.removeAppDevice(req.user.id, req.params.deviceId);
+    return res.json({ success: true, data });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      code: error.code,
+      message: error.statusCode ? error.message : 'Could not remove that app device.',
+    });
+  }
+});
 
 const createLiveCaptureSession = async userId => {
   const token=crypto.randomBytes(24).toString('hex');

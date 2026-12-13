@@ -1045,6 +1045,24 @@ const Profile = () => {
         )}
       </div>
 
+      <div className="card mb-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-semibold text-gray-900">Devices & sessions</h2>
+            <p className="mt-1 text-sm text-gray-600">
+              See where your account is signed in, check each device&apos;s network address, and sign out anything you do not recognise.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary w-full sm:w-44"
+            onClick={() => navigate('/profile/devices')}
+          >
+            Manage devices
+          </button>
+        </div>
+      </div>
+
       <div className="card mb-6" data-tour-id="profile-tour-settings-workflow">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>

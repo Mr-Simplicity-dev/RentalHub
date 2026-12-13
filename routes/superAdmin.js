@@ -438,6 +438,9 @@ router.patch('/admins/:id/jurisdiction', authenticate, requireSuperAdmin, superC
 
 router.get('/logs', authenticate, requireSuperAdmin, superCtrl.getAuditLogs);
 router.get('/admin-monitor', authenticate, requireSuperAdmin, superCtrl.getAdminMonitor);
+router.get('/security-devices', authenticate, requireSuperAdmin, superCtrl.getSecurityDevices);
+router.delete('/security-devices/sessions/:sessionId', authenticate, requireSuperAdmin, require('../config/utils/twoFactor').requirePrivilegedMfa, audit('admin_revoke_session', 'authentication_session'), superCtrl.adminRevokeSecuritySession);
+router.delete('/security-devices/app-devices/:deviceId', authenticate, requireSuperAdmin, require('../config/utils/twoFactor').requirePrivilegedMfa, audit('admin_remove_app_device', 'push_device_token'), superCtrl.adminRemoveSecurityDevice);
 
 router.get('/analytics', authenticate, requireSuperAdmin, superCtrl.getAnalytics);
 

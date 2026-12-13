@@ -1,0 +1,222 @@
+const database = require('../config/middleware/database');
+const { retentionDays } = require('./auditLogRetentionService');
+const { UUID_PATTERN } = require('./webAuthSessions');
+
+const MAX_LIMIT = 200;
+const DEFAULT_LIMIT = 50;
+
+const normalizeIp = value => String(value || '').trim().replace(/^::ffff:/, '').slice(0, 64) || null;
+
+const browserFromUserAgent = userAgent => {
+  const value = String(userAgent || '');
+  if (/Edg\//.test(value)) return 'Microsoft Edge';
+  if (/OPR\//.test(value)) return 'Opera';
+  if (/Firefox\//.test(value)) return 'Firefox';
+  if (/CriOS\//.test(value)) return 'Chrome';
+  if (/Chrome\//.test(value)) return 'Chrome';
+  if (/Safari\//.test(value)) return 'Safari';
+  return 'Browser';
+};
+
+const platformFromUserAgent = userAgent => {
+  const value = String(userAgent || '');
+  if (/Android/i.test(value)) return 'Android';
+  if (/iPhone|iPad|iPod/i.test(value)) return 'iOS';
+  if (/Windows/i.test(value)) return 'Windows';
+  if (/Macintosh|Mac OS X/i.test(value)) return 'macOS';
+  if (/CrOS/i.test(value)) return 'ChromeOS';
+  if (/Linux/i.test(value)) return 'Linux';
+  return 'Unknown device';
+};
+
+const sessionLabel = userAgent => `${browserFromUserAgent(userAgent)} on ${platformFromUserAgent(userAgent)}`;
+
+const appLabel = row => {
+  const platform = String(row?.platform || 'App');
+  const label = platform.charAt(0).toUpperCase() + platform.slice(1);
+  const device = String(row?.device_id || '').trim();
+  return device ? `${label} app · ${device}` : `${label} app`;
+};
+
+const badRequest = message => Object.assign(new Error(message), { statusCode: 400, code: 'DEVICE_SESSION_INVALID' });
+const notFound = message => Object.assign(new Error(message), { statusCode: 404, code: 'DEVICE_SESSION_NOT_FOUND' });
+
+const createDeviceSessionService = ({ db = database } = {}) => {
+  const listForUser = async (userId, { currentSessionId = null } = {}) => {
+    const [sessions, devices] = await Promise.all([
+      db.query(
+        `SELECT id, client_type, created_at, last_used_at, expires_at, idle_expires_at,
+                ip_address, user_agent, impersonation_parent_id
+         FROM authentication_sessions
+         WHERE user_id=$1 AND revoked_at IS NULL AND parked_at IS NULL
+           AND expires_at>NOW() AND idle_expires_at>NOW()
+         ORDER BY last_used_at DESC
+         LIMIT $2`,
+        [userId, DEFAULT_LIMIT]
+      ),
+      db.query(
+        `SELECT id, platform, device_id, ip_address, user_agent, last_seen_at, created_at, updated_at
+         FROM push_device_tokens
+         WHERE user_id=$1 AND enabled=TRUE
+         ORDER BY last_seen_at DESC
+         LIMIT $2`,
+        [userId, DEFAULT_LIMIT]
+      ),
+    ]);
+
+    return {
+      sessions: sessions.rows.map(row => ({
+        id: row.id,
+        client_type: row.client_type,
+        device_label: sessionLabel(row.user_agent),
+        ip_address: normalizeIp(row.ip_address),
+        user_agent: row.user_agent,
+        created_at: row.created_at,
+        last_used_at: row.last_used_at,
+        expires_at: row.expires_at,
+        idle_expires_at: row.idle_expires_at,
+        impersonation: Boolean(row.impersonation_parent_id),
+        is_current: Boolean(currentSessionId && String(row.id) === String(currentSessionId)),
+      })),
+      app_devices: devices.rows.map(row => ({
+        id: row.id,
+        platform: row.platform,
+        device_id: row.device_id,
+        device_label: appLabel(row),
+        ip_address: normalizeIp(row.ip_address),
+        user_agent: row.user_agent,
+        last_seen_at: row.last_seen_at,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+      })),
+      privacy: {
+        ip_retention_days: retentionDays(),
+        message: 'IP addresses are approximate network addresses, not GPS locations. Old request logs lose IP and device details after the retention window.',
+      },
+    };
+  };
+
+  const revokeSession = async (userId, sessionId, currentSessionId = null) => {
+    const normalizedSessionId = String(sessionId || '').toLowerCase();
+    if (!UUID_PATTERN.test(normalizedSessionId)) throw badRequest('Invalid browser session.');
+    if (currentSessionId && normalizedSessionId === String(currentSessionId).toLowerCase()) throw badRequest('Use Sign out to end the browser session you are using now.');
+    const result = await db.query(
+      `UPDATE authentication_sessions
+       SET revoked_at=NOW(), revocation_reason='user_revoked_device'
+       WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL AND parked_at IS NULL
+       RETURNING id`,
+      [normalizedSessionId, userId]
+    );
+    if (!result.rows.length) throw notFound('That browser session is no longer active.');
+    return { revoked: true };
+  };
+
+  const removeAppDevice = async (userId, deviceId) => {
+    const id = Number(deviceId);
+    if (!Number.isSafeInteger(id) || id < 1) throw badRequest('Invalid app device.');
+    const result = await db.query(
+      'DELETE FROM push_device_tokens WHERE id=$1 AND user_id=$2 RETURNING id',
+      [id, userId]
+    );
+    if (!result.rows.length) throw notFound('That app device was not found.');
+    return { removed: true };
+  };
+
+  const adminRevokeSession = async (sessionId) => {
+    const normalizedSessionId = String(sessionId || '').toLowerCase();
+    if (!UUID_PATTERN.test(normalizedSessionId)) throw badRequest('Invalid browser session.');
+    const result = await db.query(
+      `UPDATE authentication_sessions
+       SET revoked_at=NOW(), revocation_reason='admin_revoked_device'
+       WHERE id=$1 AND revoked_at IS NULL AND parked_at IS NULL
+       RETURNING id, user_id`,
+      [normalizedSessionId]
+    );
+    if (!result.rows.length) throw notFound('That browser session is no longer active.');
+    return { revoked: true, session_id: result.rows[0].id, user_id: result.rows[0].user_id };
+  };
+
+  const adminRemoveAppDevice = async (deviceId) => {
+    const id = Number(deviceId);
+    if (!Number.isSafeInteger(id) || id < 1) throw badRequest('Invalid app device.');
+    const result = await db.query(
+      'DELETE FROM push_device_tokens WHERE id=$1 RETURNING id, user_id',
+      [id]
+    );
+    if (!result.rows.length) throw notFound('That app device was not found.');
+    return { removed: true, device_id: result.rows[0].id, user_id: result.rows[0].user_id };
+  };
+
+  const listAdmin = async ({ q = '', limit = DEFAULT_LIMIT } = {}) => {
+    const term = String(q || '').trim().slice(0, 120);
+    const pattern = `%${term}%`;
+    const safeLimit = Math.max(1, Math.min(Number.parseInt(limit, 10) || DEFAULT_LIMIT, MAX_LIMIT));
+    const filter = `($1='' OR u.full_name ILIKE $2 OR u.email ILIKE $2 OR `;
+    const [sessions, devices, links] = await Promise.all([
+      db.query(
+        `SELECT s.id, s.user_id, u.full_name AS user_name, u.email, s.client_type,
+                s.ip_address, s.user_agent, s.created_at, s.last_used_at, s.expires_at,
+                s.idle_expires_at, s.revoked_at, s.revocation_reason, s.parked_at
+         FROM authentication_sessions s
+         JOIN users u ON u.id=s.user_id
+         WHERE ${filter}COALESCE(s.ip_address,'') ILIKE $2)
+         ORDER BY s.last_used_at DESC
+         LIMIT $3`,
+        [term, pattern, safeLimit]
+      ),
+      db.query(
+        `SELECT p.id, p.user_id, u.full_name AS user_name, u.email, p.platform,
+                p.device_id, p.ip_address, p.user_agent, p.enabled, p.last_seen_at, p.created_at
+         FROM push_device_tokens p
+         JOIN users u ON u.id=p.user_id
+         WHERE ${filter}COALESCE(p.device_id,'') ILIKE $2)
+         ORDER BY p.last_seen_at DESC
+         LIMIT $3`,
+        [term, pattern, safeLimit]
+      ),
+      db.query(
+        `SELECT d.id, d.user_id, u.full_name AS user_name, u.email,
+                d.device_fingerprint, d.first_seen, d.last_seen
+         FROM device_links d
+         JOIN users u ON u.id=d.user_id
+         WHERE ${filter}d.device_fingerprint ILIKE $2)
+         ORDER BY d.last_seen DESC
+         LIMIT $3`,
+        [term, pattern, safeLimit]
+      ),
+    ]);
+
+    return {
+      query: term,
+      limit: safeLimit,
+      sessions: sessions.rows.map(row => ({
+        ...row,
+        ip_address: normalizeIp(row.ip_address),
+        device_label: sessionLabel(row.user_agent),
+        active: !row.revoked_at && !row.parked_at,
+      })),
+      app_devices: devices.rows.map(row => ({
+        ...row,
+        ip_address: normalizeIp(row.ip_address),
+        device_label: appLabel(row),
+      })),
+      device_links: links.rows,
+    };
+  };
+
+  return { listForUser, revokeSession, removeAppDevice, listAdmin, adminRevokeSession, adminRemoveAppDevice };
+};
+
+const defaultService = createDeviceSessionService();
+
+module.exports = {
+  MAX_LIMIT,
+  DEFAULT_LIMIT,
+  normalizeIp,
+  browserFromUserAgent,
+  platformFromUserAgent,
+  sessionLabel,
+  appLabel,
+  createDeviceSessionService,
+  ...defaultService,
+};

@@ -62,6 +62,7 @@ const AdminLedger = React.lazy(() => import('./admin/AdminLedger'));
 const AdminVerifications = React.lazy(() => import('./admin/AdminVerifications'));
 const AdminLawyerInvites = React.lazy(() => import('./admin/AdminLawyerInvites'));
 const Profile = React.lazy(() => import('./Profile'));
+const DevicesAndSessions = React.lazy(() => import('./DevicesAndSessions'));
 const Applications = React.lazy(() => import('./Applications'));
 const SavedProperties = React.lazy(() => import('./SavedProperties'));
 const Messages = React.lazy(() => import('./Messages'));
@@ -1123,6 +1124,7 @@ function App() {
               </Route>
 
               <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+              <Route path="/profile/devices" element={<ProtectedRoute><DevicesAndSessions /></ProtectedRoute>} />
               <Route path="/verification-status" element={<ProtectedRoute><VerificationStatus /></ProtectedRoute>} />
               <Route path="/applications" element={<ProtectedRoute><Applications /></ProtectedRoute>} />
               <Route path="/saved-properties" element={<ProtectedRoute><SavedProperties /></ProtectedRoute>} />
