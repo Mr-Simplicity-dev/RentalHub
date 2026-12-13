@@ -1,3 +1,4 @@
+import TransportWorkspace from '../../components/admin/TransportWorkspace';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
@@ -180,6 +181,7 @@ const TransportationAdminZonalDashboard = () => {
             </div>
           }
         />
+      <TransportWorkspace />
 
         {/* Commission Banner */}
         <CommissionWithdrawalBanner />

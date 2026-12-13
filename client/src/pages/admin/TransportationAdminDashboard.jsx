@@ -1,3 +1,4 @@
+import TransportWorkspace from '../../components/admin/TransportWorkspace';
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -306,6 +307,7 @@ const TransportationAdminDashboard = () => {
           </button>
         }
       />
+      <TransportWorkspace />
 
       {/* Commission Withdrawal Banner */}
       <div className="mb-6">

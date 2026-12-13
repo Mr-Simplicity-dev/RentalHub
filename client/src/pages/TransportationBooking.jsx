@@ -234,6 +234,7 @@ const TransportationBooking = () => {
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-4xl mx-auto px-4">
         <div className="mb-8">
+          <button type="button" className="btn btn-secondary mb-3" onClick={() => navigate('/support?topic=transport')}>{t('support.ask_transport', 'Ask the transport team')}</button>
           <h1 className="text-3xl font-bold text-gray-900 mb-2">{t('transportation_booking.page_title')}</h1>
           <p className="text-gray-600">
             {t('transportation_booking.page_subtitle', { property: property?.title || t('transportation_booking.your_new_property') })}
