@@ -224,7 +224,7 @@ router.post(
         },
       });
     } catch (error) {
-      req.logger.error('Initialize property alert payment error:', error);
+      req.logger.error('Initialize property alert payment error', { code: error.code, status: error.response?.status });
       res.status(500).json({
         success: false,
         message: 'Failed to initialize notification payment',
@@ -285,9 +285,9 @@ router.post(
           }
         );
 
-        const transaction = paystackResponse.data.data;
+        const transaction = paystackResponse.data?.data;
 
-        if (transaction.status !== 'success') {
+        if (transaction?.status !== 'success') {
           return res.status(402).json({
             success: false,
             payment_required: true,
@@ -320,7 +320,14 @@ router.post(
         data: publicRequestResult(alert),
       });
     } catch (error) {
-      req.logger.error('Complete property alert payment error:', error);
+      if (error.response?.status === 404) {
+        return res.status(402).json({
+          success: false,
+          payment_required: true,
+          message: 'Paystack has not confirmed this payment yet. You can check the same request again.',
+        });
+      }
+      req.logger.error('Complete property alert payment error', { code: error.code, status: error.response?.status });
       res.status(error.statusCode || 500).json({
         success: false,
         message: error.statusCode ? error.message : 'Failed to complete notification request',

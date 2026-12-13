@@ -7,6 +7,61 @@ const number = value => Number(value ?? 0).toLocaleString('en-NG');
 const inputClass = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';
 const errorText = error => error.response?.data?.message || 'Could not save this update.';
 
+
+const overdueQueues = [['grace','Rent grace periods'], ['migration','State migration'], ['lawyer','Lawyer assignments']];
+
+function formatWait(minutes) {
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  return hours < 24 ? `${hours}h ${minutes % 60}m` : `${Math.floor(hours / 24)}d ${hours % 24}h`;
+}
+
+function OverdueRequests() {
+  const [group, setGroup] = useState('grace');
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    let current = true;
+    setResult(null);
+    setError('');
+    api.get(`${base}/overdue/${group}`, { params: { page } })
+      .then(({ data }) => { if (current) setResult(data.data); })
+      .catch(error => { if (current) setError(error.response?.data?.message || 'Could not load overdue requests.'); });
+    return () => { current = false; };
+  }, [group, page, revision]);
+
+  return <section className="space-y-3 rounded-xl border border-slate-200 p-4">
+    <h3 className="font-semibold">Overdue requests</h3>
+    <div className="flex flex-wrap gap-2" aria-label="Overdue queues">
+      {overdueQueues.map(([value, label]) => <button key={value} type="button"
+        className={group === value ? 'btn btn-primary' : 'btn btn-secondary'} aria-pressed={group === value}
+        onClick={() => { setGroup(value); setPage(1); }}>{label}</button>)}
+    </div>
+    {error ? <div role="status">{error} <button type="button" className="btn btn-secondary"
+      onClick={() => setRevision(value => value + 1)}>Retry</button></div> : !result ?
+      <p role="status">Loading overdue requests…</p> : <>
+        <p className="text-sm text-slate-600">{number(result.total)} overdue · {result.overdue_hours} hours allowed for the current step</p>
+        {result.requests.length === 0 && <p className="text-sm">{page === 1 ? 'No overdue requests.' : 'No requests on this page.'}</p>}
+        <ul className="divide-y divide-slate-200">
+          {result.requests.map(row => <li key={row.id} className="flex flex-wrap items-start justify-between gap-2 py-2 text-sm">
+            <div className="min-w-0 break-words">
+              <p className="font-semibold">{row.full_name || 'User'} · #{row.user_id}</p>
+              <p className="text-slate-600">{row.stage}{row.from_state && row.to_state ? ` · ${row.from_state} → ${row.to_state}` : ''}</p>
+            </div>
+            <span className="rounded-full bg-amber-50 px-3 py-1 font-medium text-amber-900">Waiting {formatWait(row.waited_minutes)}</span>
+          </li>)}
+        </ul>
+        {(page > 1 || result.total > result.page_size) && <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="btn btn-secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+          <span className="text-sm">Page {page}</span>
+          <button type="button" className="btn btn-secondary" disabled={page * result.page_size >= result.total} onClick={() => setPage(page + 1)}>Next</button>
+        </div>}
+      </>}
+  </section>;
+}
+
 export default function OperationsAnalytics({ operations }) {
   const [mode,setMode] = useState('');
   const [roster,setRoster] = useState({teams:[],members:[]});
@@ -78,6 +133,7 @@ export default function OperationsAnalytics({ operations }) {
           <p>Suspended for violations in range {number(v.period_violations)} · Unclassified in range {number(v.unclassified)}</p>
         </div>;})}
       </div>
+      <OverdueRequests />
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn btn-secondary" onClick={()=>{setMode(mode==='roster'?'':'roster');setMessage('');}}>Manage fumigator roster</button>
         <button type="button" className="btn btn-secondary" onClick={()=>{setMode(mode==='suspension'?'':'suspension');setMessage('');}}>Manage customer suspensions</button>

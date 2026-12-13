@@ -447,13 +447,6 @@ const Properties = () => {
       }
 
       if (res.data?.authorization_url) {
-        if (res.data.reference) {
-          try { sessionStorage.setItem(`property-request-checkout:${res.data.reference}`, res.data.authorization_url); } catch { /* URL reference still permits verification. */ }
-          const url = new URL(window.location.href);
-          url.searchParams.set('request', '1');
-          url.searchParams.set('alert_ref', res.data.reference);
-          window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
-        }
         window.location.href = res.data.authorization_url;
         return;
       }
@@ -507,8 +500,19 @@ const Properties = () => {
 
       const res = await propertyService.requestPropertyAlert(payload);
 
-      if (res.data?.authorization_url) {
-        window.location.href = res.data.authorization_url;
+      if (res.data?.authorization_url && res.data.reference) {
+        const checkout = new URL(res.data.authorization_url);
+        if (checkout.protocol !== 'https:' || checkout.host !== 'checkout.paystack.com' || checkout.username || checkout.password) {
+          throw new Error('Invalid Paystack checkout link.');
+        }
+        const reference = res.data.reference;
+        try { sessionStorage.setItem(`property-request-checkout:${reference}`, checkout.href); } catch { /* The URL still saves the payment reference. */ }
+        const url = new URL(window.location.href);
+        url.searchParams.set('request', '1');
+        url.searchParams.set('alert_ref', reference);
+        handledAlertRequestRef.current = reference;
+        setSearchParams(url.searchParams, { replace: true });
+        window.location.assign(checkout.href);
         return;
       }
 
@@ -530,7 +534,7 @@ const Properties = () => {
       requestInFlight.current = false;
       setRequestLoading(false);
     }
-  }, [alertConfigReady, alertRequestReference, alertPaymentEnabled, requestForm, resetRequestOptionalFields, t]);
+  }, [alertConfigReady, alertRequestReference, alertPaymentEnabled, requestForm, resetRequestOptionalFields, setSearchParams, t]);
 
   const locationAccessLocationLabel = locationAccessRequirement?.location
     ? [
@@ -677,7 +681,7 @@ const Properties = () => {
             </p>
             {!alertConfigReady && !alertRequestReference && <button type="button" className="btn btn-secondary mb-4" onClick={loadAlertRequestConfig}>Retry request pricing</button>}
             {alertRequestReference && <div className="flex flex-wrap gap-2 mb-4">
-              <button type="button" className="btn btn-secondary" disabled={requestLoading} onClick={() => completeTenantRequestPayment(alertRequestReference)}>Check existing payment</button>
+              <button type="button" className="btn btn-secondary" disabled={requestLoading} onClick={() => completeTenantRequestPayment(alertRequestReference)}>Complete Request</button>
               <button type="button" className="btn btn-secondary" disabled={requestLoading} onClick={() => {
                 try {
                   const checkout = new URL(sessionStorage.getItem(`property-request-checkout:${alertRequestReference}`) || '');
