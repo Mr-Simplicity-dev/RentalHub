@@ -1,3 +1,4 @@
+import TransportWorkspace from '../../components/admin/TransportWorkspace';
 import { useAuth } from '../../hooks/useAuth';
 import FumigationCleaningAdmin from '../../components/fumigation/FumigationCleaningAdmin';
 
@@ -6,7 +7,9 @@ const StateFumigationAdminDashboard = () => {
   const isZonal = String(user?.user_type || '').trim().toLowerCase() === 'zonal_fumigation_admin';
 
   return (
-    <FumigationCleaningAdmin
+    <>
+      <TransportWorkspace service="fumigation" />
+      <FumigationCleaningAdmin
       title={isZonal ? 'Zonal Fumigation Dashboard' : 'State Fumigation Dashboard'}
       subtitle={
         isZonal
@@ -18,7 +21,8 @@ const StateFumigationAdminDashboard = () => {
           ? (user?.assigned_zone ? `Zone scope: ${user.assigned_zone}` : 'Zone scope not configured')
           : (user?.assigned_state ? `State scope: ${user.assigned_state}` : 'State scope not configured')
       }
-    />
+      />
+    </>
   );
 };
 

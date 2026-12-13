@@ -1,6 +1,6 @@
 const express = require('express');
 const { body, param } = require('express-validator');
-const { authenticate } = require('../config/middleware/auth');
+const { authenticate, requireNotImpersonating } = require('../config/middleware/auth');
 const validateRequest = require('../config/middleware/validateRequest');
 const tenancyAgreementService = require('../services/tenancyAgreementService');
 const { streamAgreementDocument } = require('../services/tenancyAgreementDocument');
@@ -70,6 +70,18 @@ router.get(
     }
   }
 );
+
+router.post('/:id/confirm-move-in', authenticate, requireNotImpersonating, [param('id').isInt({min:1,max:2147483647})], validateRequest, async (req,res,next) => {
+  if (req.user.user_type !== 'tenant' || req.auth?.impersonation || req.user.impersonation) return res.status(403).json({message:'The tenant must confirm their own move-in.'});
+  try {
+    const { rows } = await require('../config/middleware/database').query(`UPDATE tenancy_agreements
+      SET move_in_confirmed_at=COALESCE(move_in_confirmed_at,NOW()), updated_at=CASE WHEN move_in_confirmed_at IS NULL THEN NOW() ELSE updated_at END
+      WHERE id=$1 AND tenant_id=$2 AND (status='FULLY_EXECUTED' OR move_in_confirmed_at IS NOT NULL)
+      RETURNING move_in_confirmed_at`,[Number(req.params.id),req.user.id]);
+    if (!rows.length) return res.status(404).json({message:'A signed tenancy agreement for this tenant was not found.'});
+    res.json({success:true,data:rows[0]});
+  } catch(error) { next(error); }
+});
 
 // Record that a party has reviewed and accepted the terms (before signing)
 router.post(

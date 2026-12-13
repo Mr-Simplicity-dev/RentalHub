@@ -268,6 +268,7 @@ const FumigationCleaningBookingDetails = () => {
   
   return (
     <div className="min-h-screen bg-gray-50 py-8">
+      <a className="btn btn-secondary m-4 inline-flex" href={'/support?topic=fumigation' + '&booking=' + encodeURIComponent(bookingId)}>Ask the fumigation team</a>
       <div className="max-w-6xl mx-auto px-4">
         {/* Header */}
         <div className="mb-8">

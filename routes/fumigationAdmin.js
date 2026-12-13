@@ -51,6 +51,30 @@ const requireFumigationAdminAccess = (req, res, next) => {
 router.use(authenticate);
 router.use(requireFumigationAdminAccess);
 
+const workspace = require('../services/transportWorkspace').fumigation;
+router.get('/workspace', async (req,res,next) => {
+  try {
+    res.set('Cache-Control','no-store');
+    const scope = workspace.transportScope(req.user);
+    const data = req.query.view === 'messages'
+      ? { tickets: await workspace.listTickets(req.user), can_escalate: scope.level !== 'national' }
+      : await workspace.listAlerts(req.user);
+    res.json({ success:true, data });
+  } catch (error) { if (error.statusCode) return res.status(error.statusCode).json({message:error.message}); next(error); }
+});
+router.post('/workspace/alerts/read', [body('key').isString().isLength({ min:1, max:180 })], validateRequest, async (req,res,next) => {
+  try { await workspace.listAlerts(req.user,req.body.key); res.json({success:true}); }
+  catch (error) { if (error.statusCode) return res.status(error.statusCode).json({message:error.message}); next(error); }
+});
+router.get('/workspace/bookings/:id', [param('id').isInt({min:1,max:2147483647})], validateRequest, async (req,res,next) => {
+  try {
+    const data = await workspace.booking(req.user,Number(req.params.id));
+    if (!data) return res.status(404).json({message:'Fumigation booking not found.'});
+    res.set('Cache-Control','no-store'); res.json({success:true,data});
+  } catch (error) { if (error.statusCode) return res.status(error.statusCode).json({message:error.message}); next(error); }
+});
+
+
 /**
  * GET /api/fumigation-admin/live-tracking
  * Retrieve all active fumigation teams & bookings scoped strictly to the administrator's jurisdiction

@@ -3,14 +3,16 @@ import { FaBell, FaEnvelope } from 'react-icons/fa';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import api from '../../services/api';
 
-const endpoint = '/transportation-admin/workspace';
+const route = service => service === 'fumigation' ? '/fumigation-admin/workspace' : '/transportation-admin/workspace';
+const title = service => service === 'fumigation' ? 'Fumigation & cleaning' : 'Transport';
 const changed = 'rentalhub:transport-alerts-changed';
-export const isTransportDashboard = path => /^\/(?:super-admin\/transportation|admin\/transportation(?:\/(?:state|zonal))?)\/?$/.test(path);
+export const isTransportDashboard = path => /^\/(?:super-admin\/transportation|admin\/transportation(?:\/(?:state|zonal))?|super-admin\/fumigation-cleaning|admin\/fumigation-cleaning(?:\/(?:state|zonal|super))?)\/?$/.test(path);
 
 const request = async (path, config) => (await api.get(path, config)).data.data;
 const errorText = error => error.response?.data?.message || 'Could not load the transport workspace.';
 
-function useAlerts() {
+function useAlerts(service) {
+  const endpoint = route(service);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const refresh = useCallback(async signal => {
@@ -20,7 +22,7 @@ function useAlerts() {
     } catch (error) {
       if (!signal?.aborted) setError(errorText(error));
     }
-  }, []);
+  }, [endpoint]);
   useEffect(() => {
     const controller = new AbortController();
     const load = () => { if (document.visibilityState !== 'hidden') void refresh(controller.signal); };
@@ -41,13 +43,14 @@ function useAlerts() {
 const badge = count => count > 99 ? '99+' : count;
 export function TransportHeaderActions() {
   const { pathname } = useLocation();
-  const { data } = useAlerts();
+  const service = pathname.includes('fumigation-cleaning') ? 'fumigation' : 'transport';
+  const { data } = useAlerts(service);
   return (
     <>
-      <Link to={pathname + '?transportView=messages#transport-workspace'} aria-label="Transport messages" className="rounded-xl p-2.5 text-gray-600 hover:bg-primary-50">
+      <Link to={pathname + '?transportView=messages#transport-workspace'} aria-label={title(service) + ' messages'} className="rounded-xl p-2.5 text-gray-600 hover:bg-primary-50">
         <FaEnvelope aria-hidden="true" />
       </Link>
-      <Link to={pathname + '?transportView=alerts#transport-workspace'} aria-label={'Transport alerts, ' + (data?.unread ?? 0) + ' unread'} className="relative rounded-xl p-2.5 text-gray-600 hover:bg-primary-50">
+      <Link to={pathname + '?transportView=alerts#transport-workspace'} aria-label={title(service) + ' alerts, ' + (data?.unread ?? 0) + ' unread'} className="relative rounded-xl p-2.5 text-gray-600 hover:bg-primary-50">
         <FaBell aria-hidden="true" />
         {data?.unread > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-red-600 px-1.5 text-xs font-semibold text-white">{badge(data.unread)}</span>}
       </Link>
@@ -55,28 +58,27 @@ export function TransportHeaderActions() {
   );
 }
 
-function BookingContext({ id }) {
+function BookingContext({ id, service }) {
   const [booking, setBooking] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
     const controller = new AbortController();
-    request('/transportation-admin/bookings/' + id, { signal: controller.signal })
+    request((service === 'fumigation' ? route(service) + '/bookings/' : '/transportation-admin/bookings/') + id, { signal: controller.signal })
       .then(setBooking).catch(err => { if (!controller.signal.aborted) setError(errorText(err)); });
     return () => controller.abort();
-  }, [id]);
+  }, [id, service]);
   if (error) return <p role="alert">{error}</p>;
   if (!booking) return <p>Loading booking…</p>;
   return (
     <dl className="grid gap-2 rounded-lg bg-slate-50 p-3 text-sm sm:grid-cols-2">
-      <div><dt className="font-semibold">Pickup</dt><dd>{booking.pickup_address}</dd></div>
-      <div><dt className="font-semibold">Destination</dt><dd>{booking.destination_address}</dd></div>
+      {service === 'fumigation' ? <div><dt className="font-semibold">Service address</dt><dd>{booking.service_address}</dd></div> : <><div><dt className="font-semibold">Pickup</dt><dd>{booking.pickup_address}</dd></div><div><dt className="font-semibold">Destination</dt><dd>{booking.destination_address}</dd></div></>}
       <div><dt className="font-semibold">Booking status</dt><dd>{booking.booking_status}</dd></div>
       <div><dt className="font-semibold">Customer</dt><dd>{booking.tenant_name}</dd></div>
     </dl>
   );
 }
 
-function Conversation({ ticket, canEscalate, onEscalated }) {
+function Conversation({ ticket, canEscalate, onEscalated, service }) {
   const [replies, setReplies] = useState(null);
   const [more, setMore] = useState(false);
   const [message, setMessage] = useState('');
@@ -86,12 +88,12 @@ function Conversation({ ticket, canEscalate, onEscalated }) {
   const base = '/support/tickets/' + ticket.id;
   const load = useCallback(async (offset = 0, signal) => {
     try {
-      const { data } = await api.get(base + '/conversation', { params: { workspace: 'transport', limit: 100, offset }, signal });
+      const { data } = await api.get(base + '/conversation', { params: { workspace: service, limit: 100, offset }, signal });
       const list = data.replies || data.data || [];
       setReplies(current => offset ? [...current, ...list] : list);
       setMore(list.length === 100);
     } catch (err) { if (!signal?.aborted) setError(errorText(err)); }
-  }, [base]);
+  }, [base, service]);
   useEffect(() => {
     const controller = new AbortController();
     void load(0, controller.signal);
@@ -102,11 +104,11 @@ function Conversation({ ticket, canEscalate, onEscalated }) {
     setBusy(true); setError('');
     try {
       if (national) {
-        await api.post(base + '/escalate-transport-national', { note: note.trim() });
+        await api.post(base + '/escalate-' + service + '-national', { note: note.trim() });
         setNote('');
         onEscalated();
       } else {
-        await api.post(base + '/reply?workspace=transport', { message: message.trim() });
+        await api.post(base + '/reply?workspace=' + service, { message: message.trim() });
         setMessage('');
         await load();
       }
@@ -117,7 +119,7 @@ function Conversation({ ticket, canEscalate, onEscalated }) {
     <div className="space-y-3 border-t border-slate-200 p-4 text-sm">
       <p className="whitespace-pre-wrap break-words">{ticket.description}</p>
       {ticket.transport_national_note && <p className="rounded bg-amber-50 p-2">National handoff · {ticket.transport_national_note}</p>}
-      {ticket.booking_id && <BookingContext key={ticket.booking_id} id={ticket.booking_id} />}
+      {ticket.booking_id && <BookingContext key={ticket.booking_id} id={ticket.booking_id} service={service} />}
       {error && <p role="alert" className="text-red-700">{error}</p>}
       {!replies && !error && <p>Loading conversation…</p>}
       {replies?.map(reply => (
@@ -144,8 +146,9 @@ function Conversation({ ticket, canEscalate, onEscalated }) {
   );
 }
 
-export default function TransportWorkspace() {
-  const { data, error } = useAlerts();
+export default function TransportWorkspace({ service = 'transport' }) {
+  const endpoint = route(service);
+  const { data, error } = useAlerts(service);
   const [params, setParams] = useSearchParams();
   const view = params.get('transportView');
   const ticketId = Number(params.get('transportTicket'));
@@ -165,7 +168,7 @@ export default function TransportWorkspace() {
     } catch (err) {
       if (!signal?.aborted) setMessageError(errorText(err));
     }
-  }, []);
+  }, [endpoint]);
   useEffect(() => {
     if (view !== 'messages') return undefined;
     const controller = new AbortController();
@@ -183,8 +186,8 @@ export default function TransportWorkspace() {
   return (
     <section id="transport-workspace" className="space-y-3 rounded-xl border bg-white p-4">
       <div className="flex flex-wrap gap-2">
-        <button className="btn btn-secondary inline-flex items-center gap-2" onClick={() => open('messages')}><FaEnvelope aria-hidden="true" /> Transport messages</button>
-        <button className="btn btn-secondary inline-flex items-center gap-2" onClick={() => open('alerts')}><FaBell aria-hidden="true" /> Transport alerts {data?.unread > 0 && <span className="rounded-full bg-red-600 px-2 text-xs text-white">{badge(data.unread)}</span>}</button>
+        <button className="btn btn-secondary inline-flex items-center gap-2" onClick={() => open('messages')}><FaEnvelope aria-hidden="true" />{title(service)} messages</button>
+        <button className="btn btn-secondary inline-flex items-center gap-2" onClick={() => open('alerts')}><FaBell aria-hidden="true" />{title(service)} alerts {data?.unread > 0 && <span className="rounded-full bg-red-600 px-2 text-xs text-white">{badge(data.unread)}</span>}</button>
       </div>
       {view === 'messages' && (
         <div className="space-y-2">
@@ -197,7 +200,7 @@ export default function TransportWorkspace() {
                 <strong className="block">{ticket.subject}</strong>
                 <span className="text-sm text-slate-600">{ticket.customer_name || 'Customer'} · {ticket.booking_id ? 'Booking #' + ticket.booking_id : 'Support ticket #' + ticket.id}</span>
               </button>
-              {ticketId === ticket.id && <Conversation ticket={ticket} canEscalate={messages.can_escalate} onEscalated={() => loadMessages()} />}
+              {ticketId === ticket.id && <Conversation ticket={ticket} canEscalate={messages.can_escalate} onEscalated={() => loadMessages()} service={service} />}
             </div>
           ))}
         </div>
@@ -213,7 +216,7 @@ export default function TransportWorkspace() {
               <span className="block text-sm text-slate-600">{alert.ticket_id ? 'Ticket #' + alert.ticket_id : 'Booking #' + alert.booking_id} · {new Date(alert.at).toLocaleString()}</span>
             </button>
           ))}
-          {bookingId && <BookingContext key={bookingId} id={bookingId} />}
+          {bookingId && <BookingContext key={bookingId} id={bookingId} service={service} />}
         </div>
       )}
     </section>
