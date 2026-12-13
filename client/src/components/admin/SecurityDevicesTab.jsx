@@ -50,7 +50,11 @@ function DeviceHistory({ deviceKey, refresh }) {
     if (!window.confirm(browser ? 'Sign out this browser session?' : 'Remove this app registration and stop its push alerts?')) return;
     setBusy(record.id);
     try {
-      await api.delete('/super/security-devices/' + (browser ? 'sessions/' : 'app-devices/') + record.id);
+      if (browser) {
+        await api.delete(`/super/security-devices/sessions/${record.id}`);
+      } else {
+        await api.delete(`/super/security-devices/app-devices/${record.id}`);
+      }
       toast.success(browser ? 'Browser session signed out.' : 'App registration removed.');
       await Promise.all([load(), refresh()]);
     } catch (error) {
