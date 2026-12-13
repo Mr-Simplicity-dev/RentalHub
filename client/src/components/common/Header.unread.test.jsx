@@ -46,3 +46,37 @@ test('internal message updates the web envelope, bell and inbox link, then clear
   expect(envelope.textContent.trim()).toBe('');
   expect(bell.textContent.trim()).toBe('');
 });
+
+test('notification dropdown searches titles and messages and resets when reopened', async () => {
+  api.get.mockImplementation(async url => ({
+    data: {
+      success: true,
+      data: url === '/notifications'
+        ? [
+            { id: 1, title: 'Rent reminder', message: 'Your payment is due', is_read: true },
+            { id: 2, title: 'Viewing confirmed', message: 'Meet Amina at Ikeja', is_read: true },
+          ]
+        : url === '/notifications/unread/activity' ? counts : {},
+    },
+  }));
+  await act(async () => root.render(
+    <MemoryRouter><SocketContext.Provider value={{ socket }}><Header /></SocketContext.Provider></MemoryRouter>,
+  ));
+  const view = within(host);
+  const bell = host.querySelector('[data-tour-id="header-notifications"] button');
+  await act(async () => fireEvent.click(bell));
+  const search = view.getByRole('searchbox', { name: 'Search notifications' });
+  expect(view.getByText('Rent reminder')).toBeTruthy();
+
+  await act(async () => fireEvent.change(search, { target: { value: 'AMINA ikeja' } }));
+  expect(view.getByText('Viewing confirmed')).toBeTruthy();
+  expect(view.queryByText('Rent reminder')).toBeNull();
+
+  await act(async () => fireEvent.change(search, { target: { value: 'unknown' } }));
+  expect(view.getByText('No matching notifications')).toBeTruthy();
+
+  await act(async () => fireEvent.click(bell));
+  await act(async () => fireEvent.click(bell));
+  expect(view.getByRole('searchbox', { name: 'Search notifications' }).value).toBe('');
+  expect(view.getByText('Rent reminder')).toBeTruthy();
+});

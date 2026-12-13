@@ -1,3 +1,4 @@
+import { NotificationSearchField, useNotificationSearch } from './NotificationSearch';
 import { entryFor } from '../../propertyProtection/workflow.cjs';
 import AssistedRegistrationCard from '../admin/AssistedRegistrationCard';
 import UserAvatar from './UserAvatar';
@@ -82,6 +83,7 @@ const Header = () => {
   });
     const [showNotifications, setShowNotifications] = useState(false);
     const [notifications, setNotifications] = useState([]);
+  const { query: notificationQuery, setQuery: setNotificationQuery, visibleNotifications, isSearching } = useNotificationSearch(notifications, showNotifications);
     const [notifUnreadCount, setNotifUnreadCount] = useState(0);
     const [unreadTotal, setUnreadTotal] = useState(0);
     const [unreadMessages, setUnreadMessages] = useState(0);
@@ -581,14 +583,15 @@ return (
                     {unreadMessages > 0 && <Link to="/messages" onClick={() => setShowNotifications(false)} className="flex items-center justify-between gap-3 border-b border-slate-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-900">
                       <span>{t('header.unread_messages', '{{count}} unread messages', { count: unreadMessages })}</span><FaEnvelope />
                     </Link>}
+                    <NotificationSearchField value={notificationQuery} onChange={setNotificationQuery} />
                     <div className="flex-1 overflow-y-auto">
-                      {notifications.length === 0 ? (
+                      {visibleNotifications.length === 0 ? (
                         <div className="px-4 py-8 text-center">
                           <FaBell className="mx-auto mb-2 text-2xl text-gray-300" />
-                          <p className="text-sm text-gray-500">{t('header.no_notifications')}</p>
+                          <p className="text-sm text-gray-500">{isSearching ? t('header.no_matching_notifications', 'No matching notifications') : t('header.no_notifications')}</p>
                         </div>
                       ) : (
-                        notifications.map((notif) => (
+                        visibleNotifications.map((notif) => (
                           <div
                             key={notif.id}
                             className={`cursor-pointer border-b border-gray-50 px-4 py-3 transition-colors hover:bg-gray-50 ${

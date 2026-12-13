@@ -1,3 +1,4 @@
+import { NotificationSearchField, useNotificationSearch } from '../../components/common/NotificationSearch';
 import AdminDashboardGate from '../../components/admin/AdminDashboardGate';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { NavLink, Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -157,6 +158,7 @@ const AdminLayoutContent = () => {
   const previousRouteRef = useRef('');
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState([]);
+  const { query: notificationQuery, setQuery: setNotificationQuery, visibleNotifications, isSearching } = useNotificationSearch(notifications, showNotifications);
   const [notifUnreadCount, setNotifUnreadCount] = useState(0);
   const [notifUnreadMessages, setNotifUnreadMessages] = useState(0);
   const [selectedNotification, setSelectedNotification] = useState(null);
@@ -1807,14 +1809,15 @@ const AdminLayoutContent = () => {
                 </button>
               )}
             </div>
+            <NotificationSearchField value={notificationQuery} onChange={setNotificationQuery} />
             <div className="flex-1 overflow-y-auto">
-              {notifications.length === 0 ? (
+              {visibleNotifications.length === 0 ? (
                 <div className="px-4 py-8 text-center">
                   <FaBell className="mx-auto mb-2 text-2xl text-gray-300" />
-                  <p className="text-sm text-gray-500">{t('header.no_notifications')}</p>
+                  <p className="text-sm text-gray-500">{isSearching ? t('header.no_matching_notifications', 'No matching notifications') : t('header.no_notifications')}</p>
                 </div>
               ) : (
-                notifications.map((notif) => (
+                visibleNotifications.map((notif) => (
                   <div
                     key={notif.id}
                     className={`cursor-pointer border-b border-gray-50 px-4 py-3 transition-colors hover:bg-gray-50 ${!notif.is_read ? 'bg-primary-50/40' : ''}`}
