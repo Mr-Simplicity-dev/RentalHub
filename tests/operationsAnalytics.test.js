@@ -74,3 +74,48 @@ test('fumigation stays scoped and analytics distinguishes records, staff and sus
     assert.throws(()=>fumigation.transportScope({user_type:'super_transportation_admin'}),{statusCode:403});
   } finally { await db.close(); }
 });
+
+test('overdue queues use the current stage, show total wait, and omit completed and deleted records', async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      CREATE TABLE users (id INT, full_name TEXT, is_active BOOL DEFAULT TRUE, deleted_at TIMESTAMPTZ);
+      INSERT INTO users VALUES (1,'Tenant',TRUE,NULL),(2,'Agent',TRUE,NULL),(3,'Deleted',FALSE,NOW()),
+        (4,'Paid applicant',TRUE,NULL),(5,'Lawyer',TRUE,NULL),(6,'Assigned client',TRUE,NULL);
+      CREATE TABLE tenancy_adjustment_requests (id INT, tenant_id INT, request_type TEXT, status TEXT, requested_at TIMESTAMPTZ, enabled_at TIMESTAMPTZ);
+      INSERT INTO tenancy_adjustment_requests VALUES
+        (1,1,'grace_period','enabled',NOW()-INTERVAL '4 days',NOW()-INTERVAL '49 hours'),
+        (2,1,'grace_period','enabled',NOW()-INTERVAL '4 days',NOW()-INTERVAL '1 hour'),
+        (3,1,'grace_period','approved',NOW()-INTERVAL '4 days',NULL),
+        (4,3,'grace_period','pending_admin_review',NOW()-INTERVAL '4 days',NULL);
+      CREATE TABLE role_state_migration_requests (id INT, user_id INT, requested_at TIMESTAMPTZ, status TEXT,
+        outgoing_status TEXT, incoming_status TEXT, from_state TEXT, to_state TEXT);
+      INSERT INTO role_state_migration_requests VALUES
+        (1,2,NOW()-INTERVAL '4 days','pending','approved','pending','Lagos','FCT'),
+        (2,2,NOW()-INTERVAL '2 days','pending','pending','pending','Lagos','FCT');
+      CREATE TABLE legal_support_requests (id INT, client_user_id INT, created_at TIMESTAMPTZ, status TEXT, assigned_lawyer_id INT);
+      INSERT INTO legal_support_requests VALUES
+        (1,1,NOW()-INTERVAL '2 days','pending',NULL),(2,1,NOW()-INTERVAL '2 days','pending',5);
+      CREATE TABLE platform_lawyer_transfer_requests (id INT, client_user_id INT, created_at TIMESTAMPTZ, status TEXT,
+        from_lawyer_id INT, client_state TEXT);
+      INSERT INTO platform_lawyer_transfer_requests VALUES (1,2,NOW()-INTERVAL '3 days','pending',5,'Lagos');
+      CREATE TABLE payments (user_id INT, completed_at TIMESTAMPTZ, created_at TIMESTAMPTZ, payment_type TEXT, payment_status TEXT);
+      INSERT INTO payments VALUES (4,NOW()-INTERVAL '4 days',NOW(),'lawyer_access_fee','completed'),
+        (4,NOW()-INTERVAL '3 days',NOW(),'lawyer_access_fee','completed'),
+        (6,NOW()-INTERVAL '3 days',NOW(),'lawyer_access_fee','completed');
+      CREATE TABLE legal_authorizations (client_user_id INT, lawyer_user_id INT, property_id INT, status TEXT, granted_by INT);
+      INSERT INTO legal_authorizations VALUES (6,5,NULL,'active',5);
+    `);
+    const grace = await analytics.getOverdueServiceRequests('grace', 1, db);
+    assert.equal(grace.total, 1);
+    assert.equal(grace.requests[0].stage, 'Awaiting landlord');
+    assert.ok(grace.requests[0].waited_minutes >= 4 * 1440);
+    const migration = await analytics.getOverdueServiceRequests('migration', 1, db);
+    assert.equal(migration.total, 1);
+    assert.equal(migration.requests[0].stage, 'Awaiting destination state');
+    const lawyer = await analytics.getOverdueServiceRequests('lawyer', 1, db);
+    assert.deepEqual(lawyer.requests.map(row => row.id), ['coverage-4','transfer-1','request-1']);
+    assert.deepEqual((await analytics.getOverdueServiceRequests('lawyer', 2, db)).requests, []);
+    await assert.rejects(analytics.getOverdueServiceRequests('constructor', 1, db), { statusCode: 400 });
+  } finally { await db.close(); }
+});

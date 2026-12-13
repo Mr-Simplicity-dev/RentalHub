@@ -98,6 +98,67 @@ async function getClientServiceAnalytics(range, database = db) {
   `,[range]);
   return rows[0];
 }
+
+const OVERDUE_HOURS = { grace: 48, migration: 72, lawyer: 24 };
+const OVERDUE_PAGE_SIZE = 25;
+
+async function getOverdueServiceRequests(group, page, database = db) {
+  const queueQueries = {
+    grace: `
+      SELECT r.id::text AS id, r.tenant_id AS user_id, r.requested_at::timestamptz AS started_at,
+        CASE WHEN r.status='enabled' THEN COALESCE(r.enabled_at,r.requested_at) ELSE r.requested_at END::timestamptz AS stage_started_at,
+        CASE WHEN r.status='enabled' THEN 'Awaiting landlord' ELSE 'Awaiting admin' END AS stage,
+        NULL::text AS from_state, NULL::text AS to_state
+      FROM tenancy_adjustment_requests r
+      WHERE r.request_type='grace_period' AND r.status IN ('pending_admin_review','enabled')`,
+    migration: `
+      SELECT r.id::text, r.user_id, r.requested_at::timestamptz, r.requested_at::timestamptz,
+        CASE WHEN r.outgoing_status='pending' AND r.incoming_status='pending' THEN 'Awaiting both state teams'
+          WHEN r.outgoing_status='pending' THEN 'Awaiting current state'
+          WHEN r.incoming_status='pending' THEN 'Awaiting destination state'
+          ELSE 'Awaiting final review' END,
+        r.from_state, r.to_state
+      FROM role_state_migration_requests r WHERE r.status='pending'`,
+    lawyer: `
+      SELECT 'request-'||r.id, r.client_user_id, r.created_at::timestamptz, r.created_at::timestamptz,
+        'Awaiting lawyer assignment', NULL::text, NULL::text
+      FROM legal_support_requests r WHERE r.status='pending' AND r.assigned_lawyer_id IS NULL
+      UNION ALL
+      SELECT 'transfer-'||t.id, t.client_user_id, t.created_at, t.created_at,
+        CASE WHEN t.from_lawyer_id IS NULL THEN 'Awaiting first assignment approval' ELSE 'Awaiting transfer approval' END,
+        NULL::text, t.client_state
+      FROM platform_lawyer_transfer_requests t WHERE t.status='pending'
+      UNION ALL
+      SELECT 'coverage-'||p.user_id, p.user_id, MIN(COALESCE(p.completed_at,p.created_at))::timestamptz,
+        MIN(COALESCE(p.completed_at,p.created_at))::timestamptz, 'Paid, awaiting lawyer assignment', NULL::text, NULL::text
+      FROM payments p WHERE p.payment_type='lawyer_access_fee' AND p.payment_status='completed'
+        AND NOT EXISTS (SELECT 1 FROM legal_authorizations a JOIN users lawyer ON lawyer.id=a.lawyer_user_id
+          WHERE a.client_user_id=p.user_id AND a.property_id IS NULL AND a.status='active'
+            AND a.granted_by=a.lawyer_user_id AND lawyer.is_active AND lawyer.deleted_at IS NULL)
+        AND NOT EXISTS (SELECT 1 FROM platform_lawyer_transfer_requests t WHERE t.client_user_id=p.user_id AND t.status='pending')
+      GROUP BY p.user_id`,
+  };
+  const sql = queueQueries[group];
+  const overdueHours = OVERDUE_HOURS[group];
+  if (!Number.isInteger(overdueHours) || !Number.isSafeInteger(page) || page < 1) {
+    throw Object.assign(new Error('Choose a valid overdue queue and page.'), { statusCode: 400 });
+  }
+  const { rows } = await database.query(`
+    WITH requests(id,user_id,started_at,stage_started_at,stage,from_state,to_state) AS (${sql}),
+    overdue AS (
+      SELECT r.id, r.user_id, u.full_name, r.stage, r.from_state, r.to_state,
+        FLOOR(EXTRACT(EPOCH FROM (NOW()-r.started_at))/60)::int AS waited_minutes
+      FROM requests r JOIN users u ON u.id=r.user_id
+      WHERE u.deleted_at IS NULL AND r.stage_started_at <= NOW()-make_interval(hours=>$1)
+    ), page_rows AS (
+      SELECT * FROM overdue ORDER BY waited_minutes DESC,id LIMIT $2 OFFSET $3
+    )
+    SELECT (SELECT COUNT(*)::int FROM overdue) AS total,
+      COALESCE((SELECT json_agg(page_rows ORDER BY waited_minutes DESC,id) FROM page_rows),'[]'::json) AS requests
+  `, [overdueHours, OVERDUE_PAGE_SIZE, (page-1)*OVERDUE_PAGE_SIZE]);
+  return { ...rows[0], overdue_hours: overdueHours, page, page_size: OVERDUE_PAGE_SIZE };
+}
+
 async function getRoster() {
   const [members, teams] = await Promise.all([
     db.query(`SELECT r.user_id, u.full_name, r.team_id, COALESCE(t.company_name, lead.full_name) AS team_name
@@ -118,4 +179,4 @@ async function setRosterMember(userId, teamId, actorId) {
   return rows[0];
 }
 
-module.exports = { getOperationsAnalytics, getClientServiceAnalytics, getRoster, setRosterMember };
+module.exports = { getOverdueServiceRequests, getOperationsAnalytics, getClientServiceAnalytics, getRoster, setRosterMember };

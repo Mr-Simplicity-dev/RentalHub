@@ -449,6 +449,16 @@ const operationsMfa = require('../config/utils/twoFactor').requirePrivilegedMfa;
 router.get('/analytics/fumigator-roster', authenticate, requireSuperAdmin, async (req,res,next) => {
   try { res.set('Cache-Control','no-store'); res.json({success:true,data:await operationsAnalytics.getRoster()}); } catch (error) { next(error); }
 });
+router.get('/analytics/overdue/:group', authenticate, requireSuperAdmin, operationsMfa, async (req, res, next) => {
+  try {
+    const data = await operationsAnalytics.getOverdueServiceRequests(req.params.group, Number(req.query.page ?? 1));
+    res.set('Cache-Control', 'no-store, private');
+    res.json({ success: true, data });
+  } catch (error) {
+    if (error.statusCode === 400) return res.status(400).json({ success: false, message: error.message });
+    next(error);
+  }
+});
 router.put('/analytics/fumigator-roster/:id', authenticate, requireSuperAdmin, operationsMfa, async (req,res,next) => {
   try {
     const id=Number(req.params.id), team=Number(req.body.team_id);
