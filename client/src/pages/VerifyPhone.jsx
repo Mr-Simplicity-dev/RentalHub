@@ -15,6 +15,7 @@ const VerifyPhone = () => {
   const [otp, setOtp] = useState('');
   const [sent, setSent] = useState(false);
   const [delivery, setDelivery] = useState(null);
+  const [deliveryRequestedAt, setDeliveryRequestedAt] = useState(0);
   const [loading, setLoading] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
 
@@ -50,7 +51,8 @@ const VerifyPhone = () => {
         setSent(true);
         setTimeLeft(OTP_DURATION); // reset timer
         setOtp('');
-        setDelivery('The SMS request was accepted. Waiting for delivery confirmation.');
+        setDelivery('pending');
+        setDeliveryRequestedAt(Date.now());
       } else {
         toast.error(res.data.message || t('verify_phone.send_failed'));
       }
@@ -61,14 +63,28 @@ const VerifyPhone = () => {
     }
   };
 
-  const checkDelivery = async () => {
-    try {
-      const { data } = await api.get('/auth/phone-otp-delivery');
-      setDelivery(data.data.status === 'delivered' ? 'The SMS provider confirmed delivery.'
-        : data.data.status === 'failed' ? 'The SMS provider could not deliver the code.'
-        : 'Delivery has not been confirmed yet.');
-    } catch { setDelivery('Could not check delivery right now.'); }
-  };
+  useEffect(() => {
+    if (!deliveryRequestedAt) return;
+    let active = true;
+    let timer;
+    const check = async () => {
+      if (!active || Date.now() - deliveryRequestedAt >= OTP_DURATION * 1000) return;
+      if (!document.hidden) {
+        try {
+          const { data } = await api.get('/auth/phone-otp-delivery');
+          if (!active) return;
+          const status = data.data.status;
+          if (status === 'delivered' || status === 'failed') {
+            setDelivery(status);
+            return;
+          }
+        } catch {}
+      }
+      if (active) timer = setTimeout(check, 5000);
+    };
+    timer = setTimeout(check, 5000);
+    return () => { active = false; clearTimeout(timer); };
+  }, [deliveryRequestedAt]);
 
   const verifyOtp = async () => {
     if (!otp) {
@@ -180,8 +196,11 @@ const VerifyPhone = () => {
                   {loading ? t('verify_phone.verifying') : t('verify_phone.verify')}
                 </button>
 
-                <p role="status" className="text-center text-sm text-gray-600">{delivery}</p>
-                <button type="button" className="btn btn-outline w-full" onClick={checkDelivery}>Check delivery</button>
+                <p role="status" className="text-center text-sm text-gray-600">
+                  {delivery === 'delivered' ? t('verify_phone.delivery_confirmed', 'SMS delivered')
+                    : delivery === 'failed' ? t('verify_phone.delivery_failed', 'SMS delivery failed')
+                    : t('verify_phone.delivery_pending', 'SMS delivery pending')}
+                </p>
                 <div className="text-center text-sm text-gray-500">
                   {timeLeft > 0 ? (
                     <>{t('verify_phone.expires_in')}{formatTime(timeLeft)}</>
