@@ -27,7 +27,7 @@ const AdminDashboard = () => {
   const isLgaSupportAdmin = role === 'lga_support_admin';
   const isZonalAdmin = role === 'zonal_admin';
   const dashboardTitle = isLgaSupportAdmin
-    ? 'LGA Support Dashboard'
+    ? 'Customer Support'
     : isZonalAdmin
     ? 'Zonal Admin Dashboard'
     : isLgaOperationsAdmin

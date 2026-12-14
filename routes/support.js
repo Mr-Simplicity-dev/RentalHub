@@ -620,7 +620,7 @@ const resolveSupportDashboardScope = (user = {}) => {
     return { level: 'state', assignedState, assignedCity: null };
   }
 
-  if (role === 'zonal_admin') {
+  if (role === 'zonal_admin' || role === 'zonal_support_admin') {
     if (!assignedZone) {
       const error = new Error('Zonal admin account is missing assigned_zone');
       error.statusCode = 403;
@@ -3712,100 +3712,67 @@ router.patch('/admin-pool/:userId/lead', authenticate, requireSupportAdmin, [
 
 // ─── Admin dashboard summary ──────────────────────────────────────────────
 
-router.get('/admin/dashboard', authenticate, requireSupportAdmin, async (req, res) => {
+router.get('/admin/dashboard', authenticate, (req, res, next) => {
+  if (normalizeText(req.user.user_type) === 'zonal_support_admin') return next();
+  return requireSupportAdmin(req, res, next);
+}, async (req, res) => {
   try {
     const scope = resolveSupportDashboardScope(req.user);
-    const params = [];
-    const scopeClauses = [];
-
-    if (scope.assignedState) {
-      params.push(scope.assignedState);
-      scopeClauses.push(
-        `LOWER(TRIM(st.state)) = LOWER(TRIM($${params.length}))`
-      );
-    }
-    if (scope.assignedCity) {
-      params.push(scope.assignedCity);
-      scopeClauses.push(
-        `LOWER(TRIM(st.lga)) = LOWER(TRIM($${params.length}))`
-      );
+    const isZonalSupport = normalizeText(req.user.user_type) === 'zonal_support_admin';
+    let where = [], params = [];
+    if (isZonalSupport) {
+      const inbox = require('../services/whatsappSupportService').getInboxScope(req.user);
+      where = inbox.where;
+      params = inbox.args;
+    } else {
+      addSupportTicketScope(where, params, req.user);
     }
 
-    if (scope.level === 'super') {
-      const result = await db.query(`
-        SELECT
-          COUNT(*) FILTER (WHERE st.status = 'open') AS open_tickets,
-          COUNT(*) FILTER (WHERE st.status = 'in_progress') AS in_progress_tickets,
-          COUNT(*) FILTER (WHERE st.status = 'resolved') AS closed_tickets,
-          COUNT(*) FILTER (WHERE st.escalation_status <> 'none') AS escalated_tickets,
-          ROUND(AVG(EXTRACT(EPOCH FROM (COALESCE(st.resolved_at, CURRENT_TIMESTAMP) - st.created_at))/3600)::numeric, 1) AS avg_response_hours
-        FROM support_tickets st
-      `);
-      const poolResult = await db.query(`
-        SELECT COUNT(*)::int AS total_admins FROM users
-        WHERE user_type IN ('lga_support_admin','state_support_admin','super_support_admin')
-          AND deleted_at IS NULL AND account_suspended_at IS NULL
-      `);
-      return res.json({
-        success: true,
-        level: scope.level,
-        dashboard: {
-          open_tickets: Number(result.rows[0]?.open_tickets || 0),
-          in_progress_tickets: Number(result.rows[0]?.in_progress_tickets || 0),
-          closed_tickets: Number(result.rows[0]?.closed_tickets || 0),
-          escalated_tickets: Number(result.rows[0]?.escalated_tickets || 0),
-          avg_response_hours: result.rows[0]?.avg_response_hours || '-',
-          total_admins: Number(poolResult.rows[0]?.total_admins || 0),
-        },
-      });
-    }
-
-    const result = await db.query(`
-      SELECT
-        COUNT(*) FILTER (WHERE st.status = 'open') AS open_tickets,
-        COUNT(*) FILTER (WHERE st.status = 'in_progress') AS in_progress_tickets,
-        COUNT(*) FILTER (WHERE st.status = 'resolved') AS closed_tickets,
-        COUNT(*) FILTER (WHERE st.escalation_status <> 'none') AS escalated_tickets,
+    const { rows: [tickets] } = await db.query(
+      `SELECT COUNT(*)::int AS total_tickets,
+        COUNT(*) FILTER (WHERE st.status = 'open')::int AS open_tickets,
+        COUNT(*) FILTER (WHERE st.status IN ('in_progress','pending'))::int AS in_progress_tickets,
+        COUNT(*) FILTER (WHERE st.status IN ('resolved','closed'))::int AS closed_tickets,
+        COUNT(*) FILTER (WHERE st.escalation_status <> 'none' OR st.whatsapp_escalation_stage IN ('state','zonal','super_support','super_admin'))::int AS escalated_tickets,
+        COUNT(*) FILTER (WHERE st.assigned_to IS NULL AND st.status NOT IN ('resolved','closed'))::int AS unassigned_tickets,
         ROUND(AVG(EXTRACT(EPOCH FROM (COALESCE(st.resolved_at, CURRENT_TIMESTAMP) - st.created_at))/3600)::numeric, 1) AS avg_response_hours
        FROM support_tickets st
-       WHERE ${scopeClauses.join(' AND ')}
-    `, params);
-
-    const poolParams = [scope.assignedState];
-    const poolClauses = [
-      `LOWER(TRIM(assigned_state)) = LOWER(TRIM($1))`,
-    ];
-    if (scope.assignedCity) {
-      poolParams.push(scope.assignedCity);
-      poolClauses.push(`LOWER(TRIM(assigned_city)) = LOWER(TRIM($2))`);
-    }
-    const poolResult = await db.query(
-      `SELECT COUNT(*)::int AS pool_admins
-       FROM users
-       WHERE user_type IN ('lga_support_admin','state_support_admin')
-         AND ${poolClauses.join(' AND ')}
-         AND deleted_at IS NULL
-         AND account_suspended_at IS NULL`,
-      poolParams
+       ${where.length ? 'WHERE ' + where.join(' AND ') : ''}`, params
     );
 
-    res.json({
-      success: true,
-      level: scope.level,
-      dashboard: {
-        open_tickets: Number(result.rows[0]?.open_tickets || 0),
-        in_progress_tickets: Number(result.rows[0]?.in_progress_tickets || 0),
-        closed_tickets: Number(result.rows[0]?.closed_tickets || 0),
-        escalated_tickets: Number(result.rows[0]?.escalated_tickets || 0),
-        avg_response_hours: result.rows[0]?.avg_response_hours || '-',
-        pool_admins: Number(poolResult.rows[0]?.pool_admins || 0),
-      },
-    });
+    const poolParams = [];
+    const poolWhere = ["user_type IN ('lga_support_admin','state_support_admin','zonal_support_admin','super_support_admin')",
+      'deleted_at IS NULL', 'account_suspended_at IS NULL'];
+    if (scope.level === 'zone') {
+      poolParams.push(scope.states.map(normalizeStateName), scope.assignedZone.toLowerCase().replace(/[^a-z0-9]/g, ''));
+      poolWhere.push(`(regexp_replace(LOWER(TRIM(COALESCE(assigned_zone,''))), '[^a-z0-9]+', '', 'g')=$2
+        OR CASE WHEN LOWER(TRIM(COALESCE(assigned_state,''))) IN ('fct', 'abuja') THEN 'federal capital territory'
+          ELSE regexp_replace(LOWER(TRIM(COALESCE(assigned_state,''))), '\\s+state$', '') END = ANY($1::text[]))`);
+    } else if (scope.assignedState) {
+      poolParams.push(scope.assignedState);
+      poolWhere.push('LOWER(TRIM(assigned_state)) = LOWER(TRIM($1))');
+      if (scope.assignedCity) {
+        poolParams.push(scope.assignedCity);
+        poolWhere.push('LOWER(TRIM(assigned_city)) = LOWER(TRIM($2))');
+      }
+    }
+
+    const { rows: [pool] } = await db.query(
+      `SELECT COUNT(*)::int AS pool_admins FROM users WHERE ${poolWhere.join(' AND ')}`, poolParams
+    );
+    const poolAdmins = pool?.pool_admins ?? 0;
+    const dashboard = {
+      ...tickets, pool_admins: poolAdmins,
+      ...(scope.level === 'super' ? { total_admins: poolAdmins } : {}),
+      avg_response_hours: tickets?.avg_response_hours ?? '-',
+    };
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, level: scope.level, dashboard });
   } catch (error) {
     req.logger.error('Admin dashboard error:', error);
     res.status(error.statusCode || 500).json({
       success: false,
-      message: error.message || 'Failed to load dashboard',
+      message: error.statusCode ? error.message : 'Failed to load dashboard',
     });
   }
 });

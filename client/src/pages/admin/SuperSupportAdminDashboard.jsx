@@ -1,3 +1,4 @@
+import CustomerSupportTicketReport from '../../components/admin/CustomerSupportTicketReport';
 import PropertyProtectionEntry from '../../components/common/PropertyProtectionEntry';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import CommissionWithdrawalBanner from '../../components/admin/CommissionWithdrawalBanner';
@@ -689,7 +690,7 @@ const SuperSupportAdminDashboard = () => {
   if (loading) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-        Loading support dashboard...
+        Loading Customer Support…
       </div>
     );
   }
@@ -706,7 +707,8 @@ const SuperSupportAdminDashboard = () => {
       <div className="mx-auto max-w-7xl">
         <div className="space-y-6">
       <div className="mb-8 text-center">
-        <h1 className="text-3xl font-bold text-gray-900">Super Support Dashboard</h1>
+        <h1 className="text-3xl font-bold text-gray-900">Customer Support</h1>
+          <p className="mt-1 text-sm font-semibold text-gray-700">National Support</p>
         <p className="mt-1 text-gray-600">
           Operational overview for queue approvals, ticket resolution, and system alert monitoring.
         </p>
@@ -802,6 +804,7 @@ const SuperSupportAdminDashboard = () => {
       {/* Overview Tab */}
       {activeTab === 'overview' && (
         <div className="super-support-overview-section space-y-6">
+          <CustomerSupportTicketReport />
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -827,10 +830,6 @@ const SuperSupportAdminDashboard = () => {
                 <p className="text-xs font-medium text-amber-700">Pending Approvals</p>
                 <p className="mt-2 text-2xl font-bold text-amber-800">{dashboardData?.overview?.pendingApprovals || 0}</p>
               </div>
-              <div className="rounded-lg border border-slate-200 bg-green-50 p-4">
-                <p className="text-xs font-medium text-green-700">Resolved Tickets</p>
-                <p className="mt-2 text-2xl font-bold text-green-800">{dashboardData?.overview?.resolvedTickets || 0}</p>
-              </div>
               <div className="rounded-lg border border-slate-200 bg-red-50 p-4">
                 <p className="text-xs font-medium text-red-700">Active Alerts</p>
                 <p className="mt-2 text-2xl font-bold text-red-800">{dashboardData?.overview?.activeAlerts || 0}</p>
@@ -841,10 +840,6 @@ const SuperSupportAdminDashboard = () => {
               <div className="rounded-lg border border-slate-200 p-4">
                 <p className="text-xs font-medium text-slate-500">System Health</p>
                 <p className="mt-2 text-xl font-semibold text-slate-900">{dashboardData?.overview?.systemHealth || 'N/A'}</p>
-              </div>
-              <div className="rounded-lg border border-slate-200 p-4">
-                <p className="text-xs font-medium text-slate-500">Avg Response Time</p>
-                <p className="mt-2 text-xl font-semibold text-slate-900">{dashboardData?.overview?.responseTime || 'N/A'}</p>
               </div>
             </div>
 

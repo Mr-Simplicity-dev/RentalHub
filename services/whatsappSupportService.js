@@ -55,6 +55,26 @@ const stateSql=alias=>`CASE WHEN LOWER(TRIM(COALESCE(${alias}.assigned_state,'')
 const lgaSql=alias=>`regexp_replace(regexp_replace(LOWER(TRIM(COALESCE(${alias}.assigned_city,''))), '[^a-z0-9]+', '', 'g'), 'lga$', '')`;
 const ticketStateSql=alias=>`CASE WHEN LOWER(TRIM(COALESCE(${alias}.state,''))) IN ('fct','abuja') THEN 'federal capital territory' ELSE regexp_replace(LOWER(TRIM(COALESCE(${alias}.state,''))), '\\s+state$', '') END`;
 const ticketLgaSql=alias=>`regexp_replace(regexp_replace(LOWER(TRIM(COALESCE(${alias}.lga,''))), '[^a-z0-9]+', '', 'g'), 'lga$', '')`;
+const getInboxScope = actor => {
+ if(!STAFF.has(actor?.user_type))fail(403,'Support staff access required.');
+ const args=[],where=['st.whatsapp_phone IS NOT NULL'];
+ if(!SENIOR.has(actor.user_type)){
+  const stage=ROLE_STAGE[actor.user_type];
+  if(!stage)where.push('FALSE');
+  else{
+   args.push(stage);where.push('st.whatsapp_escalation_stage=$'+args.length);
+   if(stage==='lga'||stage==='state'){
+    args.push(stateKey(actor.assigned_state));where.push(ticketStateSql('st')+'=$'+args.length);
+    if(stage==='lga'){args.push(lgaComparisonKey(actor.assigned_city));where.push(ticketLgaSql('st')+'=$'+args.length);}
+   }else if(stage==='zonal'){
+    const zone=canonicalZone(actor.assigned_zone),states=zone?ZONE_STATES[zone].map(stateKey):[];
+    if(states.length){args.push(states);where.push(ticketStateSql('st')+'=ANY($'+args.length+'::text[])');}
+    else where.push('FALSE');
+   }
+  }
+ }
+ return { where, args };
+};
 async function stageAgents(queryable,ticket,stage){
  const role=STAGE_ROLE[stage];
  if(!role)return[];
@@ -196,23 +216,7 @@ function createService({db,send,sendTyping=async()=>false,notify,audit,env=proce
   }
  };
  const list=async(actor,filters={})=>{
-  if(!STAFF.has(actor?.user_type))fail(403,'Support staff access required.');
-  const args=[],where=['st.whatsapp_phone IS NOT NULL'];
-  if(!SENIOR.has(actor.user_type)){
-   const stage=ROLE_STAGE[actor.user_type];
-   if(!stage)where.push('FALSE');
-   else{
-    args.push(stage);where.push('st.whatsapp_escalation_stage=$'+args.length);
-    if(stage==='lga'||stage==='state'){
-     args.push(stateKey(actor.assigned_state));where.push(ticketStateSql('st')+'=$'+args.length);
-     if(stage==='lga'){args.push(lgaComparisonKey(actor.assigned_city));where.push(ticketLgaSql('st')+'=$'+args.length);}
-    }else if(stage==='zonal'){
-     const zone=canonicalZone(actor.assigned_zone),states=zone?ZONE_STATES[zone].map(stateKey):[];
-     if(states.length){args.push(states);where.push(ticketStateSql('st')+'=ANY($'+args.length+'::text[])');}
-     else where.push('FALSE');
-    }
-   }
-  }
+  const { where, args } = getInboxScope(actor);
   if(['open','in_progress','pending','resolved','closed'].includes(filters.status)){args.push(filters.status);where.push('st.status=$'+args.length);}
   if(filters.assigned==='me'){args.push(actor.id);where.push('st.assigned_to=$'+args.length);}
   if(filters.q){args.push('%'+clean(filters.q).slice(0,100)+'%');where.push('(st.subject ILIKE $'+args.length+' OR CAST(st.id AS TEXT) ILIKE $'+args.length+')');}
@@ -313,4 +317,4 @@ function createService({db,send,sendTyping=async()=>false,notify,audit,env=proce
 }
 let instance;
 const getService=()=>instance||(instance=createService({db:require('../config/middleware/database'),send:require('../config/utils/whatsappService').sendWhatsAppText,sendTyping:require('../config/utils/whatsappService').sendWhatsAppTyping,notify:(...args)=>require('../config/utils/notificationService').createNotification(...args),audit:require('../config/utils/auditLogger').logAction}));
-module.exports={createService,windowOpen,manualPolicy,canAccess,optedCommand,parseLocation,STAFF,ROUTING_STAGES,stageAgents,assignNextStage,...Object.fromEntries(['webhook','list','history','messageById','update','reply','typing'].map(name=>[name,(...args)=>getService()[name](...args)]))};
+module.exports={createService,getInboxScope,windowOpen,manualPolicy,canAccess,optedCommand,parseLocation,STAFF,ROUTING_STAGES,stageAgents,assignNextStage,...Object.fromEntries(['webhook','list','history','messageById','update','reply','typing'].map(name=>[name,(...args)=>getService()[name](...args)]))};

@@ -1,3 +1,4 @@
+import CustomerSupportTicketReport from '../../components/admin/CustomerSupportTicketReport';
 import PropertyProtectionEntry from '../../components/common/PropertyProtectionEntry';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { FaArrowDown, FaArrowUp, FaCheckCircle, FaTimesCircle } from 'react-icons/fa';
@@ -219,7 +220,8 @@ const StateSupportAdminDashboard = () => {
       <section className="state-support-stats-section">
         <div className="mb-8 text-center">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">State Support Admin Dashboard</h1>
+            <h1 className="text-3xl font-bold text-gray-900">Customer Support</h1>
+          <p className="mt-1 text-sm font-semibold text-gray-700">State Support</p>
             <p className="mt-1 text-gray-600">
               Outgoing and incoming migration decisions for {user?.assigned_state || 'your assigned state'}.
             </p>
@@ -291,6 +293,7 @@ const StateSupportAdminDashboard = () => {
 
       {activeTab === 'overview' && (
       <>
+      <CustomerSupportTicketReport />
       <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <article className="rounded-xl bg-white p-5 shadow">
           <p className="text-xs uppercase tracking-wide text-gray-500">Visible Requests</p>
