@@ -13,10 +13,27 @@ import {
 } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 import './callWindow.css';
+import CallParticipantPicker from './CallParticipantPicker';
+
+const ConferenceMedia = ({ stream, name }) => {
+  const audio = useRef(null);
+  const video = useRef(null);
+  useEffect(() => {
+    if (audio.current) audio.current.srcObject = stream;
+    if (video.current) video.current.srcObject = stream;
+  }, [stream]);
+  return <div className="min-w-0 rounded-lg bg-slate-900 text-white">
+    <audio ref={audio} autoPlay />
+    {stream.getVideoTracks().length > 0 && <video ref={video} autoPlay playsInline muted className="max-h-32 w-full rounded-t-lg object-contain" />}
+    <div className="truncate px-2 py-1 text-xs">{name}</div>
+  </div>;
+};
 
 const AudioCallPanel = ({
   call,
   currentUserId,
+  canSearchParticipants,
+  onSearchParticipants,
   status,
   callQuality,
   microphoneEnabled,
@@ -26,6 +43,7 @@ const AudioCallPanel = ({
   localStream,
   remoteStream,
   remoteMediaMode,
+  conferenceStreams = [],
   onToggleMute,
   onToggleCamera,
   onToggleScreenShare,
@@ -64,8 +82,8 @@ const AudioCallPanel = ({
     return t('audio_call.audio', 'Audio');
   };
 
-  const handleAddParticipant = async () => {
-    const parsedId = Number(String(participantUserId).trim());
+  const handleAddParticipant = async (selectedId = participantUserId) => {
+    const parsedId = Number(String(selectedId).trim());
     if (!onAddParticipant || !call?.callId || !parsedId) {
       return;
     }
@@ -190,6 +208,10 @@ const AudioCallPanel = ({
         </div>
       )}
 
+      {conferenceStreams.length > 0 && <div className="grid grid-cols-2 gap-2 px-3">
+        {conferenceStreams.map(({ id, stream }) => <ConferenceMedia key={id} stream={stream}
+          name={participants.find(person => Number(person.id) === id)?.name || t('audio_call.participant', 'Participant')} />)}
+      </div>}
       <div className="rh-call-controls shrink-0 p-3 sm:p-4">
         <div className="min-w-0">
 
@@ -200,14 +222,15 @@ const AudioCallPanel = ({
           )}
 
           <div className="flex flex-wrap gap-2">
-            <button
+            {(canSearchParticipants || call.disputeId) && isCurrentHost && <button
               type="button"
+              aria-expanded={showAddParticipant}
               onClick={() => setShowAddParticipant((current) => !current)}
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100 sm:w-auto"
             >
               <FaUserPlus className="text-xs" />
               {t('audio_call.add_user', 'Add participant')}
-            </button>
+            </button>}
 
             <button
               type="button"
@@ -269,7 +292,9 @@ const AudioCallPanel = ({
 
           </div>
 
-          {showAddParticipant && (
+          {showAddParticipant && isCurrentHost && canSearchParticipants &&
+            <CallParticipantPicker key={call.callId} callId={call.callId} searchPeople={onSearchParticipants} addPerson={handleAddParticipant} t={t} />}
+          {showAddParticipant && isCurrentHost && !canSearchParticipants && call.disputeId && (
             <div className="mt-3 flex gap-2">
               <input
                 type="number"
@@ -281,7 +306,7 @@ const AudioCallPanel = ({
               />
               <button
                 type="button"
-                onClick={handleAddParticipant}
+                onClick={() => handleAddParticipant()}
                 className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
               >
                 {t('audio_call.add_button', 'Add')}
@@ -298,6 +323,7 @@ const AudioCallPanel = ({
                 {participants.map((participant) => {
                   const participantId = Number(participant.id ?? participant.userId ?? 0);
                   const isParticipantHost = Number(activeHostUserId) === participantId;
+                  const isPrimary = [Number(call.caller?.id), Number(call.receiver?.id)].includes(participantId);
                   return (
                     <div key={participantId || participant.name || participant.role} className="flex items-center justify-between gap-2 rounded-lg bg-white px-2 py-1.5">
                       <div className="min-w-0">
@@ -307,20 +333,20 @@ const AudioCallPanel = ({
 
                       {isCurrentHost && !isParticipantHost && (
                         <div className="flex gap-1">
-                          <button
+                          {isPrimary && <button
                             type="button"
                             onClick={() => onTransferHost?.(call.callId, participantId)}
                             className="rounded bg-indigo-100 px-2 py-1 text-[10px] font-semibold text-indigo-700 hover:bg-indigo-200"
                           >
                             Host
-                          </button>
-                          <button
+                          </button>}
+                          {!isPrimary && <button
                             type="button"
                             onClick={() => onRemoveParticipant?.(call.callId, participantId)}
                             className="rounded bg-red-100 px-2 py-1 text-[10px] font-semibold text-red-700 hover:bg-red-200"
                           >
                             Remove
-                          </button>
+                          </button>}
                         </div>
                       )}
                     </div>
