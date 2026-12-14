@@ -211,7 +211,7 @@ function normalizeDeliveryStatus(status) {
     normalized.includes('error') ||
     normalized.includes('insufficient') ||
     normalized.includes('unroutable') ||
-    normalized === 'dnd'
+    normalized === 'dnd' || normalized.startsWith('dnd_active')
   ) {
     return 'failed';
   }
@@ -409,7 +409,7 @@ function extractProviderMessageId(provider, payload) {
 
   if (provider === 'termii') {
     return cleanEnv(
-      readPayloadValue(payload, ['message_id', 'messageId', 'messageID', 'messageid', 'id'])
+      readPayloadValue(payload, ['message_id_str', 'message_id', 'messageId', 'messageID', 'messageid', 'id'])
     );
   }
 
@@ -497,8 +497,9 @@ function getTwilioErrorMessage(error) {
   return error?.message || 'Twilio SMS send failed';
 }
 
-async function sendViaTermii(to, message) {
+async function sendViaTermii(to, message, { purpose } = {}) {
   const config = getTermiiConfig();
+  const channel = purpose === 'verify_phone' && /^234[1-9]\d{9}$/.test(to) ? 'dnd' : config.channel;
   const text = String(message || '').trim();
 
   if (!text) {
@@ -513,7 +514,7 @@ async function sendViaTermii(to, message) {
       from: config.senderId,
       sms: text,
       type: 'plain',
-      channel: config.channel,
+      channel,
     },
     {
       headers: {
@@ -526,17 +527,18 @@ async function sendViaTermii(to, message) {
   const data = response.data || {};
   const responseCode = cleanEnv(data.code).toLowerCase();
 
-  if (responseCode && responseCode !== 'ok') {
-    throw new Error(data.message || `Termii returned "${data.code}"`);
+  const messageId = cleanEnv(data.message_id_str || data.message_id);
+  if (responseCode !== 'ok' || !messageId) {
+    throw new Error(data.message || 'Termii did not confirm SMS acceptance');
   }
 
   return {
     success: true,
     provider: 'termii',
     channel: 'sms',
-    route: config.channel,
+    route: channel,
     to,
-    messageId: data.message_id || null,
+    messageId,
     status: data.message || data.code || 'accepted',
     providerResponse: data,
   };
@@ -643,6 +645,7 @@ async function sendSMS(phoneNumber, message, options = {}) {
     try {
       const result = await sendViaProvider(provider, to, text, {
         statusCallbackUrl: getSmsStatusCallbackUrl(provider),
+        purpose: options.purpose,
       });
       const idSuffix = result.messageId ? ` (message id: ${result.messageId})` : '';
       logger.info(`[SMS] Sent to ${result.to || to} via ${provider} ${result.route || 'sms'}${idSuffix}`);
@@ -780,6 +783,7 @@ async function triggerSmsFallbackForAttempt(attempt, reason) {
     try {
       const result = await sendViaProvider(provider, attempt.phone_number, attempt.message, {
         statusCallbackUrl: getSmsStatusCallbackUrl(provider),
+        purpose: attempt.purpose,
       });
 
       const fallbackRecord = await recordSmsAttemptSafely({
@@ -887,7 +891,7 @@ async function processSmsDeliveryStatus(provider, payload = {}) {
 
   const attempt = existingResult.rows[0];
 
-  await db.query(
+  const updated = await db.query(
     `UPDATE sms_delivery_attempts
      SET provider_status = $1,
          normalized_status = $2,
@@ -895,11 +899,14 @@ async function processSmsDeliveryStatus(provider, payload = {}) {
          last_error = COALESCE($4, last_error),
          status_received_at = NOW(),
          updated_at = NOW()
-     WHERE id = $5`,
+     WHERE id = $5
+       AND (normalized_status <> 'delivered' OR $2 = 'delivered')
+       AND (normalized_status <> 'failed' OR $2 <> 'pending')
+     RETURNING normalized_status`,
     [
       providerStatus,
       normalizedStatus,
-      safeJsonStringify(payload),
+      safeJsonStringify({ status: providerStatus }),
       providerError,
       attempt.id,
     ]
@@ -907,7 +914,7 @@ async function processSmsDeliveryStatus(provider, payload = {}) {
 
   let fallback = null;
 
-  if (normalizedStatus === 'failed') {
+  if (normalizedStatus === 'failed' && updated.rowCount) {
     fallback = await triggerSmsFallbackForAttempt(
       attempt,
       `delivery_status:${providerStatus || 'failed'}`
@@ -919,7 +926,7 @@ async function processSmsDeliveryStatus(provider, payload = {}) {
     tracked: true,
     provider: normalizedProvider,
     providerMessageId,
-    status: normalizedStatus,
+    status: updated.rows[0]?.normalized_status || attempt.normalized_status,
     fallback,
   };
 }
@@ -990,14 +997,14 @@ async function processPendingSmsFallbacks() {
   return summary;
 }
 
-async function sendVerificationCode(phoneNumber) {
+async function sendVerificationCode(phoneNumber, { purpose = 'otp_verification' } = {}) {
   const crypto = require('crypto');
   const code = crypto.randomInt(100000, 999999);
   const expiresAt = Date.now() + DEFAULT_SMS_TRACKING_TTL_MS;
   const message = `Your Amana RentalHub NG verification code is: ${code}. Do not share this code.`;
 
   const result = await sendSMS(phoneNumber, message, {
-    purpose: 'otp_verification',
+    purpose,
     verificationCode: code,
     expiresAt,
   });
@@ -1018,7 +1025,18 @@ async function sendVerificationCode(phoneNumber) {
   };
 }
 
+async function getSmsDeliveryStatus(groupId) {
+  if (!groupId) return 'unknown';
+  const { rows } = await db.query(
+    'SELECT normalized_status FROM sms_delivery_attempts WHERE delivery_group_id=$1', [groupId]
+  );
+  if (rows.some(row => row.normalized_status === 'delivered')) return 'delivered';
+  if (rows.some(row => row.normalized_status === 'pending')) return 'pending';
+  return rows.length ? 'failed' : 'unknown';
+}
+
 module.exports = {
+  getSmsDeliveryStatus,
   sendSMS,
   sendVerificationCode,
   markVerificationCodeUsed,

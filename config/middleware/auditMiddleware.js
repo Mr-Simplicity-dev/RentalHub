@@ -31,7 +31,7 @@ const SENSITIVE_FIELDS = new Set([
   'middlename', 'maidenname', 'mothersmaidenname', 'nextofkin', 'nextofkinname', 'nextofkinphone', 'nextofkinaddress',
   'respondentname', 'agentname', 'landlordname', 'tenantname', 'ownername', 'customername', 'drivername',
   'dateofbirth', 'dob', 'birthdate', 'birthday', 'gender', 'answers', 'respondent', 'respondentdata',
-  'code', 'credentialsencrypted', 'devicefingerprint', 'pushtoken', 'fcmtoken', 'expopushtoken', 'apnstoken',
+  'confirmation', 'fingerprinttemplate', 'newphone', 'evidencenote', 'reviewnote', 'code', 'credentialsencrypted', 'devicefingerprint', 'pushtoken', 'fcmtoken', 'expopushtoken', 'apnstoken',
   'passportno', 'accountno', 'cardno', 'pin', 'transactionpin', 'recoverycode', 'recoverycodes',
   'securityanswer', 'passwordhash', 'secretkey', 'sessiontoken', 'apikey', 'privatekey', 'webhooksecret',
   'csrf', 'authorization', 'cookie',

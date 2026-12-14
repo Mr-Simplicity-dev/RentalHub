@@ -4745,6 +4745,12 @@ exports.sendPhoneOTP = async (req, res) => {
     );
 
     const user = result.rows[0];
+    if (!user?.phone) {
+      return res.status(400).json({
+        success: false,
+        message: 'Add a phone number in Profile before requesting a code.'
+      });
+    }
 
     if (user.phone_verified) {
       return res.status(400).json({
@@ -4754,18 +4760,20 @@ exports.sendPhoneOTP = async (req, res) => {
     }
 
     // Send OTP
-    const otpResult = await sendVerificationCode(user.phone);
+    const otpResult = await sendVerificationCode(user.phone, { purpose: 'verify_phone' });
 
-    if (!otpResult.success) {
-      return res.status(500).json({
+    if (otpResult.success !== true) {
+      await logOtpEvent({ userId, contact: user.phone, channel: 'sms', purpose: 'verify_phone', status: 'failed', req });
+      return res.status(502).json({
         success: false,
-        message: 'Failed to send OTP'
+        message: 'The SMS provider could not accept the request. Check your profile phone number and try again later.'
       });
     }
 
     // Store OTP with expiry (10 minutes)
     await otpSet(userId, {
       code: otpResult.code,
+      deliveryGroupId: otpResult.delivery_group_id,
       expiresAt: Date.now() + 10 * 60 * 1000
     });
 
@@ -4781,7 +4789,7 @@ exports.sendPhoneOTP = async (req, res) => {
 
     res.json({
       success: true,
-      message: 'OTP sent to your phone'
+      message: 'SMS request accepted. Delivery may take a moment.'
     });
 
   } catch (error) {
@@ -4789,6 +4797,19 @@ exports.sendPhoneOTP = async (req, res) => {
       success: false,
       message: 'Failed to send OTP'
     });
+  }
+};
+
+exports.getPhoneOtpDelivery = async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const entry = await otpGet(req.user.id);
+    const status = entry?.expiresAt > Date.now()
+      ? await require('../config/utils/smsService').getSmsDeliveryStatus(entry.deliveryGroupId)
+      : 'unknown';
+    return res.json({ success: true, data: { status } });
+  } catch {
+    return res.status(503).json({ success: false, message: 'SMS delivery status is temporarily unavailable.' });
   }
 };
 

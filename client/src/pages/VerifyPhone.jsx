@@ -14,6 +14,7 @@ const VerifyPhone = () => {
   const [phone, setPhone] = useState(user?.phone || '');
   const [otp, setOtp] = useState('');
   const [sent, setSent] = useState(false);
+  const [delivery, setDelivery] = useState(null);
   const [loading, setLoading] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
 
@@ -49,7 +50,7 @@ const VerifyPhone = () => {
         setSent(true);
         setTimeLeft(OTP_DURATION); // reset timer
         setOtp('');
-        toast.success(t('verify_phone.otp_sent'));
+        setDelivery('The SMS request was accepted. Waiting for delivery confirmation.');
       } else {
         toast.error(res.data.message || t('verify_phone.send_failed'));
       }
@@ -58,6 +59,15 @@ const VerifyPhone = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const checkDelivery = async () => {
+    try {
+      const { data } = await api.get('/auth/phone-otp-delivery');
+      setDelivery(data.data.status === 'delivered' ? 'The SMS provider confirmed delivery.'
+        : data.data.status === 'failed' ? 'The SMS provider could not deliver the code.'
+        : 'Delivery has not been confirmed yet.');
+    } catch { setDelivery('Could not check delivery right now.'); }
   };
 
   const verifyOtp = async () => {
@@ -170,6 +180,8 @@ const VerifyPhone = () => {
                   {loading ? t('verify_phone.verifying') : t('verify_phone.verify')}
                 </button>
 
+                <p role="status" className="text-center text-sm text-gray-600">{delivery}</p>
+                <button type="button" className="btn btn-outline w-full" onClick={checkDelivery}>Check delivery</button>
                 <div className="text-center text-sm text-gray-500">
                   {timeLeft > 0 ? (
                     <>{t('verify_phone.expires_in')}{formatTime(timeLeft)}</>

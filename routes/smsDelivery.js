@@ -19,6 +19,14 @@ function timingSafeEqualStrings(a, b) {
 }
 
 function isWebhookAuthorized(req) {
+  const termiiSignature = clean(req.headers['x-termii-signature']);
+  if (String(req.params?.provider).toLowerCase() === 'termii') {
+    const secret = clean(process.env.TERMII_WEBHOOK_SECRET) || clean(process.env.TERMII_API_KEY);
+    if (!secret || !/^[a-f0-9]{128}$/i.test(termiiSignature) || !Buffer.isBuffer(req.rawBody)) return false;
+    const expected = crypto.createHmac('sha512', secret).update(req.rawBody).digest('hex');
+    return timingSafeEqualStrings(termiiSignature.toLowerCase(), expected);
+  }
+
   const webhookSecret = clean(process.env.SMS_WEBHOOK_SECRET);
 
   if (!webhookSecret) {
@@ -45,17 +53,16 @@ const smsWebhookLimiter = rateLimit({
 
 async function handleStatusCallback(req, res) {
   try {
-    if (!isWebhookAuthorized(req)) {
+    if ((req.params.provider.toLowerCase() === 'termii' && req.method !== 'POST') || !isWebhookAuthorized(req)) {
       return res.status(401).json({
         success: false,
         message: 'Invalid SMS webhook token',
       });
     }
 
-    const payload = {
-      ...(req.query || {}),
-      ...(req.body || {}),
-    };
+    const payload = req.params.provider.toLowerCase() === 'termii'
+      ? (req.body || {})
+      : { ...(req.query || {}), ...(req.body || {}) };
     const result = await processSmsDeliveryStatus(req.params.provider, payload);
 
     return res.json(result);

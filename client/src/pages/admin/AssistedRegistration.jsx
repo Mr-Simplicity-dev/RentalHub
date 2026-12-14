@@ -4,6 +4,7 @@ import { useAuth } from '../../hooks/useAuth';
 import api from '../../services/api';
 import AssistedPhotoCapture from '../../components/admin/AssistedPhotoCapture';
 import OfficeFingerprintPanel from '../../components/admin/OfficeFingerprintPanel';
+import OfficePhoneRecovery from '../../components/admin/OfficePhoneRecovery';
 import {
   FaArrowLeft,
   FaUser,
@@ -758,6 +759,7 @@ export default function AssistedRegistration() {
 
         {/* SECTION 3: Office Fingerprint Verification Panel */}
         <OfficeFingerprintPanel records={records} user={user} />
+        <OfficePhoneRecovery user={user} />
       </div>
 
       {/* Customer Live Photo Capture Modal */}
