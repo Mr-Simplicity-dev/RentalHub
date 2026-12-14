@@ -18,6 +18,7 @@ import AudioCallPanel from '../components/calls/AudioCallPanel';
 import { getCallAudioConstraints, loadWebRtcIceServers } from '../config/webrtcConfig';
 import { createCallSignalBuffer } from '../utils/callSignalBuffer.cjs';
 import { startCallQualityMonitor } from '../utils/callQualityController.cjs';
+import { createConferencePeers, conferencePeerIds } from '../utils/callConferencePeers.cjs';
 
 export const SocketContext = createContext(null);
 
@@ -81,8 +82,13 @@ export const SocketProvider = ({ children }) => {
   const mediaInitPromiseRef = useRef(null);
   const mediaGenerationRef = useRef(0);
   const signalBufferRef = useRef(createCallSignalBuffer());
+  const additionalPeers = useRef(null);
+  const [conferenceStreams, setConferenceStreams] = useState([]);
 
   const cleanupMediaResources = useCallback(() => {
+    additionalPeers.current?.close();
+    additionalPeers.current = null;
+    setConferenceStreams([]);
     qualityRef.current?.stop();qualityRef.current=null;setCallQuality(null);
     mediaGenerationRef.current += 1;
     signalBufferRef.current.clear();
@@ -234,6 +240,17 @@ export const SocketProvider = ({ children }) => {
         qualityRef.current=startCallQualityMonitor({peer,getCameraTrack:()=>cameraTrackRef.current,getScreenTrack:()=>screenStreamRef.current?.getVideoTracks?.()[0],getMode:()=>screenStreamRef.current?'screen':cameraTrackRef.current?.enabled?'camera':'off',onQuality:setCallQuality,onSample:sample=>{if(peerRef.current===peer)activeSocket.emit('call:quality',{callId:call.callId,...sample});}});
         setMediaCallStatus('connecting');
 
+        additionalPeers.current = createConferencePeers({
+          Peer: RTCPeerConnection, Stream: MediaStream, configuration: { iceServers },
+          send: payload => activeSocket.emit('call:conference:signal', { callId: call.callId, ...payload }),
+          tracks: () => ({ audio: localStreamRef.current?.getAudioTracks()[0],
+            video: screenStreamRef.current?.getVideoTracks()[0] || (cameraTrackRef.current?.enabled ? cameraTrackRef.current : null) }),
+          publish: streams => {
+            setConferenceStreams(streams);
+            if (call.roomGuest && streams.length) setMediaCallStatus('connected');
+          },
+        });
+        activeSocket.emit('call:conference:ready', { callId: call.callId });
         if (initiator) {
           const offer = await peer.createOffer();
           await peer.setLocalDescription(offer);
@@ -260,6 +277,10 @@ export const SocketProvider = ({ children }) => {
     },
     [cleanupMediaResources, createPeerConnection]
   );
+
+  useEffect(() => {
+    void additionalPeers.current?.updateTracks().catch(() => {});
+  }, [microphoneEnabled, cameraEnabled, screenSharing]);
 
   const toggleMicrophone = useCallback(() => {
     const tracks = localStreamRef.current?.getAudioTracks?.() || [];
@@ -411,13 +432,13 @@ export const SocketProvider = ({ children }) => {
     if (!token) return undefined;
 
     const nextSocket = io(getSocketUrl(), {
-      auth: { token, sessionId:getWebSessionId() },
+      auth: { token, sessionId:getWebSessionId(), callConference: 1 },
       withCredentials: true,
       transports: ['websocket'],
     });
 
     let disposed=false,recovering=false;
-    const reauthenticate=()=>{if(disposed||!getAuthToken())return;nextSocket.auth={token:getAuthToken(),sessionId:getWebSessionId()};nextSocket.disconnect();nextSocket.connect();};
+    const reauthenticate=()=>{if(disposed||!getAuthToken())return;nextSocket.auth={token:getAuthToken(),sessionId:getWebSessionId(),callConference:1};nextSocket.disconnect();nextSocket.connect();};
     const recover=async()=>{if(disposed||recovering)return;recovering=true;try{await api.get('/auth/me');reauthenticate();}catch{}finally{recovering=false;}};
     window.addEventListener('rentalhub:access-token-changed',reauthenticate);
     nextSocket.on('connect_error',error=>{if(/token|session|authentication/i.test(error.message||''))void recover();});
@@ -454,6 +475,7 @@ export const SocketProvider = ({ children }) => {
     });
 
     nextSocket.on('call:incoming', (call) => {
+      if (call.roomInvite && activeMediaCallRef.current) return;
       setIncomingCall(call);
       if (call.isSupport) {
         toast.info(`Support call from ${call.caller?.full_name || 'a user'}`);
@@ -479,7 +501,7 @@ export const SocketProvider = ({ children }) => {
       setIncomingCall(null);
       setOutgoingCall(null);
       if (['audio', 'video', 'virtual_tour'].includes(call.callType)) {
-        const initiator = Number(call.caller?.id) === Number(user.id);
+        const initiator = !call.roomGuest && Number(call.caller?.id) === Number(user.id);
         beginMediaCall(call, { initiator, activeSocket: nextSocket });
         toast.success(
           call.callType === 'virtual_tour'
@@ -511,12 +533,26 @@ export const SocketProvider = ({ children }) => {
         : 'Call missed');
     });
 
-    nextSocket.on('call:ended', () => {
+    nextSocket.on('call:ended', (call = {}) => {
+      if (call.callId && activeMediaCallRef.current && activeMediaCallRef.current.callId !== call.callId) return;
       setIncomingCall(null);
       setOutgoingCall(null);
       setActiveCallNotice(null);
       cleanupMediaResources();
       toast.info('Call ended');
+    });
+
+    nextSocket.on('call:conference:invite-expired', ({ callId, expiresAt } = {}) => {
+      setIncomingCall(current => current?.roomInvite && current.callId === callId && (!expiresAt || current.expiresAt === expiresAt) ? null : current);
+    });
+    nextSocket.on('call:conference:state', room => {
+      if (activeMediaCallRef.current?.callId !== room.callId || !additionalPeers.current) return;
+      setActiveMediaCall(current => current?.callId === room.callId ? { ...current, participants: room.people } : current);
+      void additionalPeers.current.sync(conferencePeerIds(room, user.id), user.id).catch(() => {});
+    });
+    nextSocket.on('call:conference:signal', payload => {
+      if (activeMediaCallRef.current?.callId !== payload.callId) return;
+      void additionalPeers.current?.signal(Number(payload.from), payload).catch(() => {});
     });
 
     nextSocket.on('call:room:updated', (room = {}) => {
@@ -683,6 +719,12 @@ export const SocketProvider = ({ children }) => {
     [socket]
   );
 
+  const searchCallParticipants = useCallback((callId, search) => new Promise(resolve => {
+    if (!socket?.connected || !callId) { resolve({ success: false }); return; }
+    socket.timeout(7500).emit('call:room:eligible-participants', { callId, search },
+      (error, response) => resolve(error ? { success: false } : response));
+  }), [socket]);
+
   const addParticipantToCall = useCallback(
     (callId, userId, role = 'participant') => new Promise((resolve) => {
       if (!socket?.connected || !callId || !userId) {
@@ -692,11 +734,12 @@ export const SocketProvider = ({ children }) => {
 
       socket.timeout(5000).emit('call:room:add-participant', { callId, userId, role }, (error, response) => {
         if (error || !response?.success) {
-          toast.error(response?.message || 'Could not add this user to the call');
-          resolve({ success: false, message: response?.message || 'Could not add this user to the call' });
+          toast.error(response?.message || 'Could not invite this user to the call');
+          resolve({ success: false, message: response?.message || 'Could not invite this user to the call' });
           return;
         }
 
+        toast.info('Call invitation sent');
         resolve(response);
       });
     }),
@@ -909,6 +952,9 @@ export const SocketProvider = ({ children }) => {
       <AudioCallPanel
         call={activeMediaCall}
         currentUserId={user?.id}
+        canSearchParticipants={['super_admin', 'recruitment_admin', 'super_support_admin', 'super_financial_admin',
+          'financial_admin', 'super_lawyer', 'super_fumigation_admin', 'super_transportation_admin'].includes(user?.user_type)}
+        onSearchParticipants={searchCallParticipants}
         status={mediaCallStatus}
         callQuality={callQuality}
         microphoneEnabled={microphoneEnabled}
@@ -918,6 +964,7 @@ export const SocketProvider = ({ children }) => {
         localStream={localStream}
         remoteStream={remoteStream}
         remoteMediaMode={remoteMediaMode}
+        conferenceStreams={conferenceStreams}
         onToggleMute={toggleMicrophone}
         onToggleCamera={toggleCamera}
         onToggleScreenShare={toggleScreenShare}

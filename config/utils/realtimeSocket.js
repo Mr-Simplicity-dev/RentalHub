@@ -12,7 +12,8 @@ const {
   canUseLegacyGuestEmailAccess,
 } = require('./guestSupportAccess');
 
-const CALL_ALLOWED_ROLES = new Set(['tenant', 'landlord', 'agent']);
+const participantPicker = require('../../services/callParticipantPicker');
+const conference = require('../../services/callConference');
 const CALL_TYPES = new Set(['audio', 'video', 'virtual_tour']);
 const CALL_RING_TIMEOUT_MS = Number(process.env.CALL_RING_TIMEOUT_MS || 45000);
 const SUPPORT_ADMIN_ROLES = new Set([
@@ -786,6 +787,7 @@ const configureRealtimeSocket = (io) => {
       }
 
       socket.user = await fetchSocketUser(token,socket.handshake?.auth?.sessionId);
+      socket.data.callConference = socket.handshake?.auth?.callConference === 1;
       return next();
     } catch (error) {
       return next(new Error(error.message || 'Socket authentication failed'));
@@ -1333,8 +1335,68 @@ const configureRealtimeSocket = (io) => {
       }
     });
 
+    const emitConference = call => {
+      const payload = conference.state(call);
+      for (const person of payload.people) io.to(toUserRoom(person.id)).emit('call:conference:state', payload);
+    };
+    const respondToConference = async (call, accept, callback) => {
+      try {
+        if (!socket.data.callConference) throw Error('Refresh RentalHub or update your app before joining this call.');
+        if (accept) {
+          const hostId = Number(call.hostUserId || call.caller?.id);
+          const lookup = await db.query(`SELECT id, user_type, is_active, assigned_state, assigned_city, assigned_lga, assigned_zone
+            FROM users WHERE id=$1 AND deleted_at IS NULL AND is_active IS TRUE AND account_suspended_at IS NULL`, [hostId]);
+          const actor = lookup.rows[0];
+          if (!actor || !await participantPicker.allowedTarget({
+            db, actor, call, target: user, propertyAccess: validateCallRoomParticipantAccess,
+            caseAccess: (...args) => require('../../services/propertyProtectionService').meeting(...args),
+          })) throw Error('You are no longer allowed to join this call.');
+        }
+        const { call: joined } = await conference.respond(db, call.id, user, accept);
+        if (accept) {
+          socket.emit('call:accepted', { ...buildSignalPayload(joined, user.id),
+            roomGuest: true, status: 'accepted', conference: conference.state(joined) });
+          await recordCallRoomEvent({ callId: call.id, action: 'add_participant',
+            actorUserId: Number(call.hostUserId || call.caller?.id), targetUserId: user.id });
+        }
+        io.to(toUserRoom(user.id)).emit('call:conference:invite-expired', { callId: call.id });
+        emitConference(joined);
+        callback?.({ success: true });
+      } catch (error) { callback?.({ success: false, message: error.message }); }
+    };
+
+    socket.on('call:conference:ready', async (payload = {}, callback) => {
+      try {
+        if (!socket.data.callConference) throw Error('Update RentalHub before joining.');
+        const { call } = await conference.ready(db, payload.callId, user);
+        emitConference(call);
+        callback?.({ success: true, data: conference.state(call) });
+      } catch (error) { callback?.({ success: false, message: error.message }); }
+    });
+    socket.on('call:conference:signal', (payload = {}, callback) => {
+      const call = activeCalls.get(payload.callId);
+      const { target, description, candidate } = payload;
+      const validDescription = description && ['offer', 'answer'].includes(description.type)
+        && typeof description.sdp === 'string' && description.sdp.length <= 65536;
+      const validCandidate = !description && candidate && typeof candidate.candidate === 'string'
+        && candidate.candidate.length <= 4096;
+      if (!conference.canRelay(call, user.id, target) || (!validDescription && !validCandidate)) {
+        callback?.({ success: false });
+        return;
+      }
+      io.to(toUserRoom(Number(target))).emit('call:conference:signal', {
+        callId: call.id, from: user.id,
+        ...(validDescription ? { description: { type: description.type, sdp: description.sdp } }
+          : { candidate: { candidate: candidate.candidate, sdpMid: candidate.sdpMid, sdpMLineIndex: candidate.sdpMLineIndex } }),
+      });
+      callback?.({ success: true });
+    });
+
     socket.on('call:accept', async (payload = {}, callback) => {
       let call = activeCalls.get(payload.callId);
+      if (call?.status === 'accepted' && !isCallParticipant(call, user.id)) {
+        return respondToConference(call, true, callback);
+      }
       if (!call || call.status !== 'ringing') {
         if (typeof callback === 'function') {
           callback({ success: false, message: 'Call is no longer available' });
@@ -1379,6 +1441,9 @@ const configureRealtimeSocket = (io) => {
 
     socket.on('call:reject', async (payload = {}, callback) => {
       let call = activeCalls.get(payload.callId);
+      if (call?.status === 'accepted' && !isCallParticipant(call, user.id)) {
+        return respondToConference(call, false, callback);
+      }
       if (!call) {
         if (typeof callback === 'function') {
           callback({ success: false, message: 'Call is no longer available' });
@@ -1425,6 +1490,15 @@ const configureRealtimeSocket = (io) => {
         Number(call.receiver.id) === Number(user.id);
 
       if (!isParticipant) {
+        if (call.conference?.guests?.some(person => Number(person.id) === Number(user.id))) {
+          try {
+            const { call: updated } = await conference.leave(db, call.id, user, user.id);
+            emitConference(updated);
+            io.to(toUserRoom(user.id)).emit('call:ended', { callId: call.id });
+            callback?.({ success: true, callId: call.id });
+          } catch (error) { callback?.({ success: false, message: error.message }); }
+          return;
+        }
         if (typeof callback === 'function') {
           callback({ success: false, message: 'Only call participants can end this call' });
         }
@@ -1438,6 +1512,11 @@ const configureRealtimeSocket = (io) => {
       activeCalls.delete(call.id);
       multiPartyCallRooms.delete(String(call.id));
       const endedAt = new Date().toISOString();
+      if (call.conference) {
+        for (const person of [...call.conference.guests, ...call.conference.invites]) {
+          io.to(toUserRoom(person.id)).emit('call:ended', { callId: call.id });
+        }
+      }
       await recordCallSession(call, finalStatus, { endedAt });
       if (wasUnanswered) {
         void notifyMissedCall(io, call, endedAt);
@@ -1505,6 +1584,30 @@ const configureRealtimeSocket = (io) => {
       }
     });
 
+    const participantPolicy = (call) => ({
+      db, actor: user, call, propertyAccess: validateCallRoomParticipantAccess,
+      caseAccess: (...args) => require('../../services/propertyProtectionService').meeting(...args),
+    });
+    let lastParticipantSearchAt = 0;
+    socket.on('call:room:eligible-participants', async (payload = {}, callback) => {
+      if (typeof callback !== 'function') return;
+      if (Date.now() - lastParticipantSearchAt < 250) {
+        callback({ success: false, message: 'Please wait a moment before searching again.' });
+        return;
+      }
+      lastParticipantSearchAt = Date.now();
+      try {
+        const result = await participantPicker.listParticipants({
+          ...participantPolicy(activeCalls.get(payload.callId)), search: payload.search,
+        });
+        callback(result.allowed ? { success: true, people: result.people, full: result.full === true }
+          : { success: false, message: 'Only an authorised national admin hosting this call can search for participants.' });
+      } catch (error) {
+        logger.error('Call participant search failed', { code: error.code || 'lookup_failed' });
+        callback({ success: false, message: 'Could not load eligible people. Please try again.' });
+      }
+    });
+
     socket.on('call:room:add-participant', async (payload = {}, callback) => {
       try {
         const call = activeCalls.get(payload.callId);
@@ -1523,7 +1626,8 @@ const configureRealtimeSocket = (io) => {
         }
 
         const invitedResult = await db.query(
-          `SELECT id, full_name, email, user_type, deleted_at, is_active
+          `SELECT id, full_name, user_type, deleted_at, is_active, account_suspended_at, account_suspended_reason,
+                  assigned_state, assigned_city, assigned_lga, assigned_zone
            FROM users
            WHERE id = $1
            LIMIT 1`,
@@ -1531,87 +1635,23 @@ const configureRealtimeSocket = (io) => {
         );
         const invitedUser = invitedResult.rows[0];
 
-        if (!invitedUser || invitedUser.deleted_at || invitedUser.is_active === false) {
-          throw new Error('That user is not available to join the call');
+        if (!await participantPicker.allowedTarget({ ...participantPolicy(call), target: invitedUser })) {
+          throw new Error('That user is not allowed to join this call.');
         }
 
-        if(call.disputeId)await require('../../services/propertyProtectionService').meeting(user.id,invitedUser.id,call.disputeId);
-        if (!call.disputeId&&!CALL_ALLOWED_ROLES.has(invitedUser.user_type)) {
-          throw new Error('Only tenants, landlords and agents can join an in-app call room');
-        }
-
-        if (call.propertyId&&!call.disputeId) {
-          const access = await validateCallRoomParticipantAccess({
-            propertyId: call.propertyId,
-    ...(call.disputeId?{disputeId:call.disputeId,protectionPropertyId:call.protectionPropertyId}:{}),
-            userId: user.id,
-            targetUserId: invitedUser.id,
-          });
-          if (!access.allowed) {
-            throw new Error(access.message || 'This user cannot join this property call.');
-          }
-        }
-
-        const room = ensureCallRoom(call);
-        const roomUpdate = addParticipantToRoom(room.participants, {
-          id: invitedUser.id,
-          name: invitedUser.full_name || invitedUser.email || 'Platform user',
-          role: invitedUser.user_type || 'participant',
-          status: 'connected',
+        const targetRoom = toUserRoom(invitedUser.id);
+        const sockets = await io.in(targetRoom).fetchSockets();
+        const eligibleSockets = sockets.filter(peer => peer.data.callConference).map(peer => peer.id);
+        if (!eligibleSockets.length) throw new Error('This person needs RentalHub open on an updated app or website.');
+        const { result: invitation } = await conference.invite(db, call.id, user, invitedUser);
+        io.to(eligibleSockets).emit('call:incoming', {
+          ...buildSignalPayload(call, user.id), caller: getPublicUser(user),
+          receiver: getPublicUser(invitedUser), status: 'ringing', roomInvite: true, expiresAt: invitation.expiresAt,
         });
-
-        if (!roomUpdate.added && roomUpdate.message && !/already in the call room/i.test(roomUpdate.message)) {
-          throw new Error(roomUpdate.message);
-        }
-
-        room.participants = roomUpdate.participants;
-        call.participants = room.participants.map((participant) => ({
-          ...participant,
-          userId: participant.id,
-        }));
-        const roomPayload = {
-          action: 'participant:add',
-          addedUserId: invitedUser.id,
-          addedByUserId: user.id,
-          addedUser: getPublicUser(invitedUser),
-          status: call.status,
-        };
-
-        await recordCallRoomEvent({
-          callId: call.id,
-          action: 'add_participant',
-          actorUserId: user.id,
-          targetUserId: invitedUser.id,
-          metadata: {
-            addedUser: getPublicUser(invitedUser),
-            participants: room.participants,
-            role: payload.role || 'participant',
-          },
-        });
-        emitCallRoomUpdate(io, call, roomPayload);
-        io.to(toUserRoom(invitedUser.id)).emit('call:incoming', {
-          callId: call.id,
-          callType: call.callType,
-          propertyId: call.propertyId,
-    ...(call.disputeId?{disputeId:call.disputeId,protectionPropertyId:call.protectionPropertyId}:{}),
-          propertyTitle: call.propertyTitle,
-          status: call.status,
-          caller: call.caller,
-          receiver: call.receiver,
-          participants: room.participants,
-          addedByUserId: user.id,
-          addedToRoom: true,
-          createdAt: call.createdAt,
-        });
-
-        if (typeof callback === 'function') {
-          callback({
-            success: true,
-            participants: room.participants,
-            added: roomUpdate.added,
-            message: roomUpdate.message,
-          });
-        }
+        const expiry = setTimeout(() => io.to(targetRoom).emit('call:conference:invite-expired',
+          { callId: call.id, expiresAt: invitation.expiresAt }), 45000);
+        expiry.unref?.();
+        callback?.({ success: true });
       } catch (error) {
         if (typeof callback === 'function') {
           callback({ success: false, message: error.message });
@@ -1704,6 +1744,14 @@ const configureRealtimeSocket = (io) => {
         const currentHostUserId = Number(call.hostUserId || call.caller?.id || 0);
         if (Number(user.id) !== currentHostUserId) {
           throw new Error('Only the host can remove participants from this call');
+        }
+
+        if (call.conference?.guests?.some(person => Number(person.id) === targetUserId)) {
+          const { call: updated } = await conference.leave(db, call.id, user, targetUserId);
+          emitConference(updated);
+          io.to(toUserRoom(targetUserId)).emit('call:ended', { callId: call.id });
+          callback?.({ success: true });
+          return;
         }
 
         const room = ensureCallRoom(call);

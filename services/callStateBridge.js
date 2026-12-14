@@ -40,7 +40,8 @@ function createBridge({
     return row?.room_state ? { ...row.room_state, status: row.status } : null;
   };
   const save = async (call) => {
-    await db.query("UPDATE call_sessions SET room_state=$2 WHERE id=$1", [
+    await db.query(`UPDATE call_sessions SET room_state=CASE WHEN room_state ? 'conference'
+      THEN $2::jsonb || jsonb_build_object('conference',room_state->'conference') ELSE $2::jsonb END WHERE id=$1`, [
       call.id,
       JSON.stringify(serialize(call)),
     ]);
