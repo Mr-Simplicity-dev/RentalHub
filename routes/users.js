@@ -1890,6 +1890,21 @@ const normalizePhoneKey = (value) => {
   return digits;
 };
 
+const phoneChange = require('../services/phoneChangeService');
+const phoneChangeAction = action => async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const data = await action(req);
+    res.json({ success: true, data });
+  } catch (error) {
+    res.status(error.statusCode || 500).json({ success: false, message: error.statusCode ? error.message : 'Phone change is temporarily unavailable.' });
+  }
+};
+router.post('/profile/phone-change/start', authenticate, requireNotImpersonating, sensitiveActionLimiter,
+  phoneChangeAction(req => phoneChange.start(req.user.id, req.body?.newPhone)));
+router.post('/profile/phone-change/verify', authenticate, requireNotImpersonating, sensitiveActionLimiter,
+  phoneChangeAction(req => phoneChange.verify(req.user.id, req.body?.challengeId, req.body?.otp)));
+
 // Update user profile
 router.put('/profile', authenticate, [
   body('full_name').optional({ checkFalsy: true }).trim().isLength({ min: 2, max: 255 }).withMessage('Full name must be 2-255 characters'),
@@ -1901,7 +1916,7 @@ router.put('/profile', authenticate, [
     const userId = req.user.id;
 
     const existingResult = await db.query(
-      'SELECT id, phone FROM users WHERE id = $1',
+      'SELECT id, phone, phone_verified FROM users WHERE id = $1',
       [userId]
     );
     if (!existingResult.rows.length) {
@@ -1914,6 +1929,11 @@ router.put('/profile', authenticate, [
       nextPhone &&
       normalizePhoneKey(nextPhone) !== normalizePhoneKey(existingPhone)
     );
+
+    if (phoneChanged && existingResult.rows[0].phone_verified) {
+      return res.status(409).json({ success: false, code: 'PHONE_CHANGE_VERIFICATION_REQUIRED',
+        message: 'Use Change phone number in your web Profile to verify both numbers, or contact Support if you lost your old number.' });
+    }
 
     const allowedColumns = new Set(['full_name', 'phone', 'bio', 'avatar_url']);
     const updates = [];
@@ -1953,11 +1973,13 @@ router.put('/profile', authenticate, [
     updates.push('updated_at = CURRENT_TIMESTAMP');
     params.push(userId);
 
-    const query = `UPDATE users SET ${updates.join(', ')} WHERE id = $${paramCount} RETURNING *`;
+    const phoneGuard = phoneChanged ? ' AND phone_verified IS DISTINCT FROM TRUE' : '';
+    const query = `UPDATE users SET ${updates.join(', ')} WHERE id = $${paramCount}${phoneGuard} RETURNING *`;
 
     const result = await db.query(query, params);
 
     if (!result.rows.length) {
+      if (phoneChanged) return res.status(409).json({ success: false, message: 'The account changed. Reload Profile and try again.' });
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 

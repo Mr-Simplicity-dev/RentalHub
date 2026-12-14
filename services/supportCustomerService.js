@@ -18,6 +18,10 @@ exports.addTicketSearch=(where,params,input)=>{
  const text=String(input||'').trim().slice(0,160);if(!text)return;
  params.push('%'+text+'%');const index=params.length;
  const clauses=[`st.subject ILIKE $${index}`,`st.description ILIKE $${index}`,`COALESCE(u.full_name,st.contact_name,'') ILIKE $${index}`,`COALESCE(u.email,st.contact_email,'') ILIKE $${index}`,`COALESCE(u.phone,st.contact_phone,'') ILIKE $${index}`];
+ const id = /^#\s*([1-9]\d{0,18})$/.exec(text)?.[1];
+ if (id && BigInt(id) <= 9223372036854775807n) {
+  params.push(id); clauses.push(`u.id=$${params.length}::bigint`);
+ }
  const phone=normalize(text);
  if(/^[+\d\s()-]{7,40}$/.test(phone)){
   params.push(phone.replace(/\D/g,''));const phoneIndex=params.length;
@@ -57,17 +61,20 @@ async function getWhatsAppCustomer(actor,ticket,lookup,wa){
  if(!wa.canAccess(actor,ticket))throw fail(403,'You cannot view this customer through this conversation.');
  const {normalizeWhatsAppPhone}=require('../config/utils/whatsappPolicy');
  const source=ticket.whatsapp_phone;
- let phone=source,email=null;
+ let phone=source,email=null,id=null,name=null;
  if(lookup!==undefined){
   if(typeof lookup!=='string'||lookup.length>254)throw fail(400,'Enter the customer’s full phone number or email.');
   const text=lookup.trim();
   email=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)?text.toLowerCase():null;
   phone=!email&&/^[+\d\s()-]{7,40}$/.test(text)?normalizeWhatsAppPhone(text):null;
-  if(!phone&&!email)throw fail(400,'Enter the customer’s full phone number or email.');
+  id=/^#\s*([1-9]\d{0,18})$/.exec(text)?.[1] || null;
+  if (id && BigInt(id) > 9223372036854775807n) throw fail(400,'Enter a valid account ID.');
+  if (!phone && !email && !id && /\p{L}/u.test(text) && !text.includes('@')) name=text;
+  if(!phone&&!email&&!id&&!name)throw fail(400,'Enter a full name, phone, email or account ID such as #123.');
  }
  const isAutomatic=lookup===undefined,verification=isAutomatic?' AND u.phone_verified=TRUE AND u.is_active=TRUE':'';
- const exact=email?'LOWER(TRIM(u.email))=$1':'rentalhub_phone_key(u.phone)=$1';
- const candidates=(await db.query(customerQuery+' WHERE '+exact+" AND u.deleted_at IS NULL AND u.user_type IN ('tenant','landlord')"+verification+' LIMIT 2',[email||'+'+phone])).rows;
+ const exact=id?'u.id=$1::bigint':email?'LOWER(TRIM(u.email))=$1':name?'LOWER(TRIM(u.full_name))=LOWER($1)':'rentalhub_phone_key(u.phone)=$1';
+ const candidates=(await db.query(customerQuery+' WHERE '+exact+" AND u.deleted_at IS NULL AND u.user_type IN ('tenant','landlord')"+verification+' LIMIT 2',[id||email||name||'+'+phone])).rows;
  const candidate=candidates.length===1?candidates[0]:null;
  const inScope=candidate&&(isAutomatic||Number(candidate.id)===Number(ticket.user_id)||wa.canAccess(actor,{...ticket,state:candidate.state_name,lga:candidate.lga}));
  const account=inScope?profile(candidate):null;

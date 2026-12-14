@@ -290,6 +290,7 @@ router.get('/verify-email/:token', authController.verifyEmail);
 router.post('/resend-verification', authSensitiveLimiter, authController.resendVerification);
 
 router.post('/send-phone-otp', authenticate, otpSendLimiter, authController.sendPhoneOTP);
+router.get('/phone-otp-delivery', authenticate, authController.getPhoneOtpDelivery);
 router.post('/verify-phone', authenticate, otpLimiter, authController.verifyPhone);
 
 router.post(

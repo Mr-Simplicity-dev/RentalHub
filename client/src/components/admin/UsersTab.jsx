@@ -8,6 +8,9 @@ import OnlineStatusBadge from "../calls/OnlineStatusBadge";
 const UsersTab = ({
   users,
   selectedUsers,
+  userLookup = "",
+  setUserLookup,
+  searchUsers,
   setSelectedUsers,
   bulkUsers,
   verifyIdentity,
@@ -227,6 +230,16 @@ const UsersTab = ({
 
       {/* BULK ACTION BAR */}
 
+      {searchUsers && (
+        <form className="mb-4 flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); void searchUsers(); }}>
+          <label className="min-w-0 flex-1 basis-64 text-sm font-medium">
+            Find a user
+            <input type="search" value={userLookup} onChange={(event) => setUserLookup(event.target.value)}
+              placeholder="Name, email, phone or account ID" className="input mt-1 w-full" />
+          </label>
+          <button className="btn btn-primary" type="submit">Search</button>
+        </form>
+      )}
       {selectedUsers.length > 0 && (
         <div className="flex flex-wrap justify-center gap-3 rounded-xl2 border border-soft bg-white p-3 shadow-card transition hover:shadow-cardHover">
 
@@ -499,6 +512,8 @@ const UsersTab = ({
                   <span className="font-medium text-gray-700">Email:</span>{" "}
                   {selectedUserForModal.email}
                 </p>
+                <p className="text-sm text-gray-600">Account ID <span className="font-semibold">#{selectedUserForModal.id}</span></p>
+                {selectedUserForModal.phone && <p className="text-sm text-gray-600">Phone {selectedUserForModal.phone}</p>}
                 <p className="text-sm text-gray-500">
                   <span className="font-medium text-gray-700">Role:</span>{" "}
                   <span className="capitalize">{selectedUserForModal.user_type}</span>

@@ -32,6 +32,15 @@ const getAllUsers = async (req, res) => {
       await ensureVerificationAuditSchema();
       await ensureAdminAccountOperationSchema();
 
+      const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 160) : '';
+      const rawId = /^(?:#\s*)?([1-9]\d{0,18})$/.exec(search)?.[1];
+      const accountId = rawId && BigInt(rawId) <= 9223372036854775807n ? rawId : null;
+      const searchPredicate = search ? `AND (
+           u.full_name ILIKE $1 OR u.email ILIKE $1 OR u.phone ILIKE $1
+           OR (rentalhub_phone_key($2) <> '' AND rentalhub_phone_key(u.phone) = rentalhub_phone_key($2))
+           OR u.id = $3::bigint
+         )` : '';
+
       const { rows } = await db.query(
         `SELECT
            u.id,
@@ -39,6 +48,7 @@ const getAllUsers = async (req, res) => {
            u.full_name,
 
            u.email,
+           u.phone,
 
            u.user_type,
 
@@ -90,7 +100,9 @@ const getAllUsers = async (req, res) => {
          ) ops ON TRUE
          WHERE u.deleted_at IS NULL
            AND u.user_type IN ('tenant', 'landlord', 'agent')
-         ORDER BY u.created_at DESC`
+           ${searchPredicate}
+         ORDER BY u.created_at DESC`,
+        search ? ['%' + search + '%', search, accountId] : []
       );
 
 

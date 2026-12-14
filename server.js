@@ -1051,6 +1051,8 @@ startPropertyJobs();
 startMarketingCommissionJobs();
   startRentSavingsJobs();
   startSmsDeliveryJobs();
+  require('./services/backgroundJobRuntime').cron.schedule('*/10 * * * *',
+    () => require('./services/officePhoneRecovery').cleanExpired(), { name: 'office-phone-recovery-expiry' });
   startSmsMarketingJobs();
   startWhatsappMarketingJobs();
   require('./jobs/propertyAlertDeliveryJobs').startPropertyAlertDeliveryJobs();

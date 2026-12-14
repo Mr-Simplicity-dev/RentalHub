@@ -101,6 +101,28 @@ router.post('/password', authenticate, sensitiveActionLimiter, [body('password')
   };
 }));
 router.use('/staff', authenticate, staff, requirePrivilegedMfa);
+const recovery = require('../services/officePhoneRecovery');
+const recoveryUpload = require('multer')({ storage: require('multer').memoryStorage(),
+  limits: { files: 1, fileSize: 2 * 1024 * 1024, fields: 6 } }).single('passport');
+router.use('/staff/phone-recovery', (req, res, next) => {
+  if (req.webSessionValidated !== true || require('../services/webAuthSessions').nativeRequest(req) || req.user.isImpersonating || req.user.impersonatedBy) {
+    return res.status(403).json({ success: false, message: 'Open office recovery in your signed-in web browser.' });
+  }
+  next();
+}, require('../config/middleware/auth').requireNotImpersonating);
+router.get('/staff/phone-recovery', run(req => recovery.list(req.user)));
+router.post('/staff/phone-recovery', sensitiveActionLimiter, run(req => recovery.start(req.user, req.body)));
+router.post('/staff/phone-recovery/:id/code', otpSendLimiter, run(req => recovery.sendCode(req.user, req.params.id)));
+router.post('/staff/phone-recovery/:id/verify', otpLimiter, run(req => recovery.verifyCode(req.user, req.params.id, req.body)));
+router.post('/staff/phone-recovery/:id/photo/session', sensitiveActionLimiter, run(req => recovery.captureSession(req.user, req.params.id, req.body)));
+router.post('/staff/phone-recovery/:id/photo', sensitiveActionLimiter, recoveryUpload,
+  run(req => recovery.savePhoto(req.user, req.params.id, req.headers['x-capture-token'], req.file?.buffer)));
+router.get('/staff/phone-recovery/:id/photo', sensitiveActionLimiter, async (req, res) => {
+  try { res.type('jpg').send(await recovery.readPhoto(req.user, req.params.id)); }
+  catch (error) { res.status(error.statusCode || 500).json({ success: false, message: 'Photo unavailable.' }); }
+});
+router.post('/staff/phone-recovery/:id/fingerprint', sensitiveActionLimiter, run(req => recovery.fingerprint(req.user, req.params.id, req.body)));
+router.post('/staff/phone-recovery/:id/review', sensitiveActionLimiter, run(req => recovery.review(req.user, req.params.id, req.body)));
 router.get('/staff/config', run(async () => ({
   nin_enabled: (await require('../config/middleware/featureFlags').getFeatureFlagsMap()).nin_number !== false
 })));

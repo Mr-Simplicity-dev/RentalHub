@@ -3,6 +3,7 @@ import {usePhotoInstructions} from '../hooks/usePhotoInstructions';
 import {createLiveFaceMesh} from '../utils/liveFaceMesh';
 import UserAvatar from '../components/common/UserAvatar';
 import AssistedPasswordForm from '../components/common/AssistedPasswordForm';
+import ChangePhoneNumber from '../components/auth/ChangePhoneNumber';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -779,7 +780,7 @@ const Profile = () => {
           </div>
           <div>
             <strong>{t('profile.phone')}:</strong>
-            {editingProfile ? (
+            {editingProfile && !user?.phone_verified ? (
               <input
                 type="tel"
                 className="input mt-1"
@@ -812,6 +813,11 @@ const Profile = () => {
               </span>
             )}
           </div>
+          {user?.user_type !== 'super_admin' && user?.id && <div><strong>Account ID</strong> <span>#{user.id}</span></div>}
+          {user?.phone_verified && <ChangePhoneNumber onChanged={fields => {
+            updateUser({ ...user, ...fields });
+            toast.success('Phone number changed and verified.');
+          }} />}
           <div><strong>{t('profile.nin')}:</strong> <span className="ml-2">{user?.nin || t('profile.not_provided')}</span></div>
           <div><strong>{t('profile.role')}:</strong> <span className="ml-2">{user?.user_type}</span></div>
           {editingProfile && (

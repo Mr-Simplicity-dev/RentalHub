@@ -14,8 +14,8 @@ const createProfileRouter = ({ userRow, duplicateRows = [] }) => {
       const normalized = String(sql).trim();
       queries.push({ sql: normalized, params });
 
-      if (/^SELECT\s+id,\s*phone\s+FROM\s+users\s+WHERE\s+id\s*=\s*\$1/i.test(normalized)) {
-        return { rows: [{ id: updatedState.id, phone: updatedState.phone }] };
+      if (/^SELECT\s+id,\s*phone,\s*phone_verified\s+FROM\s+users\s+WHERE\s+id\s*=\s*\$1/i.test(normalized)) {
+        return { rows: [{ id: updatedState.id, phone: updatedState.phone, phone_verified: updatedState.phone_verified }] };
       }
 
       if (/rentalhub_phone_key\(phone\)\s*=\s*rentalhub_phone_key\(\$2\)/i.test(normalized)) {
@@ -139,7 +139,7 @@ test('PUT /api/users/profile preserves phone_verified when phone is equivalent u
   assert.ok(!queries.some((q) => /rentalhub_phone_key/i.test(q.sql)));
 });
 
-test('PUT /api/users/profile resets phone_verified when phone actually changes and rejects duplicates', async () => {
+test('PUT /api/users/profile requires a separate check before changing a verified phone and rejects duplicates', async () => {
   const changed = createProfileRouter({
     userRow: {
       id: 42,
@@ -155,16 +155,16 @@ test('PUT /api/users/profile resets phone_verified when phone actually changes a
     phone: '+2348099999999',
   });
 
-  assert.equal(res.status, 200);
-  assert.equal(res.data.data.phone_verified, false);
-  assert.equal(res.data.data.phone, '+2348099999999');
+  assert.equal(res.status, 409);
+  assert.equal(res.data.code, 'PHONE_CHANGE_VERIFICATION_REQUIRED');
+  assert.ok(!changed.queries.some(q => /^UPDATE users/i.test(q.sql)));
 
   const conflict = createProfileRouter({
     userRow: {
       id: 42,
       full_name: 'Amina Landlord',
       phone: '+2348031234567',
-      phone_verified: true,
+      phone_verified: false,
       user_type: 'landlord',
     },
     duplicateRows: [{ id: 99 }],

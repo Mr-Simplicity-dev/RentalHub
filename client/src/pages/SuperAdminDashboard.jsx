@@ -294,6 +294,7 @@ function SuperAdminDashboardContent() {
 
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [selectedProps, setSelectedProps] = useState([]);
+  const [userLookup, setUserLookup] = useState("");
   const [usersPage, setUsersPage] = useState(1);
   const [propertiesPage, setPropertiesPage] = useState(1);
   const [propertiesTotal, setPropertiesTotal] = useState(0);
@@ -361,8 +362,8 @@ function SuperAdminDashboardContent() {
         }
       }, [setLoading]);
 
-    const loadUsers = useCallback(async () => {
-    const res = await api.get("/super/users");
+    const loadUsers = useCallback(async (search = "") => {
+    const res = await api.get("/super/users", { params: { search } });
     setUsers(res.data.users || []);
     setUsersPage(1);
     setSelectedUsers([]);
@@ -1453,6 +1454,12 @@ function SuperAdminDashboardContent() {
       {tab === "users" && (
         <div className="super-admin-users-section">
           <UsersTab
+            userLookup={userLookup}
+            setUserLookup={setUserLookup}
+            searchUsers={async () => {
+              try { await loadUsers(userLookup); }
+              catch { toast.error("Could not search users. Please try again."); }
+            }}
             users={pagedUsers}
             selectedUsers={selectedUsers}
             setSelectedUsers={setSelectedUsers}
