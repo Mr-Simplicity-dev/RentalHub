@@ -1,3 +1,4 @@
+import CustomerSupportTicketReport from '../../components/admin/CustomerSupportTicketReport';
 import PropertyProtectionEntry from '../../components/common/PropertyProtectionEntry';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { FaSyncAlt } from 'react-icons/fa';
@@ -66,17 +67,6 @@ const ZonalSupportAdminDashboard = () => {
 
   useEffect(() => { loadDashboard(); }, [loadDashboard]);
 
-  const ticketStats = useMemo(() => {
-    const tickets = data.tickets || [];
-    return {
-      total: tickets.length,
-      open: tickets.filter((t) => t.status === 'open').length,
-      inProgress: tickets.filter((t) => t.status === 'in_progress').length,
-      resolved: tickets.filter((t) => t.status === 'resolved').length,
-      unassigned: tickets.filter((t) => !t.assigned_to).length,
-    };
-  }, [data.tickets]);
-
   const openTicket = (ticket) => {
     setSelectedTicket(ticket);
   };
@@ -111,7 +101,8 @@ const ZonalSupportAdminDashboard = () => {
     <div className="min-h-screen bg-gradient-to-br from-admin-50 via-white to-admin-100/40 p-4 sm:p-6">
       <div className="mx-auto max-w-7xl space-y-6">
         <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-gray-900">Zonal Support Dashboard</h1>
+          <h1 className="text-3xl font-bold text-gray-900">Customer Support</h1>
+          <p className="mt-1 text-sm font-semibold text-gray-700">Zonal Support</p>
           <p className="mt-1 text-gray-600">
             Manage support tickets and answer live calls for the{' '}
             <span className="font-semibold text-admin-700">{user?.assigned_zone || 'your zone'}</span> zone.
@@ -139,25 +130,9 @@ const ZonalSupportAdminDashboard = () => {
         </nav>
 
         {activeTab === 'overview' && (
+        <>
+        <CustomerSupportTicketReport />
         <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-              <p className="text-xs font-medium text-gray-600">Open Tickets</p>
-              <p className="mt-1 text-2xl font-bold text-gray-900">{ticketStats.open}</p>
-            </div>
-            <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
-              <p className="text-xs font-medium text-blue-700">In Progress</p>
-              <p className="mt-1 text-2xl font-bold text-blue-800">{ticketStats.inProgress}</p>
-            </div>
-            <div className="rounded-lg border border-green-200 bg-green-50 p-4">
-              <p className="text-xs font-medium text-green-700">Resolved</p>
-              <p className="mt-1 text-2xl font-bold text-green-800">{ticketStats.resolved}</p>
-            </div>
-            <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-              <p className="text-xs font-medium text-gray-600">Unassigned</p>
-              <p className="mt-1 text-2xl font-bold text-gray-800">{ticketStats.unassigned}</p>
-            </div>
-          </div>
           <div className="mt-5 grid gap-3 md:grid-cols-2">
             <Link to="/admin/zonal-support-dashboard?tab=tickets" className="rounded-lg border border-gray-200 p-4 text-sm font-semibold text-gray-700 hover:bg-gray-50">
               Open support inbox
@@ -167,6 +142,7 @@ const ZonalSupportAdminDashboard = () => {
             </Link>
           </div>
         </div>
+        </>
         )}
 
         {activeTab === 'tickets' && (

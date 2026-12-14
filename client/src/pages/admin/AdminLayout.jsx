@@ -584,7 +584,7 @@ const AdminLayoutContent = () => {
               <div className="space-y-2">
                 <NavLink to="/admin/super-support-dashboard?tab=overview" className={() => supportNavItem('overview')}>
                   <FaGlobe className="mr-3" />
-                  Dashboard
+                  Customer Support
                 </NavLink>
 
                 <NavLink to="/admin/super-support-dashboard?tab=queue" className={() => supportNavItem('queue')}>
@@ -1040,7 +1040,7 @@ const AdminLayoutContent = () => {
               <div className="space-y-2">
                 <NavLink to="/admin/zonal-support-dashboard?tab=overview" className={() => supportNavItem('overview')}>
                   <FaTachometerAlt className="mr-3" />
-                  Overview
+                  Customer Support
                 </NavLink>
                 <NavLink to="/admin/zonal-support-dashboard?tab=tickets" className={() => supportNavItem('tickets')}>
                   <FaLifeRing className="mr-3" />
@@ -1412,7 +1412,7 @@ const AdminLayoutContent = () => {
               <div className="space-y-2">
                 <NavLink to="/admin/lga-support-dashboard?tab=overview" className={() => supportNavItem('overview')}>
                   <FaTachometerAlt className="mr-3" />
-                  Overview
+                  Customer Support
                 </NavLink>
 
                 <NavLink to="/admin/lga-support-dashboard?tab=property_requests" className={() => supportNavItem('property_requests')}>
@@ -1550,7 +1550,7 @@ const AdminLayoutContent = () => {
                   {isStateSupportAdmin && (
                    <NavLink to="/admin/state-support-dashboard?tab=overview" className={() => supportNavItem('overview')}>
                     <FaTachometerAlt className="mr-3" />
-                    Overview
+                    Customer Support
                     {badgePill(liveBadges.pendingSupportQueue)}
                   </NavLink>
                 )}
