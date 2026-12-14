@@ -3288,7 +3288,7 @@ exports.login = async (req, res) => {
     const result = await db.query(
       `SELECT u.id, u.email, u.phone, u.assisted_registration, u.password_hash, u.full_name, u.user_type,
               u.email_verified, u.phone_verified, u.identity_verified,
-              u.identity_verification_status, u.passport_photo_url,
+              u.identity_verification_status, u.passport_photo_url, u.bio,
               u.subscription_active, u.subscription_expires_at,
               u.identity_document_type, u.international_passport_number,
               u.nationality, u.nin_verified,
@@ -4880,7 +4880,7 @@ exports.getCurrentUser = async (req, res) => {
     const result = await db.query(
       `SELECT u.id, u.email, u.phone, u.assisted_registration, u.full_name, u.user_type,
               u.email_verified, u.phone_verified, u.identity_verified,
-              u.identity_verification_status, u.passport_photo_url,
+              u.identity_verification_status, u.passport_photo_url, u.bio,
               u.subscription_active, u.subscription_expires_at,
               u.identity_document_type, u.international_passport_number,
               u.nationality, u.nin_verified, u.nin,
