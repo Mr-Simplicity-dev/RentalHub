@@ -835,7 +835,7 @@ const FloatingContactWidget = () => {
             </div>
           )}
 
-          <div className={view==='assistant'?'flex min-h-0 flex-1 flex-col':'flex-1 overflow-y-auto p-4 space-y-3'} ref={listRef}>
+          <div className={view==='assistant'?'flex min-h-0 flex-1 flex-col':'min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 space-y-3'} ref={listRef}>
             {/* ─── FORM VIEW (anonymous/fallback) ─── */}
             {view === 'assistant' && <><WhatsAppBotWidget embedded onHumanRequest={({summary})=>{setForm(prev=>({...prev,subject:'Support follow-up',message:summary || ''}));setView(isAuthenticated?'auth-form':'form');}}/><div className="flex flex-wrap gap-2 border-t border-slate-200 p-3"><button onClick={()=>setView(isAuthenticated?'tickets':'check-status')} className="min-h-11 rounded-xl border px-3 text-sm border-slate-200">My tickets</button><button data-tour-id="support-new-ticket-workflow" onClick={()=>setView(isAuthenticated?'auth-form':'form')} className="min-h-11 rounded-xl border px-3 text-sm border-slate-200">Submit a ticket</button></div></>}
             {view === 'form' && !isAuthenticated && (

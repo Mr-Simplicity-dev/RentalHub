@@ -1,3 +1,4 @@
+import './ConnectionJourney.css';
 import Modal from '../components/common/Modal';
 import {FeaturePage,FeatureEmpty,FeatureBadge} from '../components/common/FeaturePage';
 import useProtectionText from "../i18n/useProtectionText";
@@ -413,7 +414,7 @@ export default function PropertyProtection() {
     );
   };
   return (
-    <FeaturePage title={ui("Amana Property Protection")} description={ui("Basic property registration and case reporting are free. A platform check does not guarantee ownership or freeze an official land record.")} backTo={dashboardPathFor(user)} backLabel={ui("Back to dashboard")} actions={<button type="button" className="btn btn-secondary" disabled={busy} onClick={load}>{ui("Refresh")}</button>}>
+    <FeaturePage className="connection-workspace" title={ui("Amana Property Protection")} description={ui("Basic property registration and case reporting are free. A platform check does not guarantee ownership or freeze an official land record.")} backTo={dashboardPathFor(user)} backLabel={ui("Back to dashboard")} actions={<button type="button" className="btn btn-secondary" disabled={busy} onClick={load}>{ui("Refresh")}</button>}>
       {error && (
         <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">
           {error}

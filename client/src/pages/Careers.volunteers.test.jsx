@@ -14,7 +14,7 @@ vi.mock('react-toastify',()=>({toast:{success:vi.fn(),error:vi.fn(),warn:vi.fn()
 vi.mock('../components/common/TurnstileWidget',async()=>{const React=await import('react');return{default:React.forwardRef(({onToken},ref)=>{React.useEffect(()=>{onToken?.('test-token');},[onToken]);React.useImperativeHandle(ref,()=>({reset:()=>{}}));return null;})};});
 vi.mock('framer-motion',async()=>{
  const React=await import('react');const elements={};
- return{AnimatePresence:({children})=>children,motion:new Proxy({},{get:(_,tag)=>elements[tag]||(elements[tag]=React.forwardRef(({initial,animate,exit,transition,whileHover,whileTap,layout,...props},ref)=>React.createElement(tag,{...props,ref})))})};
+ return{useReducedMotion:()=>false,AnimatePresence:({children})=>children,motion:new Proxy({},{get:(_,tag)=>elements[tag]||(elements[tag]=React.forwardRef(({initial,animate,exit,transition,whileHover,whileTap,layout,...props},ref)=>React.createElement(tag,{...props,ref})))})};
 });
 let container,root;
 const roles=[{id:1,title:'Paid Employment Role',opportunity_type:'employment',application_fee:5000,premium_fee:8000},{id:2,title:'Community Volunteer',opportunity_type:'volunteer',application_fee:0,premium_fee:0,description:'Community outreach and support.'}];

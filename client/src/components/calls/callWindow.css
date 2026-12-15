@@ -59,3 +59,25 @@
 .rh-call-window--notification {
   z-index: 8990;
 }
+
+.rh-call-window--active,
+.rh-call-window--notification {
+  border-block-start: 3px solid #ffd16a;
+}
+
+.rh-call-window .btn,
+.rh-call-window button {
+  min-height: 44px;
+}
+
+.rh-call-window button:focus-visible {
+  outline: 2px solid #2563a5;
+  outline-offset: 2px;
+}
+
+@media (max-height: 460px) {
+  .rh-call-window--active:not(.rh-call-window--maximized) .rh-call-controls {
+    max-height: min(48vh, 15rem);
+    overflow-y: auto;
+  }
+}

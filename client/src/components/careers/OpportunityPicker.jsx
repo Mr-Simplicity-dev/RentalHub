@@ -55,7 +55,7 @@ export default function OpportunityPicker({ roles, filter, onFilter, selected, o
               aria-pressed={filter === type}
               onClick={() => onFilter(type)}
               className={
-                'rounded-full border px-4 py-2 text-sm font-medium transition ' +
+                'min-h-11 rounded-full border px-4 py-2 text-sm font-medium motion-safe:transition ' +
                 (filter === type
                   ? 'border-primary-700 bg-primary-700 text-white'
                   : 'border-slate-200 bg-white text-slate-700 hover:border-primary-400')
@@ -79,7 +79,7 @@ export default function OpportunityPicker({ roles, filter, onFilter, selected, o
             <article
               key={role.id}
               className={
-                'flex min-w-0 flex-col justify-between rounded-2xl border p-5 ' +
+                'flex min-w-0 flex-col justify-between rounded-2xl border p-4 sm:p-5 ' +
                 (active
                   ? 'border-primary-500 bg-primary-50 ring-1 ring-primary-500'
                   : 'border-slate-200 bg-white')

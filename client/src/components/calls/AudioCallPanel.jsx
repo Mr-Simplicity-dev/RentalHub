@@ -137,7 +137,7 @@ const AudioCallPanel = ({
   return createPortal(
     <div role="region" aria-label={t('audio_call.call_window', 'Call window')}
       onKeyDown={event => { if (event.key === 'Escape' && expanded) { event.stopPropagation(); setMaximized(false); } }}
-      className={`rh-call-window flex flex-col overflow-hidden rounded-xl border border-gray-100 bg-white shadow-2xl sm:rounded-2xl ${expanded ? 'rh-call-window--maximized' : ''}`}>
+      className={`rh-call-window rh-call-window--active flex flex-col overflow-hidden rounded-xl border border-gray-100 bg-white shadow-2xl sm:rounded-2xl ${expanded ? 'rh-call-window--maximized' : ''}`}>
       <audio ref={audioRef} autoPlay playsInline muted={callOnHold} />
       <header className="flex shrink-0 items-center gap-3 border-b border-gray-100 bg-white px-3 py-2 sm:px-4">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-50 text-green-700">

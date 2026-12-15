@@ -52,7 +52,7 @@ const CallNotification = ({
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-gray-900">{title}</p>
+          <p className="break-words text-sm font-semibold text-gray-900">{title}</p>
           <p className="mt-1 text-sm text-gray-600">
             {isIncoming
               ? call.callType === 'virtual_tour'
@@ -70,7 +70,7 @@ const CallNotification = ({
           </p>
 
           {call.propertyTitle && (
-            <p className="mt-2 truncate rounded-lg bg-gray-50 px-2 py-1 text-xs text-gray-600">
+            <p className="mt-2 break-words rounded-lg bg-gray-50 px-2 py-1 text-xs text-gray-600">
               {t('call_notification.property', 'Property: {{title}}', { title: call.propertyTitle })}
             </p>
           )}

@@ -1,3 +1,4 @@
+import './ConnectionJourney.css';
 import WhatsAppSupportEntry from '../components/common/WhatsAppSupportEntry';
 import DisputeHandoverPanel from '../components/common/DisputeHandoverPanel';
 import SupportContactForms from '../components/common/SupportContactForms';
@@ -329,33 +330,33 @@ const Support = ({initialTicketId}) => {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="connection-hero">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">{t('support.title')}</h1>
-            <p className="mt-2 text-sm text-gray-600">{t('support.subtitle')}</p>
+            <h1 className="text-3xl font-bold">{t('support.title')}</h1>
+            <p className="connection-intro mt-2">{t('support.subtitle')}</p>
           </div>
           <button
             onClick={() => setShowForm((p) => !p)}
             data-tour-id="support-new-ticket-workflow"
-            className="inline-flex items-center gap-2 rounded-full bg-primary-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-primary-700"
+            aria-expanded={showForm} className="connection-action"
           >
             <FaPaperPlane /> {showForm ? t('support.cancel') : t('support.new_ticket')}
           </button>
         </div>
 
-        <DisputeHandoverPanel/><SupportContactForms/>
+        <DisputeHandoverPanel /><SupportContactForms />
         {showForm && (
-          <form onSubmit={handleSubmit} className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm" data-tour-id="support-form-workflow">
+          <form onSubmit={handleSubmit} className="connection-paper" data-tour-id="support-form-workflow">
             <h2 className="text-lg font-semibold text-gray-900">{t('support.form_title')}</h2>
             <p className="mt-1 text-sm text-gray-500">{t('support.form_desc')}</p>
             <div className="mt-5 space-y-4">
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-gray-700">{t('support.subject_label')}</label>
-                <input value={form.subject} onChange={(e) => setForm((p) => ({ ...p, subject: e.target.value }))} className="input w-full" placeholder={t('support.subject_placeholder')} maxLength={255} />
+                <input aria-label={t('support.subject_label')} value={form.subject} onChange={(e) => setForm((p) => ({ ...p, subject: e.target.value }))} className="input w-full" placeholder={t('support.subject_placeholder')} maxLength={255} />
               </div>
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-gray-700">{t('support.description_label')}</label>
-                <textarea value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} className="input w-full min-h-[120px]" placeholder={t('support.description_placeholder')} rows={4} />
+                <textarea aria-label={t('support.description_label')} value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} className="input w-full min-h-[120px]" placeholder={t('support.description_placeholder')} rows={4} />
               </div>
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-gray-700">{t('support.category_label')}</label>

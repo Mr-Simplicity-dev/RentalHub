@@ -1,3 +1,4 @@
+import './ConnectionJourney.css';
 import DisputeHandoverPanel from '../components/common/DisputeHandoverPanel';
 import SupportContactForms from '../components/common/SupportContactForms';
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -389,15 +390,15 @@ const Messages = () => {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="connection-hero mb-6">
         <h1 className="text-2xl font-bold">{t('messages.title')}</h1>
-        <BackToDashboard />
+        <BackToDashboard className="connection-back" />
       </div>
 
       <DisputeHandoverPanel />
       <SupportContactForms peerId={selectedConversation?.other_user_id} />
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="card lg:col-span-1" data-tour-id="messages-conversations-workflow">
+      <div className="connection-inbox grid grid-cols-1 gap-4 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,2fr)] lg:gap-6">
+        <div className="card min-w-0" data-tour-id="messages-conversations-workflow">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-semibold">{t('messages.conversations')}</h2>
             <button
@@ -419,7 +420,7 @@ const Messages = () => {
                 <button
                   key={c.id}
                   type="button"
-                  onClick={() => handleSelectConversation(c)}
+                  aria-pressed={Number(selectedConversation?.other_user_id) === Number(c.other_user_id)} onClick={() => handleSelectConversation(c)}
                   className={`w-full text-left rounded-lg border p-3 ${
                     Number(selectedConversation?.other_user_id) === Number(c.other_user_id)
                       ? 'border-primary-500 bg-primary-50'
@@ -427,7 +428,7 @@ const Messages = () => {
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-medium">{c.other_user_name}</span>
+                    <span className="min-w-0 break-words font-medium">{c.other_user_name}</span>
                     {Number(c.unread_count) > 0 && (
                       <span className="text-xs bg-red-600 text-white rounded-full px-2 py-0.5">
                         {c.unread_count}
@@ -444,7 +445,7 @@ const Messages = () => {
           )}
         </div>
 
-        <div className="lg:col-span-2 space-y-6">
+        <div className="min-w-0 space-y-6">
           {canCompose ? (
             <div className="card" data-tour-id="messages-compose-workflow">
               <h2 className="font-semibold mb-4">{t('messages.compose')}</h2>
@@ -603,7 +604,7 @@ const Messages = () => {
                             {m.subject}
                           </div>
                         )}
-                        <p className="text-sm whitespace-pre-wrap">{m.message_text}</p>
+                        <p className="connection-message text-sm whitespace-pre-wrap">{m.message_text}</p>
                         {translationEnabled && canTranslateConversation && canTranslateMessage && (
                           <button
                             type="button"
