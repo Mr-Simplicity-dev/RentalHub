@@ -111,9 +111,13 @@
     }
   },
   "home": {
-    "hero_title": "Find Your Perfect Home in Nigeria",
-    "hero_subtitle": "Browse thousands of verified properties in all 36 states + FCT",
-    "search_placeholder": "Search by location, property type...",
+    "open_promo_studio": "Open Studio",
+    "close_tour": "Close the tour",
+    "watch_tour": "Watch the tour",
+    "tour_title": "See how RentalHub works",
+    "hero_title": "Find your next home in Nigeria.",
+    "hero_subtitle": "Explore verified rental homes across Nigeria.",
+    "search_placeholder": "Search by location or property type",
     "search": "Search",
     "features": {
       "verified": {
@@ -129,7 +133,7 @@
         "text": "Simple application and payment processes, all online"
       }
     },
-    "featured_title": "Featured Properties",
+    "featured_title": "Featured homes",
     "view_all": "View All",
     "popular_locations": "Popular Locations",
     "unknown": "Unknown",
@@ -150,7 +154,7 @@
     "property_request_link": "Can't find your preferred property type? Submit a request on the properties page.",
     "use_lawyers": "Amana Property Protection",
     "verify_dispute_evidence": "Verify Dispute Evidence",
-    "submit_request": "Submit Request",
+    "submit_request": "Submit a property request",
     "whatsapp_message": "Hello Amana RentalHub NG, I need help finding a home.",
     "whatsapp_greeting": "Hi! Need help finding a home?",
     "chat_with_us": "Chat with us on WhatsApp"
