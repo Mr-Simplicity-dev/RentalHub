@@ -134,7 +134,7 @@ const TourAnalytics = () => {
   return (
     <div className="min-h-full bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl space-y-6">
-        <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#071A3D] via-[#0B2F69] to-[#164A8A] p-6 text-white shadow-xl sm:p-8">
+        <header className="staff-hero">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
               <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-[#FFE58A]">

@@ -129,10 +129,10 @@ const SeoDashboard = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="staff-title flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-gray-900">{t('seo_dashboard.title')}</h1>
         <div className="flex flex-wrap items-center gap-2">
-          {refreshing && <span className="text-xs text-slate-400 animate-pulse">{t('seo_dashboard.syncing')}</span>}
+          {refreshing && <span role="status" className="text-xs text-slate-600 motion-safe:animate-pulse">{t('seo_dashboard.syncing')}</span>}
           <button onClick={handleRegenerate} disabled={refreshing} className="btn btn-secondary gap-2">
             <FaSyncAlt className={refreshing ? 'animate-spin' : ''} /> {t('seo_dashboard.regenerate')}
           </button>

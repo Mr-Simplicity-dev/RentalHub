@@ -1,3 +1,4 @@
+import '../StaffWorkspace.css';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FaClipboardList, FaHome, FaShieldAlt, FaUserTie, FaCoins, FaExchangeAlt, FaBuilding, FaGavel, FaMoneyBillWave, FaCommentDots } from 'react-icons/fa';
@@ -117,7 +118,7 @@ const AgentDashboard = () => {
   const assignment = profile?.agent_assignment;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="staff-workspace min-h-screen bg-gray-50">
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8">
             <div className="agent-profile-section relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-700 p-6 text-white shadow-lg sm:p-8">
           <div className="absolute right-0 top-0 h-32 w-32 translate-x-8 -translate-y-8 rounded-full bg-white/5" />

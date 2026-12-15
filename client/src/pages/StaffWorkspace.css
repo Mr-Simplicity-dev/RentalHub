@@ -1,0 +1,117 @@
+.staff-workspace {
+  background: #f0f4f9;
+}
+
+.staff-content {
+  min-width: 0;
+}
+
+.staff-toolbar {
+  min-height: 3.4rem;
+  border-block-end: 1px solid #d9e2ee;
+}
+
+.staff-toolbar button[aria-label],
+.staff-toolbar a[data-tour-id] {
+  min-height: 40px;
+  min-width: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.staff-workspace :where(a, button, input, select, [tabindex]):focus-visible,
+.promo-page :where(a, button, select):focus-visible {
+  outline: 2px solid #2264a1;
+  outline-offset: 2px;
+}
+
+.staff-workspace [role="region"][tabindex] {
+  overscroll-behavior-inline: contain;
+}
+
+.staff-scope {
+  border-inline-start-width: 3px;
+  overflow-wrap: anywhere;
+}
+
+.staff-hero,
+.promo-page > header {
+  border-block-start: 3px solid #ffd16a;
+  background: linear-gradient(130deg, #08172c 38%, #183b5b);
+  color: #fff;
+}
+
+.staff-hero {
+  padding: clamp(1rem, 3vw, 1.9rem);
+  border-radius: 1rem;
+}
+
+.staff-hero h1,
+.staff-title h1,
+.promo-page h1 {
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+}
+
+.staff-hero-tools {
+  min-width: 0;
+  padding: .85rem;
+  border: 1px solid #ffffff38;
+  background: #ffffff0d;
+  border-radius: .85rem;
+}
+
+.staff-hero-tools button {
+  min-height: 40px;
+}
+
+.staff-primary,
+.staff-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 44px;
+  padding: .55rem .9rem;
+  border-radius: .65rem;
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.staff-primary {
+  background: #ffd16a;
+  color: #08172c;
+}
+
+.staff-primary:hover {
+  background: #ffe2a4;
+}
+
+.staff-outline {
+  border: 1px solid #90a7c5;
+  color: #fff;
+}
+
+.staff-outline:hover {
+  background: #ffffff20;
+}
+
+.staff-hero :where(a, button):focus-visible,
+.promo-page > header a:focus-visible {
+  outline-color: #ffd16a;
+}
+
+.staff-search:focus-within > div:first-child {
+  outline: 2px solid #2264a1;
+  outline-offset: 2px;
+}
+
+.staff-title {
+  border-block-end: 1px solid #dce4ed;
+  padding-block: .75rem 1rem;
+}
+
+.promo-page #commercial-downloads {
+  scroll-margin-top: 6rem;
+}

@@ -1,3 +1,4 @@
+import '../StaffWorkspace.css';
 import { isTransportDashboard, TransportHeaderActions } from '../../components/admin/TransportWorkspace';
 import { NotificationDayGroups, NotificationSearchField, useNotificationSearch } from '../../components/common/NotificationSearch';
 import AdminDashboardGate from '../../components/admin/AdminDashboardGate';
@@ -53,21 +54,22 @@ import {
 
 const scrollDashboardToTarget = (hash = '', scrollContainer = null, behavior = 'smooth') => {
   if (typeof window === 'undefined') return;
+  const scrollBehavior = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : behavior;
 
   window.setTimeout(() => {
     if (hash) {
       const target = document.getElementById(decodeURIComponent(hash.slice(1)));
       if (target) {
-        target.scrollIntoView({ behavior, block: 'start' });
+        target.scrollIntoView({ behavior: scrollBehavior, block: 'start' });
         return;
       }
     }
 
     if (scrollContainer?.scrollTo) {
-      scrollContainer.scrollTo({ top: 0, left: 0, behavior });
+      scrollContainer.scrollTo({ top: 0, left: 0, behavior: scrollBehavior });
     }
 
-    window.scrollTo({ top: 0, left: 0, behavior });
+    window.scrollTo({ top: 0, left: 0, behavior: scrollBehavior });
   }, 0);
 };
 
@@ -530,7 +532,7 @@ const AdminLayoutContent = () => {
     }`;
 
   return (
-    <div className={`min-h-screen ${roleTheme.mainBg} lg:flex`}>
+    <div className={`staff-workspace min-h-screen ${roleTheme.mainBg} lg:flex`}>
       {mobileSidebarOpen && (
         <button
           type="button"
@@ -542,6 +544,8 @@ const AdminLayoutContent = () => {
 
       {/* Sidebar */}
       <aside
+        id="admin-workspace-menu"
+        aria-label="Administration menu"
         className={`${mobileSidebarOpen ? 'fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw]' : 'hidden'} flex-col overflow-y-auto bg-white/95 shadow-xl backdrop-blur lg:sticky lg:top-0 lg:z-0 lg:flex lg:h-screen lg:w-64 lg:max-w-none lg:shadow-lg`}
       >
 
@@ -1630,7 +1634,7 @@ const AdminLayoutContent = () => {
 
       {/* MAIN CONTENT */}
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 hidden items-center justify-between gap-4 border-b border-gray-200 bg-white/95 px-6 py-3 shadow-sm backdrop-blur lg:flex">
+        <header className="staff-toolbar sticky top-0 z-30 hidden items-center justify-between gap-4 border-b border-gray-200 bg-white/95 px-6 py-3 shadow-sm backdrop-blur lg:flex">
           <div className="min-w-0">
             <p className="text-sm font-semibold text-gray-900">{roleTheme.panelTitle}</p>
             <p className="mt-0.5 truncate text-xs text-gray-500">
@@ -1642,7 +1646,7 @@ const AdminLayoutContent = () => {
             {isTransportDashboard(location.pathname) ? <TransportHeaderActions /> : (
 <Link
               to="/messages"
-              data-tour-id="header-messages"
+              data-tour-id="header-messages" aria-label="Messages"
               className="relative p-2.5 text-gray-600 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-all duration-200 shrink-0"
             >
               <FaEnvelope className="text-lg" />
@@ -1727,7 +1731,7 @@ const AdminLayoutContent = () => {
                   Profile
                 </NavLink>
 
-                <NavLink
+                {!isSuperAdmin && <NavLink
                   to="/my-staff-identity"
                   className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-primary-800 transition hover:bg-primary-50 hover:text-primary-900"
                   onClick={() => {
@@ -1737,7 +1741,7 @@ const AdminLayoutContent = () => {
                 >
                   <FaIdCard className="text-xs text-primary-600" />
                   My Staff Identity
-                </NavLink>
+                </NavLink>}
 
                 <button
                   type="button"
@@ -1753,10 +1757,12 @@ const AdminLayoutContent = () => {
           </div>
         </header>
 
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-gray-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur lg:hidden">
+        <header className="staff-toolbar sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-gray-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur lg:hidden">
           <button
             type="button"
             aria-label="Open admin menu"
+            aria-expanded={mobileSidebarOpen}
+            aria-controls="admin-workspace-menu"
             className="rounded-lg border border-gray-200 bg-white p-2 text-gray-700 shadow-sm hover:bg-gray-50"
             onClick={() => setMobileSidebarOpen(true)}
           >
@@ -1772,7 +1778,7 @@ const AdminLayoutContent = () => {
             {isTransportDashboard(location.pathname) ? <TransportHeaderActions /> : (
 <Link
               to="/messages"
-              data-tour-id="header-messages"
+              data-tour-id="header-messages" aria-label="Messages"
               className="relative p-2 text-gray-600 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-all duration-200 shrink-0"
             >
               <FaEnvelope className="text-base" />
@@ -1913,7 +1919,7 @@ const AdminLayoutContent = () => {
           </div>
         )}
 
-        <main ref={mainContentRef} className="min-w-0 flex-1 overflow-x-hidden p-4 animate-fadeIn sm:p-6 lg:overflow-y-auto">
+        <main ref={mainContentRef} className="staff-content min-w-0 flex-1 p-4 sm:p-6 lg:overflow-y-auto">
           {isSuperAdmin && !isSuperAdminOverview && (
             <div className="mb-4">
               <BackToSuperAdminOverview />
@@ -1925,12 +1931,12 @@ const AdminLayoutContent = () => {
             </div>
           )}
           {isStateScopedAdmin && (
-            <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-center text-sm text-blue-800">
+            <div className="staff-scope mb-4 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
               You are viewing scoped admin data for <span className="font-semibold">{assignedStateLabel}{assignedLgaLabel ? `, ${assignedLgaLabel}` : ''}</span>.
             </div>
           )}
           {isZonalScopedAdmin && (
-            <div className="mb-4 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-center text-sm text-indigo-800">
+            <div className="staff-scope mb-4 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800">
               You are viewing scoped zonal admin data for <span className="font-semibold">{assignedZoneLabel}</span>.
             </div>
           )}

@@ -1,3 +1,4 @@
+import '../StaffWorkspace.css';
 import { NotificationDayGroups, NotificationSearchField, useNotificationSearch } from '../../components/common/NotificationSearch';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -294,7 +295,7 @@ const MarketingAgentDashboard = () => {
   const territoryLabel = [user?.assigned_lga, user?.assigned_state].filter(Boolean).join(', ');
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="staff-workspace min-h-screen bg-slate-50">
       {/* Dedicated Marketing Agent Top Navigation Bar (Admin-consistent Dropdown) */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-xs backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -515,7 +516,7 @@ const MarketingAgentDashboard = () => {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main className="staff-content mx-auto max-w-6xl px-4 py-6 sm:px-6">
         {/* Welcome & Primary CTA */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
