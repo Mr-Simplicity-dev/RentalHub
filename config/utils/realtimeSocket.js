@@ -502,6 +502,19 @@ const buildSignalPayload = (call, userId, payload = {}) => ({
   ...payload,
 });
 
+const conferenceRoom = id => 'conference:' + toUserRoom(id);
+
+function conferenceInvitationPayload(call, entry, target) {
+  const host = [call.caller, call.receiver, ...(call.conference?.guests || [])]
+    .find(person => Number(person?.id) === entry.invitedBy);
+  return {
+    callId: call.id, callType: call.callType, status: 'ringing',
+    caller: { id: entry.invitedBy, full_name: host?.full_name || host?.name || 'RentalHub host',
+      user_type: host?.user_type || host?.role },
+    receiver: getPublicUser(target), roomInvite: true, expiresAt: entry.expiresAt,
+  };
+}
+
 const ensureCallHistorySchema = async () => {
   if (callHistorySchemaReady) return;
 
@@ -800,6 +813,26 @@ const configureRealtimeSocket = (io) => {
     const wasOffline = addOnlineSocket(socket);
 
     socket.join(toUserRoom(user.id));
+    if (socket.data.callConference) {
+      socket.join(conferenceRoom(user.id));
+      const recoverConference = async () => {
+        try {
+          const pending = await conference.findPending(db, user.id);
+          if (pending && socket.connected) {
+            socket.emit('call:incoming', conferenceInvitationPayload(pending.call, pending.entry, user));
+          }
+        } catch (error) {
+          logger.warn('Call invitation recovery failed', { code: error.code || 'recovery_failed' });
+        }
+      };
+      let lastConferenceRecovery = Date.now();
+      socket.on('call:conference:recover', () => {
+        if (Date.now() - lastConferenceRecovery < 2000) return;
+        lastConferenceRecovery = Date.now();
+        void recoverConference();
+      });
+      void recoverConference();
+    }
     socket.join(`role:${user.user_type}`);
 
     socket.emit('presence:state', {
@@ -1639,19 +1672,21 @@ const configureRealtimeSocket = (io) => {
           throw new Error('That user is not allowed to join this call.');
         }
 
-        const targetRoom = toUserRoom(invitedUser.id);
-        const sockets = await io.in(targetRoom).fetchSockets();
-        const eligibleSockets = sockets.filter(peer => peer.data.callConference).map(peer => peer.id);
-        if (!eligibleSockets.length) throw new Error('This person needs RentalHub open on an updated app or website.');
-        const { result: invitation } = await conference.invite(db, call.id, user, invitedUser);
-        io.to(eligibleSockets).emit('call:incoming', {
-          ...buildSignalPayload(call, user.id), caller: getPublicUser(user),
-          receiver: getPublicUser(invitedUser), status: 'ringing', roomInvite: true, expiresAt: invitation.expiresAt,
-        });
+        const targetRoom = conferenceRoom(invitedUser.id);
+        const { call: invitedCall, result: invitation } = await conference.invite(db, call.id, user, invitedUser);
+        io.to(targetRoom).emit('call:incoming', conferenceInvitationPayload(invitedCall, invitation, invitedUser));
+        const remaining = Math.max(0, invitation.expiresAt - Date.now());
         const expiry = setTimeout(() => io.to(targetRoom).emit('call:conference:invite-expired',
-          { callId: call.id, expiresAt: invitation.expiresAt }), 45000);
+          { callId: call.id, expiresAt: invitation.expiresAt }), remaining);
         expiry.unref?.();
-        callback?.({ success: true });
+        callback?.({ success: true, expiresAt: invitation.expiresAt });
+
+        void require('./pushNotificationService').sendPushToUser(invitedUser.id, {
+          title: 'RentalHub call invitation',
+          body: 'Open RentalHub to join before the invitation expires.',
+          ttl: Math.max(1, Math.ceil(remaining / 1000)),
+          data: { type: 'call_room_invitation', receiverId: invitedUser.id, screen: 'Notifications' },
+        }).catch(() => logger.warn('Conference invitation push could not be sent'));
       } catch (error) {
         if (typeof callback === 'function') {
           callback({ success: false, message: error.message });

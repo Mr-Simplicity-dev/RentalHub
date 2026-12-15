@@ -107,3 +107,26 @@ test('additional peers negotiate without replacing the original connection and r
   await primary.sync([], 1);
   extra.close();
 });
+
+test('an open, unexpired conference invitation is recovered only by its intended recipient', async t => {
+  const pg = new PGlite();
+  t.after(() => pg.close());
+  await pg.exec('CREATE TABLE call_sessions (id UUID PRIMARY KEY, status TEXT, room_state JSONB)');
+  const now = Date.now();
+  const entry = { id: guest.id, expiresAt: now + 45_000, invitedBy: host.id };
+  const saved = { ...call, conference: { ready: [host.id, colleague.id], guests: [], invites: [entry] } };
+  await pg.query('INSERT INTO call_sessions VALUES ($1, $2, $3)', [id, 'accepted', JSON.stringify(saved)]);
+  assert.deepEqual(await conference.findPending(pg, guest.id), { call: saved, entry });
+  assert.equal(await conference.findPending(pg, outside.id), null);
+
+  const save = (status, invites) => pg.query(
+    'UPDATE call_sessions SET status=$1, room_state=$2 WHERE id=$3',
+    [status, JSON.stringify({ ...saved, conference: { ...saved.conference, invites } }), id]
+  );
+  await save('accepted', [{ ...entry, expiresAt: now - 1 }]);
+  assert.equal(await conference.findPending(pg, guest.id), null);
+  await save('accepted', [{ ...entry, invitedBy: colleague.id }]);
+  assert.equal(await conference.findPending(pg, guest.id), null);
+  await save('ended', [entry]);
+  assert.equal(await conference.findPending(pg, guest.id), null);
+});

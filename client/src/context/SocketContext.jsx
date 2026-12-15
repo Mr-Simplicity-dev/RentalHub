@@ -475,7 +475,7 @@ export const SocketProvider = ({ children }) => {
     });
 
     nextSocket.on('call:incoming', (call) => {
-      if (call.roomInvite && activeMediaCallRef.current) return;
+      if (call.roomInvite && (activeMediaCallRef.current || Number(call.expiresAt) <= Date.now())) return;
       setIncomingCall(call);
       if (call.isSupport) {
         toast.info(`Support call from ${call.caller?.full_name || 'a user'}`);
@@ -739,7 +739,7 @@ export const SocketProvider = ({ children }) => {
           return;
         }
 
-        toast.info('Call invitation sent');
+        toast.info('Invitation sent. They can join when they open RentalHub.');
         resolve(response);
       });
     }),
