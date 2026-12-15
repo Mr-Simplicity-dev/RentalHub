@@ -51,6 +51,7 @@ Use the [RentalHub screen audit](rentalhub-screen-audit.md) for all 280 counted 
 - [x] Reviewed marketing, SEO, tour analytics, tour music, public information and commercials. Improved the media downloads entry and fixed tour stops for Marketing Agents and Zonal Support.
 - [x] Completed the [source and route audit](rentalhub-screen-audit-results.md) for all 280 inventory entries. The report links every row to its source.
 - [x] 389 web tests and 60 focused mobile tests passed. Tour checks passed for 33 roles. Mobile typography and the Super Admin Explore route checks passed.
+- [x] Website releases 40da5a7 and 05ae8f9 built and went live. Seventeen staff and public URLs served the updated site. The signed-out Super Admin route required sign-in. At 320px, verified the commercials link, no sideways scrolling and playback of the flagship video. Corrected the public unlock text to keep contact in RentalHub.
 - [ ] Signed-in browser and real Android/iOS checks for all staff roles, live data tables, cameras and service actions.
 - [ ] Mobile release when requested. Shared mobile source commit: fda3d7d.
 
