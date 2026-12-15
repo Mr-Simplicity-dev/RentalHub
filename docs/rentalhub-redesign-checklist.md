@@ -39,7 +39,8 @@ Use the [RentalHub screen audit](rentalhub-screen-audit.md) for all 280 counted 
 - [x] Customer Support, support widgets, WhatsApp staff inbox, Messages, and notifications. Improved page order, layout, and access to controls. Existing ticket routes, search, unread counts and reply rules remain in use.
 - [x] Call windows fit short screens more comfortably. Existing incoming and active calls, video pause, screen sharing and return-to-call behavior are covered by automated tests.
 - [x] Dispute Details, Property Protection, case handovers, property condition reports, and public resolved cases. Kept the central dispute conversation and the existing public case privacy rules.
-- [x] All 387 web tests and 97 focused mobile tests passed. Support centre, dispute alerts, customer catalogues and typography checks passed as well.
+- [x] All 389 web tests and 97 focused mobile tests passed. Support centre, dispute alerts, customer catalogues and typography checks passed as well.
+- [x] Website release bde3157 built successfully. All seven checked routes served the new build. Careers, Help & Support and Resolved Cases fit a 320px browser viewport. Confirmed that signed-out visitors see Sign in and WhatsApp options. The live volunteer filter showed no open opportunities; form and Back behavior passed automated tests.
 - [ ] Signed-in browser and physical-device checks for calls, uploads and case actions. No live application, message, call, payment or case action was sent during verification.
 - [ ] Mobile release when separately requested. Shared mobile source commit: 3338be7.
 
