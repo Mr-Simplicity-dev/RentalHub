@@ -82,7 +82,7 @@ const EDITIONS = [
         startSec: 20,
         time: '0:20 – 0:30',
         title: 'Identity-Verified Enquiries & Unlock',
-        desc: 'Account verification and transparent unlock controls before sharing full addresses and landlord contacts.',
+        desc: 'Verified users can unlock eligible property details and keep conversations inside RentalHub.',
       },
       {
         startSec: 30,
@@ -891,7 +891,7 @@ export default function CommercialVideoShowcase({
 
         <div ref={playerFrameRef} className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
           <div
-            className={`flex flex-col items-center ${
+            className={`flex min-w-0 flex-col items-center ${
               isWidescreen ? 'lg:col-span-7' : 'lg:col-span-5'
             }`}
           >
@@ -1021,21 +1021,21 @@ export default function CommercialVideoShowcase({
                     onChange={handleSeek}
                     aria-label="Seek video timeline"
                     disabled={!isLanguageAvailable}
-                    className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-white/15 accent-[#C89B3C] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-white/15 accent-[#C89B3C] disabled:cursor-not-allowed disabled:opacity-50"
                   />
                   <span className="font-mono text-[11px] tabular-nums text-slate-300">
                     {formatTime(duration)}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={togglePlay}
                       disabled={!isLanguageAvailable || loadState === 'loading'}
                       aria-label={isPlaying ? 'Pause video' : 'Play video'}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/15 bg-white/10 text-white transition-colors hover:bg-white/20 disabled:opacity-50"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-white/15 bg-white/10 text-white transition-colors hover:bg-white/20 disabled:opacity-50"
                     >
                       {isPlaying ? <FaPause size={11} /> : <FaPlay size={11} className="ml-0.5" />}
                     </button>
@@ -1043,11 +1043,11 @@ export default function CommercialVideoShowcase({
                       type="button"
                       onClick={toggleMute}
                       aria-label={isMuted ? 'Unmute video' : 'Mute video'}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/15 bg-white/5 text-slate-200 transition-colors hover:bg-white/15 hover:text-white"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-white/15 bg-white/5 text-slate-200 transition-colors hover:bg-white/15 hover:text-white"
                     >
                       {isMuted ? <FaVolumeMute size={12} /> : <FaVolumeUp size={12} />}
                     </button>
-                    <div className="inline-flex h-8 items-center gap-1 rounded-md border border-white/15 bg-white/5 px-1.5">
+                    <div className="inline-flex h-11 max-w-full items-center gap-1 rounded-md border border-white/15 bg-white/5 px-1.5">
                       <button
                         type="button"
                         onClick={() => updateVolume(volume - 0.1)}
@@ -1089,7 +1089,7 @@ export default function CommercialVideoShowcase({
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
                     {isLanguageAvailable ? (
                       <a
                         href={downloadHref}
@@ -1114,7 +1114,7 @@ export default function CommercialVideoShowcase({
                       type="button"
                       onClick={handleFullscreen}
                       aria-label="Fullscreen video"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/15 bg-white/5 text-slate-200 transition-colors hover:bg-white/15 hover:text-white"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-white/15 bg-white/5 text-slate-200 transition-colors hover:bg-white/15 hover:text-white"
                     >
                       <FaExpand size={11} />
                     </button>
