@@ -827,7 +827,7 @@ function Layout({ children }) {
         </div>
       )}
 
-      <main className="flex-grow animate-fadeIn">{children}</main>
+      <main className={location.pathname === '/' ? 'flex-grow' : 'flex-grow animate-fadeIn'}>{children}</main>
 
       <LiveRatingFlyIn disabled={isDashboardShell || isLegalPage} />
       <PlatformRatingPrompt disabled={isDashboardShell || isLegalPage} />

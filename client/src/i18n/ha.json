@@ -111,9 +111,13 @@
     }
   },
   "home": {
-    "hero_title": "Nemo Gidan Da Ya Dace Da Kai a Najeriya",
-    "hero_subtitle": "Bincika dubban gidaje da aka tabbatar a duk jihohi 36 + FCT",
-    "search_placeholder": "Bincika ta wuri, nau'in gida...",
+    "open_promo_studio": "Buɗe sutudiyo",
+    "close_tour": "Rufe zagayen bayani",
+    "watch_tour": "Kalli zagayen bayani",
+    "tour_title": "Duba yadda RentalHub ke aiki",
+    "hero_title": "Nemo gidanka na gaba a Najeriya.",
+    "hero_subtitle": "Duba gidajen haya da aka tantance a faɗin Najeriya.",
+    "search_placeholder": "Nema ta wurin zama ko nau’in gida",
     "search": "Bincike",
     "features": {
       "verified": {
@@ -129,7 +133,7 @@
         "text": "Sauƙaƙan aikace-aikacen nema da biyan kuɗi, duka a kan layi"
       }
     },
-    "featured_title": "Fitattun Gidaje",
+    "featured_title": "Gidajen da aka zaɓa",
     "view_all": "Duba Duka",
     "popular_locations": "Shahararrun Wurare",
     "unknown": "Ba a sani ba",
@@ -150,7 +154,7 @@
     "property_request_link": "Ba za ku sami nau'in gidan da kuke so ba? Aika buƙata a shafin gidaje.",
     "use_lawyers": "Kariyar Kadarori ta Amana",
     "verify_dispute_evidence": "Tabbatar da Shaidar Rigima",
-    "submit_request": "Aika Buƙata",
+    "submit_request": "Miƙa buƙatar gida",
     "whatsapp_message": "Sannu Amana RentalHub NG, ina buƙatar taimako don neman gida.",
     "whatsapp_greeting": "Sannu! Kuna buƙatar taimako don neman gida?",
     "chat_with_us": "Mu yi hira a WhatsApp"

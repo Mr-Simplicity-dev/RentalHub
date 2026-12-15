@@ -111,9 +111,13 @@
     }
   },
   "home": {
-    "hero_title": "在尼日利亚找到您的理想之家",
-    "hero_subtitle": "浏览遍布全部36个州及联邦首都特区的数千套已验证房产",
-    "search_placeholder": "按位置、房产类型搜索...",
+    "open_promo_studio": "打开工作室",
+    "close_tour": "关闭导览",
+    "watch_tour": "观看导览",
+    "tour_title": "了解 RentalHub 的使用方式",
+    "hero_title": "在尼日利亚找到您的下一个家。",
+    "hero_subtitle": "浏览尼日利亚各地经过核验的出租房源。",
+    "search_placeholder": "按地点或房产类型搜索",
     "search": "搜索",
     "features": {
       "verified": {
@@ -129,7 +133,7 @@
         "text": "申请和支付流程简单，全部在线完成"
       }
     },
-    "featured_title": "精选房产",
+    "featured_title": "精选房源",
     "view_all": "查看全部",
     "popular_locations": "热门位置",
     "unknown": "未知",
@@ -150,7 +154,7 @@
     "property_request_link": "找不到您偏好的房产类型？请在房产页面提交请求。",
     "use_lawyers": "Amana 房产保护",
     "verify_dispute_evidence": "验证纠纷证据",
-    "submit_request": "提交请求",
+    "submit_request": "提交找房需求",
     "whatsapp_message": "您好，Amana RentalHub NG，我需要帮助找房子。",
     "whatsapp_greeting": "您好！需要帮助找房子吗？",
     "chat_with_us": "在 WhatsApp 上与我们聊天"

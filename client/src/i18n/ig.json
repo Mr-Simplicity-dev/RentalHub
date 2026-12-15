@@ -111,9 +111,13 @@
     }
   },
   "home": {
-    "hero_title": "Chọta Ụlọ Gị Zuru Oke Na Naịjirịa",
-    "hero_subtitle": "Chọgharịa puku ụlọ enyocharala na steeti 36 niile + FCT",
-    "search_placeholder": "Chọọ site na ọnọdụ, ụdị ụlọ...",
+    "open_promo_studio": "Mepee ụlọ ihe nkiri",
+    "close_tour": "Mechie njegharị ahụ",
+    "watch_tour": "Lelee njegharị ahụ",
+    "tour_title": "Hụ ka RentalHub si arụ ọrụ",
+    "hero_title": "Chọta ụlọ gị ọzọ na Naịjirịa.",
+    "hero_subtitle": "Chọgharịa ụlọ mgbazinye e nyochara na Naịjirịa niile.",
+    "search_placeholder": "Chọọ site n’ebe ma ọ bụ ụdị ụlọ",
     "search": "Chọọ",
     "features": {
       "verified": {
@@ -129,7 +133,7 @@
         "text": "Usoro arịrịọ na ịkwụ ụgwọ dị mfe, ha niile n'ịntanetị"
       }
     },
-    "featured_title": "Ụlọ Pụrụ Iche",
+    "featured_title": "Ụlọ ndị ahọpụtara",
     "view_all": "Lelee Ha Niile",
     "popular_locations": "Ebe Ndị A Ma Ama",
     "unknown": "Amaghị",
@@ -150,7 +154,7 @@
     "property_request_link": "Ị chọtaghị ụdị ụlọ masịrị gị? Zinye arịrịọ na ibe ụlọ.",
     "use_lawyers": "Nchedo Ala na Ụlọ Amana",
     "verify_dispute_evidence": "Nyochaa Ihe Akaebe Esemokwu",
-    "submit_request": "Zinye Arịrịọ",
+    "submit_request": "Zipu arịrịọ maka ụlọ",
     "whatsapp_message": "Ndewo Amana RentalHub NG, achọrọ m enyemaka ịchọta ụlọ.",
     "whatsapp_greeting": "Ndewo! Ị chọrọ enyemaka ịchọta ụlọ?",
     "chat_with_us": "Kparịta ụka na anyị na WhatsApp"

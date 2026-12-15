@@ -111,9 +111,13 @@
     }
   },
   "home": {
-    "hero_title": "Trouvez la maison parfaite au Nigeria",
-    "hero_subtitle": "Parcourez des milliers de biens vérifiés dans les 36 états + la capitale",
-    "search_placeholder": "Rechercher par lieu ou type de bien...",
+    "open_promo_studio": "Ouvrir le studio",
+    "close_tour": "Fermer la visite",
+    "watch_tour": "Voir la visite",
+    "tour_title": "Découvrez comment fonctionne RentalHub",
+    "hero_title": "Trouvez votre prochain logement au Nigeria.",
+    "hero_subtitle": "Explorez des logements à louer vérifiés dans tout le Nigeria.",
+    "search_placeholder": "Rechercher par lieu ou type de bien",
     "search": "Rechercher",
     "features": {
       "verified": {
@@ -129,7 +133,7 @@
         "text": "Procédure de demande et de paiement simple, entièrement en ligne"
       }
     },
-    "featured_title": "Biens en vedette",
+    "featured_title": "Logements à la une",
     "view_all": "Voir tout",
     "popular_locations": "Lieux populaires",
     "unknown": "Inconnu",
@@ -150,7 +154,7 @@
     "property_request_link": "Vous ne trouvez pas le type de bien souhaité ? Envoyez une demande sur la page des biens.",
     "use_lawyers": "Protection immobilière Amana",
     "verify_dispute_evidence": "Vérifier les preuves du litige",
-    "submit_request": "Envoyer une demande",
+    "submit_request": "Déposer une demande de logement",
     "whatsapp_message": "Bonjour Amana RentalHub NG, j’ai besoin d’aide pour trouver une maison.",
     "whatsapp_greeting": "Bonjour ! Besoin d’aide pour trouver un logement ?",
     "chat_with_us": "Discutez avec nous sur WhatsApp"

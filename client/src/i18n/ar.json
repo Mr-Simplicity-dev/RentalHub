@@ -111,9 +111,13 @@
     }
   },
   "home": {
-    "hero_title": "اعثر على منزلك المثالي في نيجيريا",
-    "hero_subtitle": "تصفح آلاف العقارات الموثقة في جميع الولايات الـ36 + العاصمة",
-    "search_placeholder": "ابحث حسب الموقع، نوع العقار...",
+    "open_promo_studio": "افتح الاستوديو",
+    "close_tour": "أغلق الجولة",
+    "watch_tour": "شاهد الجولة",
+    "tour_title": "تعرّف على طريقة عمل RentalHub",
+    "hero_title": "اعثر على منزلك القادم في نيجيريا.",
+    "hero_subtitle": "استكشف المنازل المؤجرة الموثقة في أنحاء نيجيريا.",
+    "search_placeholder": "ابحث حسب الموقع أو نوع العقار",
     "search": "بحث",
     "features": {
       "verified": {
@@ -129,7 +133,7 @@
         "text": "عمليات تقديم الطلب والدفع بسيطة وكلها عبر الإنترنت"
       }
     },
-    "featured_title": "عقارات مميزة",
+    "featured_title": "منازل مختارة",
     "view_all": "عرض الكل",
     "popular_locations": "مواقع شائعة",
     "unknown": "غير معروف",
@@ -150,7 +154,7 @@
     "property_request_link": "لا تجد نوع العقار الذي تفضله؟ أرسل طلبًا من صفحة العقارات.",
     "use_lawyers": "حماية أمانا للعقارات",
     "verify_dispute_evidence": "التحقق من أدلة النزاع",
-    "submit_request": "إرسال الطلب",
+    "submit_request": "أرسل طلب عقار",
     "whatsapp_message": "مرحبًا Amana RentalHub NG، أحتاج مساعدة في العثور على منزل.",
     "whatsapp_greeting": "مرحبًا! هل تحتاج مساعدة في العثور على منزل؟",
     "chat_with_us": "تواصل معنا عبر واتساب"

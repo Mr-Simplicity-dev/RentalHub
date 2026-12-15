@@ -111,9 +111,13 @@
     }
   },
   "home": {
-    "hero_title": "Wá Ilé Tó Bá Ẹ Mu Ní Nàìjíríà",
-    "hero_subtitle": "Wo ẹgbẹẹgbẹ̀rún àwọn ohun-inì tí a fọwọ́ sí ní gbogbo ìpínlẹ̀ 36 + FCT",
-    "search_placeholder": "Wá nípasẹ̀ ibi, irúfẹ́ ohun-inì...",
+    "open_promo_studio": "Ṣí ilé ìṣètò fídíò",
+    "close_tour": "Pa ìrìnàjò ìfihàn dé",
+    "watch_tour": "Wo ìrìnàjò ìfihàn",
+    "tour_title": "Wo bí RentalHub ṣe ń ṣiṣẹ́",
+    "hero_title": "Wá ilé rẹ tó kàn ní Nàìjíríà.",
+    "hero_subtitle": "Ṣàwárí àwọn ilé ayálégbé tí a ti ṣàyẹ̀wò káàkiri Nàìjíríà.",
+    "search_placeholder": "Ṣàwárí nípa ibi tàbí irú ilé",
     "search": "Wá",
     "features": {
       "verified": {
@@ -129,7 +133,7 @@
         "text": "Ìlànà ìbéèrè àti sísanwó tó rọrùn, gbogbo rẹ̀ ní orí ayélujára"
       }
     },
-    "featured_title": "Àwọn Ohun-inì Tí A Gbé Yọ",
+    "featured_title": "Àwọn ilé àkànṣe",
     "view_all": "Wo Gbogbo Rẹ̀",
     "popular_locations": "Àwọn Ibi Tó Gbajúmọ̀",
     "unknown": "Àìmọ̀",
@@ -150,7 +154,7 @@
     "property_request_link": "Kò rí irúfẹ́ ohun-inì tó fẹ́? Fi ìbéèrè sílẹ̀ lórí ojú-ewé àwọn ohun-inì.",
     "use_lawyers": "Ààbò Ohun-ìní Amana",
     "verify_dispute_evidence": "Múdájú Ẹ̀rí Àríyànjiyàn",
-    "submit_request": "Fi Ìbéèrè Sílẹ̀",
+    "submit_request": "Fi ìbéèrè ilé ránṣẹ́",
     "whatsapp_message": "Báwo ni Amana RentalHub NG, mo nílò ìrànlọ́wọ́ láti wá ilé.",
     "whatsapp_greeting": "Báwo ni! Ṣé o nílò ìrànlọ́wọ́ láti wá ilé?",
     "chat_with_us": "Bá wa sọ̀rọ̀ lórí WhatsApp"
