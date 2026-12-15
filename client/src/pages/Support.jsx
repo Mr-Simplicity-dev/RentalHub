@@ -4,7 +4,8 @@ import DisputeHandoverPanel from '../components/common/DisputeHandoverPanel';
 import SupportContactForms from '../components/common/SupportContactForms';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../services/api';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
 import { toast } from 'react-toastify';
 import { FaTicketAlt, FaPaperPlane, FaClock, FaExclamationCircle, FaBug, FaLightbulb, FaQuestionCircle, FaSpinner, FaChevronDown, FaChevronUp, FaUser, FaShieldAlt, FaPaperclip, FaFile, FaTrash, FaEdit, FaCheck, FaTimes } from 'react-icons/fa';
 import Loader from '../components/common/Loader';
@@ -35,11 +36,11 @@ const ChatMessage = ({ reply, isOwn, onEdit, onDelete, ticketId }) => {
         <div className="flex items-center gap-2">
           {reply.is_admin ? <FaShieldAlt size={10} className="text-primary-600" /> : <FaUser size={10} />}
           <span className={reply.is_admin ? 'font-medium text-primary-700' : ''}>
-            {reply.author_name || reply.user_email || t('support.unknown_user')}
+            {reply.author_name || reply.user_email || t('support.user_fallback')}
           </span>
           {reply.is_admin && <span className="rounded bg-primary-200 px-1.5 py-0.5 text-[10px] font-medium text-primary-800">{t('support.support_badge')}</span>}
           <span>&middot; {new Date(reply.created_at).toLocaleString()}</span>
-          {reply.edited_at && <span className="italic">{t('support.edited_indicator')}</span>}
+          {reply.edited_at && <span className="italic">{t('support.edited_tag')}</span>}
         </div>
         <div className="flex items-center gap-2">
           {reply.read_at && reply.is_admin && (
@@ -83,6 +84,8 @@ const ChatMessage = ({ reply, isOwn, onEdit, onDelete, ticketId }) => {
 
 const Support = ({initialTicketId}) => {
   const { search } = useLocation();
+  const { user, loading: authLoading } = useAuth();
+  const userId = user?.id;
   const requestParams = new URLSearchParams(search);
   const topic = requestParams.get('topic');
   const transport = ['transport','fumigation'].includes(topic);
@@ -90,10 +93,10 @@ const Support = ({initialTicketId}) => {
   const linkedBooking = transport && /^\d+$/.test(requestParams.get('booking') || '') ? requestParams.get('booking') : '';
   const { t } = useTranslation();
   const priorityOptions = [
-    { value: 'low', label: t('support.low'), color: 'bg-gray-100 text-gray-600' },
-    { value: 'medium', label: t('support.medium'), color: 'bg-blue-100 text-blue-700' },
-    { value: 'high', label: t('support.high'), color: 'bg-orange-100 text-orange-700' },
-    { value: 'urgent', label: t('support.urgent'), color: 'bg-red-100 text-red-700' },
+    { value: 'low', label: t('support.priority_low'), color: 'bg-gray-100 text-gray-600' },
+    { value: 'medium', label: t('support.priority_medium'), color: 'bg-blue-100 text-blue-700' },
+    { value: 'high', label: t('support.priority_high'), color: 'bg-orange-100 text-orange-700' },
+    { value: 'urgent', label: t('support.priority_urgent'), color: 'bg-red-100 text-red-700' },
   ];
 
   const statusBadge = (status) => {
@@ -104,10 +107,10 @@ const Support = ({initialTicketId}) => {
       closed: 'bg-gray-100 text-gray-600',
     };
     const labels = {
-      open: t('support.open'),
-      in_progress: t('support.in_progress'),
-      resolved: t('support.resolved'),
-      closed: t('support.closed'),
+      open: t('support.open', 'Open'),
+      in_progress: t('support.in_progress', 'In Progress'),
+      resolved: t('support.resolved', 'Resolved'),
+      closed: t('support.closed', 'Closed'),
     };
     return (
       <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${map[status] || 'bg-gray-100 text-gray-600'}`}>
@@ -136,15 +139,20 @@ const Support = ({initialTicketId}) => {
   const typingTimers = useRef({});
 
   const loadTickets = useCallback(async () => {
+    if (!userId) {
+      setTickets([]);
+      setLoading(false);
+      return;
+    }
     try {
       const res = await api.get('/support/tickets/my');
       setTickets(res.data?.data || []);
     } catch {
-      toast.error(t('support.load_tickets_failed'));
+      toast.error(t('support.tickets_failed'));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [t, userId]);
 
   const loadConversation = useCallback(async (ticketId) => {
     setLoadingConv((prev) => ({ ...prev, [ticketId]: true }));
@@ -161,7 +169,7 @@ const Support = ({initialTicketId}) => {
   }, [conversations]);
 
   useEffect(() => {
-    if (!socket) return;
+    if (!socket || !userId) return;
     const handler = (data) => {
       const ticketId = data.ticketId;
       loadTickets();
@@ -182,10 +190,10 @@ const Support = ({initialTicketId}) => {
       socket.off('ticket:new_reply', handler);
       socket.off('ticket:updated', loadTickets);
     };
-  }, [socket, expandedTicket, loadConversation, loadTickets]);
+  }, [socket, userId, expandedTicket, loadConversation, loadTickets]);
 
   useEffect(() => {
-    if (!socket) return;
+    if (!socket || !userId) return;
     const handler = (data) => {
       setTypingUsers((prev) => ({
         ...prev,
@@ -202,7 +210,7 @@ const Support = ({initialTicketId}) => {
     };
     socket.on('ticket:typing', handler);
     return () => socket.off('ticket:typing', handler);
-  }, [socket]);
+  }, [socket, userId]);
 
   const toggleExpand = (ticketId) => {
     if (expandedTicket === ticketId) {
@@ -219,7 +227,7 @@ const Support = ({initialTicketId}) => {
 
   useEffect(() => {
     const loadServiceOptions = async () => {
-      if (!['transportation', 'fumigation_cleaning'].includes(form.category)) {
+      if (!userId || !['transportation', 'fumigation_cleaning'].includes(form.category)) {
         setServiceOptions([]);
         return;
       }
@@ -237,26 +245,26 @@ const Support = ({initialTicketId}) => {
     };
 
     loadServiceOptions();
-  }, [form.category]);
+  }, [form.category, userId]);
 
   useEffect(() => {
-    if (!['transportation','fumigation_cleaning'].includes(form.category) || form.related_id) return undefined;
+    if (!userId || !['transportation','fumigation_cleaning'].includes(form.category) || form.related_id) return undefined;
     const controller = new AbortController();
     api.get('/recruitment/locations/states', { signal: controller.signal }).then(res => setTransportStates(res.data?.data || [])).catch(() => {});
     return () => controller.abort();
-  }, [form.category, form.related_id]);
+  }, [form.category, form.related_id, userId]);
 
   useEffect(() => {
-    if (!['transportation','fumigation_cleaning'].includes(form.category) || form.related_id || !form.state) return undefined;
+    if (!userId || !['transportation','fumigation_cleaning'].includes(form.category) || form.related_id || !form.state) return undefined;
     const controller = new AbortController();
     api.get('/recruitment/locations/lgas/' + encodeURIComponent(form.state), { signal: controller.signal }).then(res => setTransportLgas(res.data?.data || [])).catch(() => {});
     return () => controller.abort();
-  }, [form.state, form.category, form.related_id]);
+  }, [form.state, form.category, form.related_id, userId]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.subject.trim()) {
-      toast.error(t('support.enter_subject'));
+      toast.error(t('support.subject_required'));
       return;
     }
     setSubmitting(true);
@@ -272,7 +280,7 @@ const Support = ({initialTicketId}) => {
       setShowForm(false);
       toast.success(t('support.ticket_submitted'));
     } catch (err) {
-      toast.error(err.response?.data?.message || t('support.submit_failed'));
+      toast.error(err.response?.data?.message || t('support.ticket_failed'));
     } finally {
       setSubmitting(false);
     }
@@ -305,7 +313,7 @@ const Support = ({initialTicketId}) => {
   };
 
   const emitTyping = (ticketId) => {
-    if (!socket) return;
+    if (!socket || !userId) return;
     socket.emit('ticket:typing', { ticketId });
   };
 
@@ -325,7 +333,7 @@ const Support = ({initialTicketId}) => {
 
   const openedLink=useRef(null);
   useEffect(()=>{if(!initialTicketId||openedLink.current===initialTicketId||!tickets.some(ticket=>Number(ticket.id)===Number(initialTicketId)))return;openedLink.current=initialTicketId;setExpandedTicket(Number(initialTicketId));loadConversation(Number(initialTicketId));},[initialTicketId,tickets,loadConversation]);
-  if (loading) return <Loader />;
+  if (authLoading || (userId && loading)) return <Loader />;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -333,22 +341,23 @@ const Support = ({initialTicketId}) => {
         <div className="connection-hero">
           <div>
             <h1 className="text-3xl font-bold">{t('support.title')}</h1>
-            <p className="connection-intro mt-2">{t('support.subtitle')}</p>
+            <p className="connection-intro mt-2">{t('support.desc')}</p>
           </div>
-          <button
+          {userId ? <button
             onClick={() => setShowForm((p) => !p)}
             data-tour-id="support-new-ticket-workflow"
             aria-expanded={showForm} className="connection-action"
           >
             <FaPaperPlane /> {showForm ? t('support.cancel') : t('support.new_ticket')}
-          </button>
+          </button> : <Link to="/login" className="connection-action">{t('login.submit')}</Link>}
         </div>
 
         <DisputeHandoverPanel /><SupportContactForms />
-        {showForm && (
+        {!userId && <WhatsAppSupportEntry />}
+        {userId && showForm && (
           <form onSubmit={handleSubmit} className="connection-paper" data-tour-id="support-form-workflow">
-            <h2 className="text-lg font-semibold text-gray-900">{t('support.form_title')}</h2>
-            <p className="mt-1 text-sm text-gray-500">{t('support.form_desc')}</p>
+            <h2 className="text-lg font-semibold text-gray-900">{t('support.create_title')}</h2>
+            <p className="mt-1 text-sm text-gray-500">{t('support.create_desc')}</p>
             <div className="mt-5 space-y-4">
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-gray-700">{t('support.subject_label')}</label>
@@ -365,14 +374,14 @@ const Support = ({initialTicketId}) => {
                   onChange={(e) => setForm((p) => ({ ...p, category: e.target.value, related_type: '', related_id: '' }))}
                   className="input w-full"
                 >
-                  <option value="general">{t('support.general')}</option>
-                  <option value="transportation">{t('support.transportation')}</option>
-                  <option value="fumigation_cleaning">{t('support.fumigation_cleaning')}</option>
-                  <option value="payment">{t('support.payment')}</option>
-                  <option value="property">{t('support.property')}</option>
-                  <option value="tenancy">{t('support.tenancy')}</option>
-                  <option value="legal">{t('support.legal')}</option>
-                  <option value="technical">{t('support.technical')}</option>
+                  <option value="general">{t('support.cat_general')}</option>
+                  <option value="transportation">{t('support.cat_transportation')}</option>
+                  <option value="fumigation_cleaning">{t('support.cat_fumigation')}</option>
+                  <option value="payment">{t('support.cat_payment')}</option>
+                  <option value="property">{t('support.cat_property')}</option>
+                  <option value="tenancy">{t('support.cat_tenancy')}</option>
+                  <option value="legal">{t('support.cat_legal')}</option>
+                  <option value="technical">{t('support.cat_technical')}</option>
                 </select>
               </div>
               {['transportation','fumigation_cleaning'].includes(form.category) && !form.related_id && (
@@ -393,7 +402,7 @@ const Support = ({initialTicketId}) => {
               )}
               {['transportation', 'fumigation_cleaning'].includes(form.category) && (
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-gray-700">{t('support.related_booking')}</label>
+                  <label className="mb-1.5 block text-sm font-medium text-gray-700">{t('support.booking_label')}</label>
                   <select
                     value={form.related_id}
                     onChange={(e) => setForm((p) => ({
@@ -427,14 +436,14 @@ const Support = ({initialTicketId}) => {
             <div className="mt-6 flex items-center gap-3">
               <button type="submit" disabled={submitting} className="btn btn-primary inline-flex items-center gap-2">
                 {submitting ? <FaSpinner className="animate-spin" /> : <FaPaperPlane />}
-                {submitting ? t('support.submitting') : t('support.submit_ticket')}
+                {submitting ? t('support.submitting') : t('support.submit_btn')}
               </button>
               <button type="button" onClick={() => setShowForm(false)} className="btn text-gray-600">{t('support.cancel')}</button>
             </div>
           </form>
         )}
 
-        {tickets.length === 0 ? (
+        {userId && (tickets.length === 0 ? (
           <div className="rounded-2xl bg-white p-12 text-center shadow-sm">
             <FaTicketAlt className="mx-auto text-5xl text-gray-300" />
             <h3 className="mt-4 text-xl font-semibold text-gray-900">{t('support.no_tickets')}</h3>
@@ -457,7 +466,7 @@ const Support = ({initialTicketId}) => {
                         {statusBadge(ticket.status)}
                         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${priorityOptions.find((o) => o.value === ticket.priority)?.color || 'bg-gray-100 text-gray-600'}`}>{ticket.priority}</span>
                         {ticket.unread_admin_replies > 0 && !isExpanded && (
-                          <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-700">{t('support.new_replies', { count: ticket.unread_admin_replies })}</span>
+                          <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-700">{ticket.unread_admin_replies + t('support.new_badge')}</span>
                         )}
                       </div>
                       {ticket.description && <p className="mt-2 text-sm text-gray-600 line-clamp-2">{ticket.description}</p>}
@@ -479,7 +488,7 @@ const Support = ({initialTicketId}) => {
                     <div className="border-t border-gray-100 px-5 pb-5">
                       <div className="mt-4 rounded-lg bg-gray-50 p-4">
                         <div className="flex items-center gap-2 text-xs text-gray-500">
-                          <FaUser size={10} /> {t('support.you')} <span>&middot; {t('support.opened')}</span> <span>&middot; {new Date(ticket.created_at).toLocaleString()}</span>
+                          <FaUser size={10} /> {t('support.you_label')} <span>{t('support.opened_suffix')}</span> <span>&middot; {new Date(ticket.created_at).toLocaleString()}</span>
                           {ticket.state && <span>&middot; {ticket.state}{ticket.lga && ` / ${ticket.lga}`}</span>}
                         </div>
                         <p className="mt-1 whitespace-pre-wrap text-sm text-gray-800">{ticket.description}</p>
@@ -488,10 +497,10 @@ const Support = ({initialTicketId}) => {
                       {ticket.escalation_status && ticket.escalation_status !== 'none' && (
                         <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-4">
                           <div className="flex items-center gap-2 text-sm font-semibold text-amber-800">
-                            <FaClock /> {t('support.escalation_tracking')}
+                            <FaClock /> {t('support.escalation_title')}
                           </div>
                           <p className="mt-1 text-sm text-amber-800">
-                            {t('support.escalation_desc', { department: String(ticket.escalation_department || 'support').replace(/_/g, ' '), status: String(ticket.escalation_status).replace(/_/g, ' ') })}
+                            {(t('support.escalation_with') + String(ticket.escalation_department || 'support').replace(/_/g, ' ') + t('support.escalation_and') + String(ticket.escalation_status).replace(/_/g, ' ') + t('support.escalation_dot'))}
                           </p>
                           {ticket.sla_due_at && (
                             <p className="mt-1 text-xs text-amber-700">{t('support.target_response')} {new Date(ticket.sla_due_at).toLocaleString()}</p>
@@ -551,26 +560,26 @@ const Support = ({initialTicketId}) => {
               );
             })}
           </div>
-        )}
+        ))}
 
         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-gray-900">{t('support.help_topics')}</h2>
+          <h2 className="text-lg font-semibold text-gray-900">{t('support.quick_help')}</h2>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex items-start gap-3 rounded-xl border border-gray-100 bg-gray-50 p-4">
               <FaQuestionCircle className="mt-0.5 text-primary-600" />
-              <div><p className="text-sm font-medium text-gray-900">{t('support.how_to_list')}</p><p className="mt-0.5 text-xs text-gray-500">{t('support.how_to_list_desc')}</p></div>
+              <div><p className="text-sm font-medium text-gray-900">{t('support.help_list_property')}</p><p className="mt-0.5 text-xs text-gray-500">{t('support.help_list_property_desc')}</p></div>
             </div>
             <div className="flex items-start gap-3 rounded-xl border border-gray-100 bg-gray-50 p-4">
               <FaBug className="mt-0.5 text-primary-600" />
-              <div><p className="text-sm font-medium text-gray-900">{t('support.report_bug')}</p><p className="mt-0.5 text-xs text-gray-500">{t('support.report_bug_desc')}</p></div>
+              <div><p className="text-sm font-medium text-gray-900">{t('support.help_report_bug')}</p><p className="mt-0.5 text-xs text-gray-500">{t('support.help_report_bug_desc')}</p></div>
             </div>
             <div className="flex items-start gap-3 rounded-xl border border-gray-100 bg-gray-50 p-4">
               <FaLightbulb className="mt-0.5 text-primary-600" />
-              <div><p className="text-sm font-medium text-gray-900">{t('support.feature_suggestions')}</p><p className="mt-0.5 text-xs text-gray-500">{t('support.feature_suggestions_desc')}</p></div>
+              <div><p className="text-sm font-medium text-gray-900">{t('support.help_feature')}</p><p className="mt-0.5 text-xs text-gray-500">{t('support.help_feature_desc')}</p></div>
             </div>
             <div className="flex items-start gap-3 rounded-xl border border-gray-100 bg-gray-50 p-4">
               <FaExclamationCircle className="mt-0.5 text-primary-600" />
-              <div><p className="text-sm font-medium text-gray-900">{t('support.account_issues')}</p><p className="mt-0.5 text-xs text-gray-500">{t('support.account_issues_desc')}</p></div>
+              <div><p className="text-sm font-medium text-gray-900">{t('support.help_account')}</p><p className="mt-0.5 text-xs text-gray-500">{t('support.help_account_desc')}</p></div>
             </div>
           </div>
         </div>
