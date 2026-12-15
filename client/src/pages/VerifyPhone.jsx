@@ -131,10 +131,10 @@ const VerifyPhone = () => {
   };
 
   return (
-    <div className="container mx-auto px-4 py-16 max-w-md">
+    <div className="account-flow account-flow-narrow mx-auto px-4 max-w-md">
       <h1 className="text-2xl font-bold mb-6 text-center">{t('verify_phone.title')}</h1>
 
-      <div className="card space-y-4">
+      <div className="account-form-card card space-y-4">
         {user?.phone_verified ? (
           <div className="space-y-4 text-center">
             <p className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
@@ -164,6 +164,9 @@ const VerifyPhone = () => {
                 ) : (
                   <input
                     className="input"
+                    aria-label={t('verify_phone.phone_placeholder')}
+                    type="tel"
+                    autoComplete="tel"
                     placeholder={t('verify_phone.phone_placeholder')}
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
@@ -183,6 +186,9 @@ const VerifyPhone = () => {
               <>
                 <input
                   className="input"
+                  aria-label={t('verify_phone.otp_placeholder')}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
                   placeholder={t('verify_phone.otp_placeholder')}
                   value={otp}
                   onChange={(e) => setOtp(e.target.value)}

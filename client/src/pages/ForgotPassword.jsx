@@ -32,8 +32,8 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <form onSubmit={submit} className="card max-w-md w-full">
+    <div className="account-flow min-h-screen flex items-center justify-center">
+      <form onSubmit={submit} className="account-form-card card max-w-md w-full">
         <h1 className="text-xl font-bold mb-4">{t('forgot_password.title')}</h1>
         <input
           className="input mb-4"

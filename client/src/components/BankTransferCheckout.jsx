@@ -139,7 +139,7 @@ export default function BankTransferCheckout({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3">
+      <div className="account-amount rounded-xl border px-4 py-3">
         <p className="text-xs font-medium uppercase tracking-wide text-teal-700">Amount to transfer</p>
         <p className="mt-1 text-2xl font-bold text-teal-900">₦{Number(amount || 0).toLocaleString()}</p>
         {reference ? (

@@ -258,7 +258,7 @@ const LivePassportCaptureModal = ({ onCapture, onClose, title, sessionEndpoint =
 
   return (
     <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4">
-      <div role="dialog" aria-modal="true" aria-label={title || 'Live Passport Capture'} className="max-h-[90dvh] overflow-y-auto w-full max-w-md rounded-2xl bg-zinc-950 p-4 text-white shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-label={title || 'Live Passport Capture'} className="account-capture max-h-[90dvh] overflow-y-auto w-full max-w-md rounded-2xl p-4 text-white shadow-2xl">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-lg font-bold">{title || t('live_passport_capture.title', 'Live Passport Capture')}</h3>
           <button aria-label="Close photo capture" disabled={uploadingPhoto} onClick={onClose} className="rounded-full p-1 text-zinc-400 hover:text-white hover:bg-zinc-800"><FaTimes /></button>

@@ -137,7 +137,7 @@ const AcceptLawyerInvite = () => {
   };
 
   return (
-    <div className="min-h-screen flex dark:bg-gray-900">
+    <div className="account-entry account-invite min-h-screen flex dark:bg-gray-900">
       
       {/* LEFT PANEL */}
       <div className="hidden md:flex w-1/2 relative bg-gradient-to-br from-indigo-600 to-purple-600 text-white overflow-hidden">

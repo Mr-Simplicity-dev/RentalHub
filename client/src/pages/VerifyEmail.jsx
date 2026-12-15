@@ -77,8 +77,8 @@ const VerifyEmail = () => {
   }, [status, countdown, navigate, destination]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <div className="max-w-md w-full bg-white p-8 rounded-xl shadow text-center">
+    <div className="account-flow min-h-screen flex items-center justify-center px-4">
+      <div className="account-form-card max-w-md w-full bg-white rounded-xl shadow text-center">
         {status === 'verifying' && (
           <>
             <h2 className="text-xl font-semibold text-gray-900 mb-2">

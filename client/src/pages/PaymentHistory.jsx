@@ -300,7 +300,7 @@ const PaymentHistory = () => {
   return (
     <div className="container mx-auto px-4 py-8" data-tour-id="payment-history-workflow">
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-bold">{t('payment_history.title')}</h1>
+        <h1 className="account-section-title text-2xl font-bold">{t('payment_history.title')}</h1>
         <BackToDashboard />
       </div>
 
@@ -639,7 +639,7 @@ const PaymentHistory = () => {
           onClick={() => setSelectedReceipt(null)}
         >
           <div
-            className="my-auto flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-xl"
+            className="account-receipt my-auto flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="receipt-print-area flex-1 overflow-y-auto p-6">

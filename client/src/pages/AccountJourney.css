@@ -1,0 +1,123 @@
+.account-entry,
+.account-flow,
+.account-modal {
+  --account-navy: #08172c;
+  --account-gold: #ffd16a;
+  --account-border: #dce3eb;
+}
+
+.account-entry,
+.account-flow {
+  background: #f5f7fb;
+}
+
+.account-entry-art img[aria-hidden="true"] {
+  object-position: 70% center;
+}
+
+.account-entry-shade {
+  background: linear-gradient(0deg, #08172c 0%, rgb(8 23 44 / 89%) 28%, rgb(8 23 44 / 58%) 65%, rgb(8 23 44 / 24%) 100%);
+}
+
+.account-invite > div:first-child {
+  background-color: var(--account-navy);
+  background-image: linear-gradient(130deg, #08172c, #1b3658);
+}
+
+.account-entry-intro {
+  min-height: 34rem;
+  padding: clamp(1.5rem, 5vw, 4rem);
+}
+
+.account-entry-intro h1::before,
+.account-section-title::before {
+  content: "";
+  display: block;
+  width: 2.6rem;
+  height: 3px;
+  margin-block-end: .7rem;
+  border-radius: 99px;
+  background: #ffd16a;
+}
+
+.account-entry-intro h1 {
+  text-wrap: balance;
+}
+
+.account-entry-card,
+.account-form-card {
+  padding: clamp(1rem, 3.5vw, 2rem);
+  border-block-start: 3px solid var(--account-gold);
+}
+
+.account-flow {
+  padding-inline: max(1rem, env(safe-area-inset-left));
+}
+
+.account-flow-narrow {
+  padding-block: clamp(1.5rem, 5vw, 3.2rem);
+}
+
+.account-step-progress {
+  display: flex;
+  gap: .45rem;
+}
+
+.account-step-active {
+  background: #b3770d;
+}
+
+:is(.account-entry, .account-flow, .account-modal) .btn-primary,
+.account-primary {
+  background: var(--account-gold);
+  color: var(--account-navy);
+  border-color: transparent;
+}
+
+:is(.account-entry, .account-flow, .account-modal) .btn-primary:hover:not(:disabled),
+.account-primary:hover:not(:disabled) {
+  background: #ffe2a4;
+  color: var(--account-navy);
+}
+
+:is(.account-entry, .account-flow, .account-modal) :is(button, a, input, select):focus-visible {
+  outline: 2px solid #2563a5;
+  outline-offset: 3px;
+}
+
+.account-modal > div {
+  max-height: min(90dvh, 52rem);
+  max-width: min(100%, 37rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block-start: 3px solid var(--account-gold);
+}
+
+.account-capture {
+  background: #08172c;
+  border: 1px solid #405476;
+  border-block-start: 3px solid #ffd16a;
+}
+
+.account-receipt {
+  border-block-start: 3px solid #ffd16a;
+}
+
+.account-amount {
+  border: 1px solid #e1e7ef;
+  border-radius: .75rem;
+  background: #f5f7fb;
+  color: #08172c;
+  overflow-wrap: anywhere;
+}
+
+p.account-amount {
+  padding: .9rem 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-step-content {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}

@@ -216,11 +216,11 @@ const VerificationStatus = () => {
   const hasLivePhoto = requestedFields.includes('live_photo');
 
   return (
-    <div className="min-h-screen bg-gray-50 py-10">
+    <div className="account-flow min-h-screen py-10">
       <div className="max-w-2xl mx-auto px-4">
         <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-6">
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-gray-900">{t('verification_status.page_title')}</h1>
+            <h1 className="account-section-title text-2xl font-bold text-gray-900">{t('verification_status.page_title')}</h1>
             <p className="mt-1 text-sm text-gray-600">
               {t('verification_status.page_desc')}
             </p>

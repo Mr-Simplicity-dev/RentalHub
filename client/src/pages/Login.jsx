@@ -166,27 +166,23 @@ const Login = () => {
   };
 
  return (
-  <div className="flex min-h-screen bg-slate-50 dark:bg-slate-950">
+  <div className="account-entry flex min-h-screen bg-slate-50 dark:bg-slate-950">
 
     {/* LEFT PANEL */}
-    <div className="relative hidden w-1/2 overflow-hidden bg-slate-950 text-white md:flex">
+    <div className="account-entry-art relative hidden w-1/2 overflow-hidden bg-slate-950 text-white md:flex">
 
       {/* BACKGROUND IMAGE + OVERLAY */}
       <img
-        src="/login-terrace.avif"
+        src="/hero-abuja.webp"
         alt=""
         aria-hidden="true"
         className="absolute inset-0 h-full w-full object-cover"
       />
-      <div className="absolute inset-0 bg-gradient-to-br from-slate-950/90 via-primary-900/80 to-primary-700/80" />
+      <div className="account-entry-shade absolute inset-0" />
 
       {/* ANIMATED BACKGROUND */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-primary-500/20 blur-3xl"></div>
-        <div className="absolute -bottom-28 -right-24 h-96 w-96 rounded-full bg-state-500/10 blur-3xl"></div>
-      </div>
 
-      <div className="relative flex w-full flex-col items-center justify-center space-y-6 px-10 text-center">
+      <div className="account-entry-intro relative flex w-full flex-col justify-end space-y-5 text-start">
 
         {/* LOGO */}
         <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/10 shadow-xl backdrop-blur-xl">
@@ -194,7 +190,7 @@ const Login = () => {
         </div>
 
         {/* BRAND */}
-        <div className="flex flex-col items-center leading-none">
+        <div className="flex flex-col items-start leading-none">
           <span className="amana-mark amana-mark--on-dark text-2xl">Amana</span>
           <span className="text-lg font-bold text-white">Amana RentalHub NG</span>
         </div>
@@ -216,9 +212,9 @@ const Login = () => {
     </div>
 
     {/* RIGHT PANEL */}
-    <div className="flex w-full items-center justify-center px-6 py-12 md:w-1/2">
+    <div className="flex min-w-0 w-full items-center justify-center px-3 py-6 sm:px-6 sm:py-10 md:w-1/2">
 
-      <div className="w-full max-w-md space-y-6 rounded-2xl bg-white p-8 shadow-elevated ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
+      <div className="w-full max-w-md account-entry-card space-y-6 rounded-2xl bg-white shadow-elevated ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
 
         {/* HEADER */}
         <div className="text-center">
@@ -308,7 +304,7 @@ const Login = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-primary-600 py-3 font-semibold text-white shadow-elevated transition hover:-translate-y-0.5 hover:bg-primary-700 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+            className="account-primary w-full rounded-xl py-3 font-semibold disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? t('login.signing') : t('login.submit')}
           </button>

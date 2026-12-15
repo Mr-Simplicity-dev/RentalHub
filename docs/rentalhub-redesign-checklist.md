@@ -15,9 +15,11 @@ Use the [RentalHub screen audit](rentalhub-screen-audit.md) for all 280 counted 
 
 ## Phase 2 — Sign-in, registration and payments
 
-- [ ] Login, Register and their related recovery, invitation, and verification screens.
-- [ ] Account checks, phone and email verification, photo and identity capture, and staff verification where shown.
-- [ ] Wallet funding, withdrawal, registration payment, property request payment, Paystack and bank transfer proof, receipts, confirmation, failure, retry and recovery states.
+- [x] Sign-in and registration layouts, visible step progress, recovery, and agent/lawyer invitations on web and mobile.
+- [x] Email and phone verification, account-status and staff checks, and photo/identity capture layout updates on web and mobile.
+- [x] Payment presentation for registration, wallet funding and withdrawal, bank transfers, payment history and receipts. Kept the property request flow from Phase 1 and carried its shared checkout styling through Phase 2.
+- [ ] Final automated checks and web visual verification.
+- [ ] Mobile release and physical-device checks when separately requested.
 
 ## Phase 3 — Tenant and landlord work
 

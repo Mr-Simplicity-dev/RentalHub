@@ -1244,7 +1244,7 @@ const Profile = () => {
 
       {showCameraModal && cameraActive && (
         <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-2 sm:p-4">
-          <div className="w-full max-w-md rounded-2xl border border-white/20 bg-zinc-950 p-3 sm:p-4">
+          <div className="account-capture max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl p-3 sm:p-4">
             <div className="mb-3 text-center">
               <h3 className="text-white font-semibold text-lg">{t('profile.live_capture_title')}</h3>
               <p className="text-zinc-300 text-sm">{t('profile.camera_guide')}</p>

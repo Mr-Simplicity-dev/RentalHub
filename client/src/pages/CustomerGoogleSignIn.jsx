@@ -63,5 +63,5 @@ export default function CustomerGoogleSignIn({ mobile = false, onSignedIn }) {
       {message && <p role="status">{message}</p>}{register && <Link to="/register" className="font-semibold underline">Complete RentalHub registration</Link>}{message && !factorType && !register && <button type="button" onClick={() => setAttempt(n=>n+1)}>Retry Google sign-in</button>}
     </>}
   </div>;
-  return mobile ? <main className="mx-auto mt-12 max-w-md rounded-2xl bg-white p-6 text-center shadow"><h1 className="text-xl font-bold">Sign in to Amana RentalHub NG</h1><p className="my-4">Choose the Google account for your registered tenant or landlord email, then return to the app.</p>{contents}</main> : contents;
+  return mobile ? <main className="account-flow account-form-card mx-auto mt-8 max-w-md rounded-2xl bg-white text-center shadow"><h1 className="text-xl font-bold">Sign in to Amana RentalHub NG</h1><p className="my-4">Choose the Google account for your registered tenant or landlord email, then return to the app.</p>{contents}</main> : contents;
 }
