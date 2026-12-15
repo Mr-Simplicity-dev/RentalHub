@@ -30,10 +30,13 @@ Use the accompanying RentalHub screen audit shared in the project chat for all 2
 
 ## Phase 4 — Careers, support and protection
 
-- [ ] Careers, volunteer application, and recruitment journeys.
-- [ ] Customer Support, contact and WhatsApp widgets, Messages, notification bell and alerts.
-- [ ] Incoming and active calls, video, paused video, screen sharing, and return to call.
-- [ ] Dispute Details, Property Protection, case handovers, property condition, and public resolved cases.
+- [x] Careers and volunteer applications. Web layout respects Reduce Motion. Android and iOS show a separate form after Apply and a Back button to change roles. Corrected the English notice about unpaid volunteering.
+- [x] Customer Support, support widgets, WhatsApp staff inbox, Messages, and notifications. Improved page order, layout, and access to controls. Existing ticket routes, search, unread counts and reply rules remain in use.
+- [x] Call windows fit short screens more comfortably. Existing incoming and active calls, video pause, screen sharing and return-to-call behavior are covered by automated tests.
+- [x] Dispute Details, Property Protection, case handovers, property condition reports, and public resolved cases. Kept the central dispute conversation and the existing public case privacy rules.
+- [x] All 387 web tests and 97 focused mobile tests passed. Support centre, dispute alerts, customer catalogues and typography checks passed as well.
+- [ ] Signed-in browser and physical-device checks for calls, uploads and case actions. No live application, message, call, payment or case action was sent during verification.
+- [ ] Mobile release when separately requested. Shared mobile source commit: 3338be7.
 
 ## Phase 5 — Staff workspaces and the remaining audit
 

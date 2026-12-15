@@ -1,3 +1,4 @@
+import './ConnectionJourney.css';
 import LanguageSkillsField from '../components/common/LanguageSkillsField';
 import {requiresLanguages,validateSkills} from '../data/languagePolicy';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -26,7 +27,7 @@ import {
   FaUser,
   FaVideo,
 } from 'react-icons/fa';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import api from '../services/api';
 import TurnstileWidget from '../components/common/TurnstileWidget';
 import OpportunityPicker from '../components/careers/OpportunityPicker';
@@ -299,6 +300,7 @@ const buildInterviewFingerprint = () => {
 };
 
 export default function Careers() {
+  const reducedMotion = useReducedMotion();
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [statusLoading, setStatusLoading] = useState(true);
@@ -1581,7 +1583,7 @@ export default function Careers() {
   const renderApplicationForm = () => {
     return (
     <motion.form
-      initial={{ opacity: 0, y: 16 }}
+      initial={reducedMotion ? false : { opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: 0.1 }}
       onSubmit={startApplication}
@@ -1716,7 +1718,7 @@ export default function Careers() {
 
     return (
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={reducedMotion ? false : { opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
         className="space-y-6"
@@ -1814,7 +1816,7 @@ export default function Careers() {
         {/* Document Upload */}
         {canUpload && (
           <motion.section
-            initial={{ opacity: 0, y: 16 }}
+            initial={reducedMotion ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             className="rounded-3xl border border-slate-200 bg-white p-6 shadow-elevated"
           >
@@ -1960,7 +1962,7 @@ export default function Careers() {
         {/* Interview Invitation */}
         {canJoinInterview && (
           <motion.section
-            initial={{ opacity: 0, y: 16 }}
+            initial={reducedMotion ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             className="rounded-3xl border border-indigo-200 bg-gradient-to-br from-indigo-50 to-blue-50 p-6 shadow-elevated"
           >
@@ -2093,7 +2095,7 @@ export default function Careers() {
         <AnimatePresence>
           {livenessChallenge && !interviewLocked && (
             <motion.div
-              initial={{ opacity: 0, y: -16 }}
+              initial={reducedMotion ? false : { opacity: 0, y: -16 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -16 }}
               className="fixed left-1/2 top-20 z-[65] w-[min(92vw,480px)] -translate-x-1/2 rounded-2xl border border-emerald-400/30 bg-emerald-950/90 px-5 py-4 text-center shadow-2xl backdrop-blur"
@@ -2435,10 +2437,10 @@ export default function Careers() {
       <section className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
         {/* Hero Banner */}
         <motion.div
-          initial={{ opacity: 0, y: -16 }}
+          initial={reducedMotion ? false : { opacity: 0, y: -16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="mb-8 rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-6 text-white shadow-elevated-lg sm:p-8"
+          className="connection-hero mb-8 text-center"
         >
           <p className="text-center text-xs font-semibold uppercase tracking-[0.2em] text-blue-300">Amana RentalHub NG Careers</p>
           <h1 className="mt-3 text-center text-3xl font-black sm:text-4xl">Recruitment Portal</h1>
@@ -2477,11 +2479,11 @@ export default function Careers() {
         {/* Content */}
         {application ? renderDashboard() : (
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={reducedMotion ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.1 }}
           >
-            <section className="rounded-3xl border border-slate-200 bg-white/80 backdrop-blur-sm p-6 shadow-elevated sm:p-8">
+            <section className="connection-paper">
               {applicationFormOpen && visibleRoles.length > 0 ? <>
               <button type="button" onClick={returnToOpportunities} className="btn btn-secondary mb-5">{t('register.back')}</button>
               <div className="mb-6 text-center">

@@ -37,7 +37,7 @@ export function NotificationSearchField({ value, onChange }) {
         placeholder={label}
         value={value}
         onChange={event => onChange(event.target.value)}
-        className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 rtl:pl-3 rtl:pr-9"
+        className="min-h-11 w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 rtl:pl-3 rtl:pr-9"
       />
     </label>
   );

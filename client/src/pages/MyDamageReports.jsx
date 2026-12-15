@@ -1,3 +1,4 @@
+import './ConnectionJourney.css';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
@@ -59,23 +60,23 @@ const MyDamageReports = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="connection-hero">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">{t('my_damage_reports.title')}</h1>
-            <p className="mt-2 text-sm text-gray-600">
+            <p className="connection-intro mt-2">
               {user?.user_type === 'landlord'
                 ? t('my_damage_reports.landlord_desc')
                 : t('my_damage_reports.tenant_desc')}
             </p>
           </div>
-          <div className="relative">
-            <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <div className="relative w-full max-w-xs">
+            <FaSearch aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('my_damage_reports.search_placeholder')}
-              className="w-64 rounded-xl border border-gray-300 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-primary-600"
+              aria-label={t('my_damage_reports.search_placeholder')} placeholder={t('my_damage_reports.search_placeholder')}
+              className="min-h-11 w-full rounded-xl border border-gray-300 bg-white py-2.5 ps-10 pe-4 text-sm text-slate-900"
             />
           </div>
         </div>
@@ -86,7 +87,7 @@ const MyDamageReports = () => {
           <div className="rounded-3xl bg-white p-12 text-center shadow-sm">
             <FaTools className="mx-auto text-5xl text-gray-300" />
             <h3 className="mt-4 text-xl font-semibold text-gray-900">{t('my_damage_reports.no_reports_title')}</h3>
-            <p className="mt-2 text-sm text-gray-600">
+            <p className="connection-intro mt-2">
               {search ? t('my_damage_reports.no_reports_search') : t('my_damage_reports.no_reports_default')}
             </p>
           </div>

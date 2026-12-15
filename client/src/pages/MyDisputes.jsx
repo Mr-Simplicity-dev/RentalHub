@@ -1,3 +1,4 @@
+import './ConnectionJourney.css';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
@@ -57,10 +58,10 @@ const MyDisputes = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8" data-tour-id="my-disputes-workflow">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="connection-hero">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">{t('my_disputes.title')}</h1>
-            <p className="mt-2 text-sm text-gray-600">
+            <h1 className="text-3xl font-bold">{t('my_disputes.title')}</h1>
+            <p className="connection-intro mt-2">
               {t('my_disputes.desc')}
             </p>
           </div>
@@ -73,13 +74,13 @@ const MyDisputes = () => {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('my_disputes.search_placeholder')}
+              aria-label={t('my_disputes.search_placeholder')} placeholder={t('my_disputes.search_placeholder')}
               className="w-full rounded-xl border border-gray-300 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-primary-600"
             />
           </form>
 
           <select
-            value={statusFilter}
+            aria-label={t('my_disputes.all_statuses')} value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="rounded-xl border border-gray-300 px-4 py-2.5 text-sm outline-none focus:border-primary-600"
           >
@@ -97,7 +98,7 @@ const MyDisputes = () => {
           <div className="rounded-3xl bg-white p-12 text-center shadow-sm">
             <FaBalanceScale className="mx-auto text-5xl text-gray-300" />
             <h3 className="mt-4 text-xl font-semibold text-gray-900">{t('my_disputes.no_disputes_title')}</h3>
-            <p className="mt-2 text-sm text-gray-600">
+            <p className="connection-intro mt-2">
               {search || statusFilter
                 ? t('my_disputes.no_disputes_filter')
                 : t('my_disputes.no_disputes_default')}

@@ -1,3 +1,4 @@
+import '../ConnectionJourney.css';
 import {WhatsAppCallsPanel,WhatsAppAttachment} from '../../components/admin/WhatsAppMedia';
 import {FeaturePage,FeatureBadge,FeatureEmpty} from '../../components/common/FeaturePage';
 import InputDialog from '../../components/common/InputDialog';
@@ -84,7 +85,7 @@ export default function WhatsAppSupport(){
  };
  if(!allowed)return <p role="alert">Support staff access required.</p>;
  if(loadedFor!==user?.id)return <p>Loading support…</p>;
- return <FeaturePage title="WhatsApp human support" eyebrow="Support operations" description="Customer messages from WhatsApp. Location prompts are automatic; replies are written by staff. AI is paused. Marketing stays separate." actions={<FeatureBadge tone="success">Human support inbox</FeatureBadge>}>
+ return <FeaturePage className="connection-workspace" title="WhatsApp human support" eyebrow="Support operations" description="Customer messages from WhatsApp. Location prompts are automatic; replies are written by staff. AI is paused. Marketing stays separate." actions={<FeatureBadge tone="success">Human support inbox</FeatureBadge>}>
    {error&&<div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900"><span>{error}</span><button className="font-semibold underline" onClick={()=>{setError('');load();if(selected.current)open(selected.current,true);}}>Refresh / retry</button></div>}
    <WhatsAppCallsPanel key={user?.id}/>
    <div className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-[minmax(0,1fr)_minmax(160px,220px)_auto] sm:items-end"><label className="min-w-0 text-sm font-medium text-slate-700">Search conversations<input aria-label="Search conversations" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search subject or ticket number" className="input mt-2"/></label><label className="text-sm font-medium text-slate-700">Status<select aria-label="Filter by status" value={status} onChange={e=>setStatus(e.target.value)} className="input mt-2"><option value="">All statuses</option>{['open','in_progress','pending','resolved','closed'].map(s=><option key={s} value={s}>{s.replace(/_/g,' ')}</option>)}</select></label><label className="flex min-h-11 items-center gap-3 text-sm text-slate-700"><input type="checkbox" checked={mine} onChange={e=>setMine(e.target.checked)} className="h-4 w-4 rounded border-slate-300"/>Assigned to me</label></div>

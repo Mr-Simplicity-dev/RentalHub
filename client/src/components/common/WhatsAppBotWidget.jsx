@@ -413,7 +413,7 @@ const WhatsAppBotWidget = ({embedded=false,onHumanRequest}) => {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="text-white/80 hover:text-white transition-colors"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-white hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
                 aria-label={t('messages.whatsapp.close', 'Close')}
               >
                 <FaTimes className="w-4 h-4" />

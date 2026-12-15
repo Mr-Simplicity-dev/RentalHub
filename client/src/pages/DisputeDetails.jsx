@@ -1,3 +1,4 @@
+import './ConnectionJourney.css';
 import PropertyCaseTools from '../components/common/PropertyCaseTools';
 import handoverCopy from '../i18n/handoverCopy';
 import { useEffect, useState, useRef } from 'react';
@@ -146,16 +147,16 @@ export default function DisputeDetails() {
     <div className="min-h-screen bg-gray-50">
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8">
         {dispute.protection_property_id&&<PropertyCaseTools dispute={dispute} professional={payload.professional_review_allowed} onSaved={loadDispute}/>}
-        <div className="rounded-3xl bg-white p-8 shadow-sm">
+        <div className="connection-paper">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-700">
                 {t('dispute_details.traceability')}
               </p>
-              <h1 className="mt-3 text-3xl font-bold text-gray-900">
+              <h1 className="connection-case-title mt-3 text-3xl font-bold text-gray-900">
                 {dispute.title || `${t('dispute_details.dispute_prefix')}${dispute.id}`}
               </h1>
-              <p className="mt-3 max-w-3xl text-sm leading-7 text-gray-600">{dispute.description}</p>
+              <p className="connection-message mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-7 text-gray-600">{dispute.description}</p>
               {dispute.responsible_support_name&&<p className="mt-2 text-sm">{(handoverCopy[i18n.language?.split('-')[0]]||handoverCopy.en).lead}: {dispute.responsible_support_name}</p>}
             </div>
 
@@ -196,8 +197,8 @@ export default function DisputeDetails() {
           </div>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
-          <section className="space-y-6 rounded-3xl bg-white p-8 shadow-sm">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,.95fr)]">
+          <section className="connection-paper min-w-0 space-y-6">
             <h2 className="text-2xl font-semibold text-gray-900">{t('dispute_details.timeline')}</h2>
             {timeline.length === 0 ? (
               <p className="text-gray-500">{t('dispute_details.no_trace')}</p>
@@ -226,7 +227,7 @@ export default function DisputeDetails() {
           </section>
 
           <section className="space-y-6">
-            <div className="rounded-3xl bg-white p-8 shadow-sm">
+            <div className="connection-paper">
               <h2 className="text-2xl font-semibold text-gray-900">{t('dispute_details.assigned_lawyers')}</h2>
               {authorized_lawyers.length === 0 ? (
                 <p className="mt-4 text-gray-500">{t('dispute_details.no_lawyer')}</p>
@@ -245,7 +246,7 @@ export default function DisputeDetails() {
               )}
             </div>
 
-            <div className="rounded-3xl bg-white p-8 shadow-sm">
+            <div className="connection-paper">
               <h2 className="text-2xl font-semibold text-gray-900">{t('dispute_details.lawyer_progress')}</h2>
               {dispute.lawyer_summary ? (
                 <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50 p-4">
@@ -279,7 +280,7 @@ export default function DisputeDetails() {
               </div>
             </div>
 
-            <div className="rounded-3xl bg-white p-8 shadow-sm">
+            <div className="connection-paper">
               <h2 className="text-2xl font-semibold text-gray-900">{t('dispute_details.evidence_verification')}</h2>
               <p className="mt-3 text-sm leading-7 text-gray-600">
                 {t('dispute_details.verify_instruction')}
@@ -298,7 +299,7 @@ export default function DisputeDetails() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-3xl bg-white p-8 shadow-sm">
+          <section className="connection-paper">
             <h2 className="text-2xl font-semibold text-gray-900">{t('dispute_details.messages')}</h2>
             {!dispute.is_legally_sealed && (
               <form onSubmit={handleSendMessage} className="mt-4 flex gap-3">
@@ -374,7 +375,7 @@ export default function DisputeDetails() {
             )}
           </section>
 
-          <section className="rounded-3xl bg-white p-8 shadow-sm">
+          <section className="connection-paper">
             <h2 className="text-2xl font-semibold text-gray-900">{t('dispute_details.legal_audit_logs')}</h2>
             {audit_logs.length === 0 ? (
               <p className="mt-4 text-gray-500">{t('dispute_details.no_audit')}</p>
@@ -402,7 +403,7 @@ export default function DisputeDetails() {
           </section>
         </div>
 
-        <section className="rounded-3xl bg-white p-8 shadow-sm">
+        <section className="connection-paper">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <h2 className="text-2xl font-semibold text-gray-900">{t('dispute_details.evidence_files')}</h2>
             {!dispute.is_legally_sealed && (
