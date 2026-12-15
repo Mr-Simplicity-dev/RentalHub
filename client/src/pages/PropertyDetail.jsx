@@ -1,3 +1,4 @@
+import './PropertyJourney.css';
 import {safeStructuredJson} from '../utils/seoJson';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
@@ -428,7 +429,7 @@ const PropertyDetail = () => {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="property-journey property-journey-frame property-journey-detail">
       <Helmet>
         <title>{propertySeoTitle}</title>
         <meta name="description" content={propertySeoDescription} />
@@ -448,32 +449,32 @@ const PropertyDetail = () => {
 
       <div className="mb-4 flex justify-end"><PropertyShareButton property={property} detailLink={'/properties/'+property.id} /></div>
       {/* Image Gallery */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+      <div className={property.photos?.length > 1 ? "property-journey-gallery property-journey-gallery-multiple" : "property-journey-gallery"}>
         {property.photos && property.photos.length > 0 ? (
           <>
-            <div className="md:col-span-2 h-96">
+            <div className="property-journey-main-photo">
               <img
                 src={property.photos[0]}
                 alt={property.title}
                 loading="lazy"
                 decoding="async"
-                className="w-full h-full object-cover rounded-lg"
+                className="h-full w-full object-cover"
               />
             </div>
             {property.photos.slice(1, 5).map((photo, index) => (
-              <div key={index} className="h-48">
+              <div key={index} className="property-journey-thumb">
                 <img
                   src={photo}
                   alt={property.title}
                   loading="lazy"
                   decoding="async"
-                  className="w-full h-full object-cover rounded-lg"
+                  className="h-full w-full object-cover"
                 />
               </div>
             ))}
           </>
         ) : (
-          <div className="md:col-span-2 h-96 bg-gray-200 rounded-lg flex items-center justify-center">
+          <div className="property-journey-photo-empty flex items-center justify-center">
             <p className="text-gray-500">{t('property_detail.no_photos')}</p>
           </div>
         )}
@@ -498,10 +499,10 @@ const PropertyDetail = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Main Content */}
         <div className="lg:col-span-2">
-          <div className="card mb-6">
+          <div className="card property-journey-summary mb-6">
             <div className="flex items-start justify-between mb-4">
               <div>
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                <h1 className="property-journey-detail-title">
                   {property.title}
                 </h1>
                 <div className="flex items-center text-gray-600">
@@ -525,7 +526,7 @@ const PropertyDetail = () => {
 
             {/* Price */}
             <div className="mb-6">
-              <div className="text-4xl font-bold text-primary-600">
+              <div className="property-journey-detail-price">
                 {formatCurrency(property.rent_amount)}
               </div>
               <div className="text-gray-600">

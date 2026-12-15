@@ -8,6 +8,7 @@ import AdSpace from '../components/common/AdSpace';
 import { toast } from 'react-toastify';
 import ReactPaginate from 'react-paginate';
 import { useTranslation } from 'react-i18next';
+import './PropertyJourney.css';
 
 const PAGE_SIZE = 20;
 const IGNORED_PROPERTY_FILTER_PARAMS = [
@@ -263,7 +264,7 @@ const Properties = () => {
 
     if (shouldOpenRequestForm) {
       setTimeout(() => {
-        requestSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        requestSectionRef.current?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth', block: 'start' });
       }, 100);
     }
 
@@ -557,16 +558,40 @@ const Properties = () => {
   ).toLocaleString()}`;
 
   return (
-    <div className="bg-gray-50 min-h-screen py-8">
-      <div className="container mx-auto px-4">
-        <h1 className="text-3xl font-bold mb-6 text-center">
-          {filters.featured ? t('properties.featured_title') : t('properties.title')}
-        </h1>
+    <div className="property-journey bg-gray-50 min-h-screen py-5 sm:py-8">
+      <div className="property-journey-frame">
+        <section aria-labelledby="property-search-title" className="property-journey-banner">
+          <div>
+            <div className="property-journey-rule" aria-hidden="true" />
+            <h1 id="property-search-title">
+              {filters.featured ? t('properties.featured_title') : t('properties.title')}
+            </h1>
+          </div>
+          <button
+            type="button"
+            className="property-journey-gold"
+            aria-expanded={showRequestForm || (!loading && properties.length === 0)}
+            onClick={() => {
+              if (showRequestForm && properties.length) {
+                setShowRequestForm(false);
+                return;
+              }
+              setShowRequestForm(true);
+              setTimeout(() => {
+                requestSectionRef.current?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth', block: 'start' });
+              }, 0);
+            }}
+          >
+            {showRequestForm && properties.length
+              ? t('properties.hide_request_form')
+              : t('home.submit_request')}
+          </button>
+        </section>
 
         <AdSpace placement="properties_top" className="mb-6" />
 
         {/* Filters */}
-        <div data-tour-id="property-search-workflow">
+        <div className="property-journey-filters" data-tour-id="property-search-workflow">
           <PropertyFilters
             onFilterChange={handleFilterChange}
             initialFilters={filters}
@@ -616,60 +641,17 @@ const Properties = () => {
           </div>
         )}
 
-        {/* Results Count */}
-        <div className="mb-4">
-          <p className="text-gray-600">
-            {loading
-              ? t('properties.loading')
-              : t('properties.found', { count: pagination.total })}
-          </p>
-          {filters.featured && !loading && (
-            <p className="mt-2 text-sm text-primary-700">
-              {t('properties.featured_note')}
-            </p>
-          )}
-          {resultNote && (
-            <p className="mt-2 text-sm text-amber-700">
-              {resultNote}
-            </p>
-          )}
-          <button
-            type="button"
-            className="mt-2 text-primary-600 hover:text-primary-700 font-medium underline"
-            onClick={() => {
-              setShowRequestForm((prev) => !prev);
-              setTimeout(() => {
-                requestSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }, 0);
-            }}
-          >
-            {showRequestForm
-              ? t('properties.hide_request_form')
-              : t('properties.show_request_form')}
-          </button>
-        </div>
-
-        {/* Property List */}
-        <div data-tour-id="property-results-workflow">
-          <PropertyList
-            properties={properties}
-            loading={loading}
-            onSave={handleSaveProperty}
-            savedPropertyIds={savedPropertyIds}
-          />
-        </div>
-
-        <AdSpace placement="properties_inline" className="mt-8" />
-
         {(showRequestForm || (!loading && properties.length === 0)) && (
-          <div id="tenant-request" ref={requestSectionRef} className="card mt-8">
-            <h2 className="text-xl font-bold text-gray-900 mb-2 text-center">
+          <section id="tenant-request" ref={requestSectionRef} aria-labelledby="tenant-request-title" className="property-journey-request">
+            <div className="property-journey-request-intro">
+            <h2 id="tenant-request-title">
               {t('properties.request_title')}
             </h2>
-            <p className="text-gray-600 mb-4 text-center mx-auto max-w-3xl leading-relaxed">
+            <p>
               {t('properties.request_intro')}
             </p>
-            <p className={`text-sm mb-4 text-center mx-auto max-w-3xl leading-relaxed ${alertPaymentEnabled ? 'text-primary-700' : 'text-green-700'}`}>
+            </div>
+            <p className={`property-journey-fee text-sm text-center leading-relaxed ${alertPaymentEnabled ? 'text-primary-700' : 'text-green-700'}`}>
               {!alertConfigReady ? 'Request pricing is unavailable. Please retry.' : alertPaymentEnabled
                 ? t('properties.request_fee_text', { amount: alertRequestFeeLabel })
                 : t('properties.request_free_text')}
@@ -691,116 +673,149 @@ const Properties = () => {
               }}>Reopen payment</button>
             </div>}
 
-            <form onSubmit={submitTenantRequest} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <input
-                name="full_name"
-                className="input"
-                placeholder={t('properties.request_full_name')}
-                value={requestForm.full_name}
-                onChange={handleRequestChange}
-              />
-              <input
-                name="email"
-                type="email"
-                className="input"
-                placeholder={t('properties.request_email')}
-                value={requestForm.email}
-                onChange={handleRequestChange}
-              />
-              <input
-                name="phone"
-                className="input"
-                placeholder={t('properties.request_phone')}
-                value={requestForm.phone}
-                onChange={handleRequestChange}
-              />
+            <form onSubmit={submitTenantRequest} className="property-journey-request-form">
+              <label className="property-journey-field">
+                <span>{t('properties.request_full_name')}</span>
+                <input
+                  name="full_name"
+                  className="input"
+                  placeholder={t('properties.request_full_name')}
+                  value={requestForm.full_name}
+                  onChange={handleRequestChange}
+                />
+              </label>
+              <label className="property-journey-field">
+                <span>{t('properties.request_email')}</span>
+                <input
+                  name="email"
+                  type="email"
+                  className="input"
+                  placeholder={t('properties.request_email')}
+                  value={requestForm.email}
+                  onChange={handleRequestChange}
+                />
+              </label>
+              <label className="property-journey-field">
+                <span>{t('properties.request_phone')}</span>
+                <input
+                  name="phone"
+                  className="input"
+                  placeholder={t('properties.request_phone')}
+                  value={requestForm.phone}
+                  onChange={handleRequestChange}
+                />
+              </label>
               <label className="flex items-start gap-3 text-sm text-slate-700 md:col-span-2"><input type="checkbox" checked={requestForm.whatsapp_opt_in === true} onChange={e=>setRequestForm(prev=>({...prev,whatsapp_opt_in:e.target.checked}))} className="mt-1 h-4 w-4 shrink-0" /><span>{t('properties.request_whatsapp_consent')}</span></label>
-              <select
-                name="property_type"
-                className="input"
-                value={requestForm.property_type}
-                onChange={handleRequestChange}
-              >
-                <option value="">{t('properties.request_property_type')}</option>
-                <option value="apartment">{t('property_types.apartment')}</option>
-                <option value="house">{t('property_types.house')}</option>
-                <option value="duplex">{t('property_types.duplex')}</option>
-                <option value="studio">{t('property_types.studio')}</option>
-                <option value="bungalow">{t('property_types.bungalow')}</option>
-                <option value="flat">{t('property_types.flat')}</option>
-                <option value="room">{t('property_types.room')}</option>
-                <option value="short_let">{t('property_types.short_let', 'Shortlet')}</option>
-              </select>
-              <select
-                name="state_id"
-                className="input"
-                value={requestForm.state_id}
-                onChange={handleRequestChange}
-              >
-                <option value="">{t('properties.request_state')}</option>
-                {locationOptions.map((state) => (
-                  <option key={state.id} value={state.id}>
-                    {state.state_name}
-                  </option>
-                ))}
-              </select>
-              <select
-                name="lga_name"
-                className="input"
-                value={requestForm.lga_name}
-                onChange={handleRequestChange}
-                disabled={!requestForm.state_id}
-              >
-                <option value="">{t('properties.request_lga')}</option>
-                {availableRequestLgas.map((lga) => (
-                  <option key={lga} value={lga}>
-                    {lga}
-                  </option>
-                ))}
-              </select>
-              <input
-                name="location"
-                className="input"
-                placeholder={t('properties.request_location')}
-                value={requestForm.location}
-                onChange={handleRequestChange}
-              />
-              <input
-                name="min_price"
-                type="number"
-                className="input"
-                placeholder={t('properties.request_min_budget')}
-                value={requestForm.min_price}
-                onChange={handleRequestChange}
-              />
-              <input
-                name="max_price"
-                type="number"
-                className="input"
-                placeholder={t('properties.request_max_budget')}
-                value={requestForm.max_price}
-                onChange={handleRequestChange}
-              />
-              <input
-                name="bedrooms"
-                type="number"
-                className="input"
-                placeholder={t('properties.request_min_bedrooms')}
-                value={requestForm.bedrooms}
-                onChange={handleRequestChange}
-              />
-              <input
-                name="bathrooms"
-                type="number"
-                className="input"
-                placeholder={t('properties.request_min_bathrooms')}
-                value={requestForm.bathrooms}
-                onChange={handleRequestChange}
-              />
+              <label className="property-journey-field">
+                <span>{t('properties.request_property_type')}</span>
+                <select
+                  name="property_type"
+                  className="input"
+                  value={requestForm.property_type}
+                  onChange={handleRequestChange}
+                >
+                  <option value="">{t('properties.request_property_type')}</option>
+                  <option value="apartment">{t('property_types.apartment')}</option>
+                  <option value="house">{t('property_types.house')}</option>
+                  <option value="duplex">{t('property_types.duplex')}</option>
+                  <option value="studio">{t('property_types.studio')}</option>
+                  <option value="bungalow">{t('property_types.bungalow')}</option>
+                  <option value="flat">{t('property_types.flat')}</option>
+                  <option value="room">{t('property_types.room')}</option>
+                  <option value="short_let">{t('property_types.short_let', 'Shortlet')}</option>
+                </select>
+              </label>
+              <label className="property-journey-field">
+                <span>{t('properties.request_state')}</span>
+                <select
+                  name="state_id"
+                  className="input"
+                  value={requestForm.state_id}
+                  onChange={handleRequestChange}
+                >
+                  <option value="">{t('properties.request_state')}</option>
+                  {locationOptions.map((state) => (
+                    <option key={state.id} value={state.id}>
+                      {state.state_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="property-journey-field">
+                <span>{t('properties.request_lga')}</span>
+                <select
+                  name="lga_name"
+                  className="input"
+                  value={requestForm.lga_name}
+                  onChange={handleRequestChange}
+                  disabled={!requestForm.state_id}
+                >
+                  <option value="">{t('properties.request_lga')}</option>
+                  {availableRequestLgas.map((lga) => (
+                    <option key={lga} value={lga}>
+                      {lga}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="property-journey-field">
+                <span>{t('properties.request_location')}</span>
+                <input
+                  name="location"
+                  className="input"
+                  placeholder={t('properties.request_location')}
+                  value={requestForm.location}
+                  onChange={handleRequestChange}
+                />
+              </label>
+              <label className="property-journey-field">
+                <span>{t('properties.request_min_budget')}</span>
+                <input
+                  name="min_price"
+                  type="number"
+                  className="input"
+                  placeholder={t('properties.request_min_budget')}
+                  value={requestForm.min_price}
+                  onChange={handleRequestChange}
+                />
+              </label>
+              <label className="property-journey-field">
+                <span>{t('properties.request_max_budget')}</span>
+                <input
+                  name="max_price"
+                  type="number"
+                  className="input"
+                  placeholder={t('properties.request_max_budget')}
+                  value={requestForm.max_price}
+                  onChange={handleRequestChange}
+                />
+              </label>
+              <label className="property-journey-field">
+                <span>{t('properties.request_min_bedrooms')}</span>
+                <input
+                  name="bedrooms"
+                  type="number"
+                  className="input"
+                  placeholder={t('properties.request_min_bedrooms')}
+                  value={requestForm.bedrooms}
+                  onChange={handleRequestChange}
+                />
+              </label>
+              <label className="property-journey-field">
+                <span>{t('properties.request_min_bathrooms')}</span>
+                <input
+                  name="bathrooms"
+                  type="number"
+                  className="input"
+                  placeholder={t('properties.request_min_bathrooms')}
+                  value={requestForm.bathrooms}
+                  onChange={handleRequestChange}
+                />
+              </label>
 
               <button
                 disabled={!alertConfigReady || !!alertRequestReference || requestLoading || (alertPaymentEnabled && !alertPricing.location_complete)}
-                className="btn btn-primary md:col-span-2"
+                className="property-journey-gold md:col-span-2"
               >
                 {requestLoading
                   ? (alertRequestReference
@@ -811,8 +826,39 @@ const Properties = () => {
                     : t('properties.notify_me'))}
               </button>
             </form>
-          </div>
+          </section>
         )}
+
+        {/* Results Count */}
+        <div className="property-journey-results">
+          <p role="status">
+            {loading
+              ? t('properties.loading')
+              : t('properties.found', { count: pagination.total })}
+          </p>
+          {filters.featured && !loading && (
+            <p className="mt-2 text-sm text-primary-700">
+              {t('properties.featured_note')}
+            </p>
+          )}
+          {resultNote && (
+            <p className="mt-2 text-sm text-amber-700">
+              {resultNote}
+            </p>
+          )}
+        </div>
+
+        {/* Property List */}
+        <div data-tour-id="property-results-workflow">
+          <PropertyList
+            properties={properties}
+            loading={loading}
+            onSave={handleSaveProperty}
+            savedPropertyIds={savedPropertyIds}
+          />
+        </div>
+
+        <AdSpace placement="properties_inline" className="mt-8" />
 
         {/* Pagination */}
         {!loading && pagination.total > pagination.limit && (
