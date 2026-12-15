@@ -18,8 +18,10 @@ Use the [RentalHub screen audit](rentalhub-screen-audit.md) for all 280 counted 
 - [x] Sign-in and registration layouts, visible step progress, recovery, and agent/lawyer invitations on web and mobile.
 - [x] Email and phone verification, account-status and staff checks, and photo/identity capture layout updates on web and mobile.
 - [x] Payment presentation for registration, wallet funding and withdrawal, bank transfers, payment history and receipts. Kept the property request flow from Phase 1 and carried its shared checkout styling through Phase 2.
-- [ ] Final automated checks and web visual verification.
-- [ ] Mobile release and physical-device checks when separately requested.
+- [x] All 387 web tests passed. A final focused run passed 27 sign-in, registration, verification, capture and receipt tests. Mobile registration, language, typography and checkout checks passed.
+- [x] Web release 337eba6. Visually verified live sign-in, 320px Arabic layout, registration progress, recovery, email verification without a token, and phone verification. Account and payment behavior was tested with fixtures.
+- [ ] Verify live verification delivery, camera capture, and a real payment when a suitable test account and device are available. No account was created, code sent, photo taken, or payment submitted during the live visual check.
+- [ ] Mobile release and physical-device checks when separately requested. Shared mobile source commit: a040af7.
 
 ## Phase 3 — Tenant and landlord work
 
