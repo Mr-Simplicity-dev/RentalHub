@@ -215,6 +215,8 @@
     }
   },
   "add_property": {
+    "review_pending": "审核通过后，您的房源将公开显示。",
+    "review_submitted": "房源已提交审核",
     "title": "添加房产",
     "required": "请填写所有必填字段",
     "invalid_code": "验证码无效",
@@ -223,10 +225,14 @@
     "continue": "继续",
     "back": "返回",
     "submitting": "提交中...",
-    "publish": "验证并发布",
-    "verify_title": "输入验证码",
-    "verify_text": "输入提供给您的6位验证码以激活此发布。",
+    "publish": "提交审核",
+    "verify_title": "检查您的房源信息",
+    "verify_text": "送审前请核对房源详情以及拍摄的照片和视频。",
     "form": {
+      "location": "房源位置",
+      "payment_frequency": "付款频率",
+      "full_address": "完整地址（选填）",
+      "lga": "地方政府辖区",
       "title": "房产标题 *",
       "description": "描述",
       "state": "选择州 *",

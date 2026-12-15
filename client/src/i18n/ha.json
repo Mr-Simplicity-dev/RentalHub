@@ -215,6 +215,8 @@
     }
   },
   "add_property": {
+    "review_pending": "Tallanka zai bayyana ga jama’a bayan an amince.",
+    "review_submitted": "An aika tallan gida domin tantancewa",
     "title": "Ƙara Gida",
     "required": "Da fatan za a cika duk filaye da ake buƙata",
     "invalid_code": "Lambar tabbatarwa mara inganci",
@@ -223,10 +225,14 @@
     "continue": "Ci Gaba",
     "back": "Baya",
     "submitting": "Ana aikawa...",
-    "publish": "Tabbatar & Buga",
-    "verify_title": "Shigar da Lambar Tabbatarwa",
-    "verify_text": "Shigar da lambar lambobi 6 da aka ba ku don kunna wannan jerin.",
+    "publish": "Aika don a tantance",
+    "verify_title": "Duba tallan gidanka",
+    "verify_text": "Duba bayanan gida da hotuna da bidiyon da aka ɗauka kafin a aika tallan domin a tantance.",
     "form": {
+      "location": "Wurin gidan",
+      "payment_frequency": "Yawan lokutan biyan kuɗi",
+      "full_address": "Cikakken adireshi (na zaɓi)",
+      "lga": "Ƙaramar hukuma",
       "title": "Sunan gida *",
       "description": "Bayani",
       "state": "Zaɓi Jiha *",

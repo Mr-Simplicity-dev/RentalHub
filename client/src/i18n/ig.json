@@ -215,6 +215,8 @@
     }
   },
   "add_property": {
+    "review_pending": "Mgbasa ozi ụlọ gị ga-apụta n’ihu ọha mgbe akwadoro ya.",
+    "review_submitted": "E zigara ụlọ maka nyocha",
     "title": "Tinye Ụlọ",
     "required": "Biko dejupụta ubi niile a chọrọ",
     "invalid_code": "Koodu nkwenye ezighị ezi",
@@ -223,10 +225,14 @@
     "continue": "Gaa N'ihu",
     "back": "Laghachi",
     "submitting": "Na-Eziga...",
-    "publish": "Nyochaa & Bipụta",
-    "verify_title": "Tinye Koodu Nkwenye",
-    "verify_text": "Tinye koodu mkpụrụọnụọgụ 6 e nyere gị iji rụọ ọrụ mbipụta a.",
+    "publish": "Ziga maka nyocha",
+    "verify_title": "Nyochaa mgbasa ozi ụlọ gị",
+    "verify_text": "Nyochaa nkọwa ụlọ, foto na vidio i sere tupu iziga mgbasa ozi ahụ maka nyocha.",
     "form": {
+      "location": "Ebe ụlọ dị",
+      "payment_frequency": "Ugboro ole a na-akwụ ụgwọ",
+      "full_address": "Adreesị zuru ezu (ọ bụrụ na achọrọ)",
+      "lga": "Mpaghara ọchịchị ime obodo",
       "title": "Aha ụlọ *",
       "description": "Nkọwa",
       "state": "Họrọ Steeti *",

@@ -1,3 +1,4 @@
+import './WorkspaceJourney.css';
 import {getReviewStatus} from '../utils/verificationStatus';
 import EmailVerificationNotice from '../components/common/EmailVerificationNotice';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -1298,7 +1299,7 @@ const Dashboard = () => {
   const landlordPendingGraceValue = stats?.pending_grace_period_count || 0;
 
   return (
-    <div className="bg-gray-50 min-h-screen py-8">
+    <div className="rental-workspace bg-gray-50 min-h-screen py-5 sm:py-8">
       {surveyGate && (
         <div className="fixed inset-0 z-[100] overflow-y-auto bg-white"><div className="mx-auto max-w-3xl px-4 pt-4"><EmailVerificationNotice /></div>
           <SurveyWizard
@@ -1327,17 +1328,27 @@ const Dashboard = () => {
         </div>
       )}
 
-      <div className="container mx-auto px-4">
+      <div className="workspace-frame">
         <EmailVerificationNotice />
-        {/* Welcome Section */}
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-gray-900">
-            Welcome back, {user?.full_name || 'User'}
-          </h1>
-          <p className="text-gray-600 mt-1">
-            Manage your properties
-          </p>
-        </div>
+        <section className="workspace-header" aria-labelledby="workspace-title">
+          <h1 id="workspace-title">{t('dashboard.welcome', {name: user?.full_name || 'User'})}</h1>
+          <div className="workspace-header-actions">
+            {user?.user_type === 'tenant' ? (
+              <button type="button" className="workspace-primary" onClick={() => navigate('/properties')}>
+                {t('dashboard.qa_browse')}
+              </button>
+            ) : user?.user_type === 'landlord' ? (
+              <>
+                <button type="button" className="workspace-primary" onClick={() => navigate('/add-property')}>
+                  {t('dashboard.qa_add')}
+                </button>
+                <button type="button" className="workspace-outline" onClick={() => navigate('/my-properties')}>
+                  {t('dashboard.qa_my_props')}
+                </button>
+              </>
+            ) : null}
+          </div>
+        </section>
 
         {user?.diaspora_country && (
           <DiasporaContextBanner
@@ -1471,9 +1482,6 @@ const Dashboard = () => {
               <h3 className="font-semibold text-blue-800">
                 {t('dashboardUx.pay_property_details')}
               </h3>
-              <p className="text-sm text-blue-700 mt-2 text-center">
-                Save properties first, then pay to unlock each property's full details and landlord contact.
-              </p>
               <button
                 onClick={() => navigate('/properties')}
                 className="mt-4 btn btn-primary text-sm"
@@ -1486,7 +1494,7 @@ const Dashboard = () => {
 
         {/* Stats Grid */}
         <section
-          className="dashboard-properties-section grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8"
+          className="dashboard-properties-section workspace-stat-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8"
           data-tour-id="stat-grid"
         >
           {user?.user_type === 'tenant' ? (
@@ -3544,8 +3552,17 @@ const LandlordPropertyFeeModal = ({
 };
 
 // Stat Card Component
+const activateWorkspaceCard = (event, action) => {
+  if (event.currentTarget !== event.target || !['Enter', ' '].includes(event.key)) return;
+  event.preventDefault();
+  action(event);
+};
+
 const StatCard = ({ icon, title, value, onClick, note, noteClass = 'bg-gray-100 text-gray-700 border-gray-200', className = '', dataTourId }) => (
-  <div onClick={onClick} className={`card cursor-pointer ${className}`} data-tour-id={dataTourId}>
+  <div onClick={onClick}
+    role={onClick ? "button" : undefined}
+    tabIndex={onClick ? 0 : undefined}
+    onKeyDown={onClick ? (event) => activateWorkspaceCard(event, onClick) : undefined} className={`card cursor-pointer ${className}`} data-tour-id={dataTourId}>
     <div className="flex items-center justify-between">
       <div>
         <p className="text-gray-600 text-sm mb-1">{title}</p>
@@ -3652,6 +3669,9 @@ const QuickActionCard = ({
 }) => (
   <div
     onClick={onClick}
+    role={onClick ? "button" : undefined}
+    tabIndex={onClick ? 0 : undefined}
+    onKeyDown={onClick ? (event) => activateWorkspaceCard(event, onClick) : undefined}
     className={`card cursor-pointer text-center transition ${className} ${
       disabled ? 'border-gray-200 bg-gray-50 opacity-80' : 'hover:-translate-y-0.5'
     }`}

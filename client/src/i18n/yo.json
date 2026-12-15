@@ -215,6 +215,8 @@
     }
   },
   "add_property": {
+    "review_pending": "Ìpolówó ilé rẹ yóò hàn sí gbogbo ènìyàn lẹ́yìn ìfọwọ́sí.",
+    "review_submitted": "A ti fi ilé ránṣẹ́ fún àyẹ̀wò",
     "title": "Fi Ohun-inì Kún",
     "required": "Jọ̀wọ́ parí gbogbo àwọn pápá tó wúlò",
     "invalid_code": "Àmìn ìmúdájú tí kò tọ́",
@@ -223,10 +225,14 @@
     "continue": "Tẹ̀ Síwájú",
     "back": "Ẹ̀yìn",
     "submitting": "Ń fi sílẹ̀...",
-    "publish": "Múdájú & Gbé Jáde",
-    "verify_title": "Tẹ Àmìn Ìmúdájú Sílẹ̀",
-    "verify_text": "Tẹ àmìn oní-nọ́ńbà 6 tí wọ́n fún ọ sílẹ̀ láti mú àkójọ yìí ṣiṣẹ́.",
+    "publish": "Fi ránṣẹ́ fún àyẹ̀wò",
+    "verify_title": "Ṣàyẹ̀wò ìpolówó ilé rẹ",
+    "verify_text": "Ṣàyẹ̀wò àlàyé ilé, fọ́tò àti fídíò tí o yà kí o tó fi ìpolówó náà ránṣẹ́ fún àyẹ̀wò.",
     "form": {
+      "location": "Ibi tí ilé wà",
+      "payment_frequency": "Ìgbà tí a ń sanwó",
+      "full_address": "Àdírẹ́sì kíkún (bí o bá fẹ́)",
+      "lga": "Ìjọba ìbílẹ̀",
       "title": "Àkọlé ohun-inì *",
       "description": "Àpèjúwe",
       "state": "Yan Ìpínlẹ̀ *",

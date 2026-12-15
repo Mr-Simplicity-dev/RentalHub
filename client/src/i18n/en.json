@@ -215,6 +215,8 @@
     }
   },
   "add_property": {
+    "review_pending": "Your listing will appear publicly after approval.",
+    "review_submitted": "Property submitted for review",
     "title": "Add Property",
     "required": "Please complete all required fields",
     "invalid_code": "Invalid verification code",
@@ -223,10 +225,14 @@
     "continue": "Continue",
     "back": "Back",
     "submitting": "Submitting...",
-    "publish": "Verify & Publish",
-    "verify_title": "Enter Verification Code",
-    "verify_text": "Enter the 6-digit code provided to you to activate this listing.",
+    "publish": "Submit for review",
+    "verify_title": "Review your listing",
+    "verify_text": "Check the property details and captured media before sending the listing for review.",
     "form": {
+      "location": "Property location",
+      "payment_frequency": "Payment frequency",
+      "full_address": "Full address (optional)",
+      "lga": "Local government area",
       "title": "Property title *",
       "description": "Description",
       "state": "Select State *",

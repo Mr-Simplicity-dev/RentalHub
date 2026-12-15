@@ -215,6 +215,8 @@
     }
   },
   "add_property": {
+    "review_pending": "Votre annonce sera visible après approbation.",
+    "review_submitted": "Bien envoyé pour examen",
     "title": "Ajouter un bien",
     "required": "Veuillez remplir tous les champs obligatoires",
     "invalid_code": "Code de vérification invalide",
@@ -223,10 +225,14 @@
     "continue": "Continuer",
     "back": "Retour",
     "submitting": "Envoi en cours...",
-    "publish": "Vérifier et publier",
-    "verify_title": "Entrez le code de vérification",
-    "verify_text": "Entrez le code à 6 chiffres qui vous a été fourni pour activer cette annonce.",
+    "publish": "Envoyer pour examen",
+    "verify_title": "Vérifiez votre annonce",
+    "verify_text": "Vérifiez les détails du bien et les photos et vidéos prises avant d’envoyer l’annonce pour examen.",
     "form": {
+      "location": "Emplacement du bien",
+      "payment_frequency": "Fréquence de paiement",
+      "full_address": "Adresse complète (facultative)",
+      "lga": "Zone de gouvernement local",
       "title": "Titre du bien *",
       "description": "Description",
       "state": "Sélectionnez l'État *",
