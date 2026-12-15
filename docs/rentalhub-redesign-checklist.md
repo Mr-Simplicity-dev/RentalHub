@@ -1,6 +1,6 @@
 # Amana RentalHub NG redesign checklist
 
-Use the accompanying RentalHub screen audit shared in the project chat for all 280 counted layouts. The audit marks 28 larger redesigns, 235 possible smaller improvements and 17 check-only screens. Android and iOS share mobile source. Check the two platforms separately when testing on devices.
+Use the [RentalHub screen audit](rentalhub-screen-audit.md) for all 280 counted layouts. The audit marks 28 larger redesigns, 235 possible smaller improvements and 17 check-only screens. Android and iOS share mobile source. Check the two platforms separately when testing on devices.
 
 ## Phase 1 — Finding a home
 
@@ -8,8 +8,10 @@ Use the accompanying RentalHub screen audit shared in the project chat for all 2
 - [x] Browse Properties on web, Android and iOS. Clear search and filter actions, results, and a visible property-request entry.
 - [x] Property Details on web, Android and iOS. Adaptable photo layout and clear rent, location and key facts.
 - [x] Create Property Request on web, Android and iOS. Clear form labels and fee status, with the existing consent, pricing and payment flow.
-- [ ] Visual verification for live browsing, property media and the request form, including phone sizes, right-to-left text, and both mobile platforms.
-- [ ] Release and device checks for the shared mobile changes when separately requested.
+- [x] Web release bf13a9b. Verified the live request form and fee display, including 320px Arabic, and checked the details gallery on desktop and phone widths with a local sample. The live browse page returned zero listings at the time of the check.
+- [x] Automated checks passed, including 387 web tests and 10 focused mobile tests plus the typography and navigation checks.
+- [ ] Check the gallery on a live listing when one is available. No live payment or request was submitted during verification.
+- [ ] Release and device checks for the shared mobile changes when separately requested. Current mobile source commit: ea81e24.
 
 ## Phase 2 — Sign-in, registration and payments
 
