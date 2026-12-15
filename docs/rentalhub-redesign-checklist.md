@@ -46,10 +46,13 @@ Use the [RentalHub screen audit](rentalhub-screen-audit.md) for all 280 counted 
 
 ## Phase 5 — Staff workspaces and the remaining audit
 
-- [ ] Super Admin dashboard, analytics, staff identity, approvals, service queues, and reports.
-- [ ] Support, finance, transport, fumigation, recruitment, lawyer, agent, state, zonal and LGA screens. Check each route and role from the screen audit.
-- [ ] Marketing, SEO, product tour and commercials, public information and all other smaller-review and check-only rows in the screen audit.
-- [ ] Confirm every audit row has been checked, completed, or left alone with a clear reason.
+- [x] Super Admin workspace, search and shortcuts. Improved the web controls and mobile workspace headings. Kept the existing analytics, staff identity, approval, service queue and report actions.
+- [x] Shared staff layouts for support, finance, transport, fumigation, recruitment, lawyers, agents, state, zonal and LGA roles. Checked role routes and left permission rules in place.
+- [x] Reviewed marketing, SEO, tour analytics, tour music, public information and commercials. Improved the media downloads entry and fixed tour stops for Marketing Agents and Zonal Support.
+- [x] Completed the [source and route audit](rentalhub-screen-audit-results.md) for all 280 inventory entries. The report links every row to its source.
+- [x] 389 web tests and 60 focused mobile tests passed. Tour checks passed for 33 roles. Mobile typography and the Super Admin Explore route checks passed.
+- [ ] Signed-in browser and real Android/iOS checks for all staff roles, live data tables, cameras and service actions.
+- [ ] Mobile release when requested. Shared mobile source commit: fda3d7d.
 
 ## Checks to repeat for each phase
 

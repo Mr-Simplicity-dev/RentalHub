@@ -111,7 +111,7 @@ const SuperFumigationAdminDashboard = () => {
   return (
     <div className="space-y-6">
       <TransportWorkspace service="fumigation" />
-      <section className="rounded-xl bg-gradient-to-r from-emerald-700 to-teal-600 p-6 text-white shadow-sm">
+      <section className="staff-hero">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-emerald-100">National command</p>

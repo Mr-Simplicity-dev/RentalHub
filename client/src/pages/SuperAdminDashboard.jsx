@@ -1192,7 +1192,7 @@ function SuperAdminDashboardContent() {
   const pagedFraud = getPageSlice(fraud, fraudPage, PAGE_LIMITS.fraud);
 
     return (
-      <div className="max-w-7xl mx-auto px-4 py-8 animate-fadeIn">
+      <div className="mx-auto min-w-0 max-w-7xl space-y-5 px-0 py-3 sm:px-2 sm:py-5">
           {withdrawTwoFactor && (
             <TwoFactorStep
               method={withdrawTwoFactor.method}
@@ -1207,13 +1207,13 @@ function SuperAdminDashboardContent() {
           loadFraud={loadFraud}
         />
 
-        <section className="super-admin-hero-section mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-900 p-6 text-white shadow-lg">
+        <section className="super-admin-hero-section staff-hero">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-indigo-200">Platform Control</p>
               <h1 className="mt-2 text-2xl font-semibold md:text-3xl">Super Admin Control Center</h1>
               <p className="mt-2 max-w-2xl text-sm text-slate-200">
-                Manage platform operations, trust, legal workflows, and broadcast actions from a single command layer.
+                Find approvals, reports, staff tools and platform settings.
               </p>
               <div className="mt-4 flex flex-wrap gap-2 text-xs">
                 <span className="rounded-full border border-indigo-300/40 bg-indigo-400/20 px-3 py-1 font-medium">Role: Super Admin</span>
@@ -1221,8 +1221,8 @@ function SuperAdminDashboardContent() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 md:justify-end">
-              <div className="w-full text-right">
+            <div className="staff-hero-tools flex flex-wrap items-center gap-2 md:justify-end">
+              <div className="w-full text-start md:text-end">
                 <p className="text-[11px] uppercase tracking-[0.16em] text-indigo-200">Withdrawable Earnings</p>
                 <button
                   type="button"
@@ -1251,7 +1251,7 @@ function SuperAdminDashboardContent() {
                     <FaEye className="h-4 w-4" />
                   )}
                 </button>
-                <div className="mt-1 flex flex-wrap justify-end gap-2 text-[11px] text-indigo-100">
+                <div className="mt-1 flex flex-wrap gap-2 text-xs text-indigo-100 md:justify-end">
                   {commissionPasswordStatus.has_commission_password ? (
                     <>
                       <button
@@ -1291,14 +1291,14 @@ function SuperAdminDashboardContent() {
               <button
                 type="button"
                 onClick={() => loadTab('analytics')}
-                className="super-admin-analytics-section rounded-md border border-white/40 bg-white/10 px-3 py-1.5 text-sm font-medium text-white hover:bg-white/20"
+                className="super-admin-analytics-section staff-primary"
               >
                 Open Analytics
               </button>
               <button
                 type="button"
                 onClick={() => loadTab('platform_ratings')}
-                className="inline-flex items-center justify-center gap-2 rounded-md bg-amber-400 px-3 py-1.5 text-sm font-semibold text-slate-950 shadow-sm hover:bg-amber-300"
+                className="staff-outline"
               >
                 <FaStar className="text-xs" />
                 Service Ratings
@@ -1308,8 +1308,10 @@ function SuperAdminDashboardContent() {
         </section>
 
         {/* Quick-navigation search */}
-        <div className="relative mb-6">
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+        <div className="staff-search relative"
+          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setNavOpen(false); }}
+          onKeyDown={(event) => { if (event.key === "Escape") setNavOpen(false); }}>
+          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 shadow-sm">
             <FaSearch className="text-slate-400" size={16} aria-hidden="true" />
             <input
               type="search"
@@ -1319,7 +1321,6 @@ function SuperAdminDashboardContent() {
                 setNavOpen(true);
               }}
               onFocus={() => setNavOpen(true)}
-              onBlur={() => setTimeout(() => setNavOpen(false), 150)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && navResults.length) {
                   e.preventDefault();
@@ -1330,7 +1331,8 @@ function SuperAdminDashboardContent() {
               }}
               placeholder="Search sections... (e.g. survey, diaspora, users, ads)"
               aria-label="Search admin sections"
-              className="w-full bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400"
+              aria-controls={navOpen && navQuery.trim() ? "admin-workspace-results" : undefined}
+              className="min-h-12 min-w-0 w-full bg-transparent text-sm text-slate-800 focus:outline-none placeholder:text-slate-500"
             />
             {navQuery && (
               <button
@@ -1344,9 +1346,9 @@ function SuperAdminDashboardContent() {
             )}
           </div>
           {navOpen && navQuery.trim() && (
-            <div className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+            <div id="admin-workspace-results" className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg">
               {navResults.length === 0 ? (
-                <p className="px-4 py-3 text-sm text-slate-500">No sections match "{navQuery.trim()}".</p>
+                <p role="status" className="px-4 py-3 text-sm text-slate-600">No sections match "{navQuery.trim()}".</p>
               ) : (
                 navResults.map((item) => (
                   <button
@@ -1354,7 +1356,7 @@ function SuperAdminDashboardContent() {
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => pickNav(item.name)}
-                    className="flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left hover:bg-indigo-50"
+                    className="flex min-h-11 w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left hover:bg-indigo-50 focus:bg-indigo-50"
                   >
                     <span className="text-sm font-semibold text-slate-800">{item.label}</span>
                     {item.detail && <span className="text-xs text-slate-500">{item.detail}</span>}

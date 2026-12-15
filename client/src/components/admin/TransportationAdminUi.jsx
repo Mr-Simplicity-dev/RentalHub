@@ -47,7 +47,7 @@ export function StatusPill({ value, className = '' }) {
 
 export function PageHeader({ eyebrow, title, description, actions }) {
   return (
-    <div className="rounded-3xl border border-slate-200 bg-gradient-to-r from-slate-950 via-slate-900 to-cyan-900 px-6 py-7 text-white shadow-xl">
+    <div className="staff-hero">
       {eyebrow ? (
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-200">
           {eyebrow}
@@ -105,8 +105,9 @@ export function SectionTabs({ tabs, active, onChange }) {
       {tabs.map((tab) => (
         <button
           key={tab.value}
+          aria-pressed={active === tab.value}
           onClick={() => onChange(tab.value)}
-          className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+          className={`min-h-11 rounded-full px-4 py-2 text-sm font-semibold motion-safe:transition ${
             active === tab.value
               ? 'bg-slate-900 text-white shadow-sm'
               : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'

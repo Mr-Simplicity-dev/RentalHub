@@ -1,3 +1,4 @@
+import './StaffWorkspace.css';
 import React, { useState } from 'react';
 import { Helmet } from 'react-helmet';
 import ProductDemoCommercial from '../components/promo/ProductDemoCommercial';
@@ -40,7 +41,7 @@ export default function PromoPage() {
   const selectedLangLabel = PROMO_LANGUAGE_OPTIONS.find((l) => l.code === selectedLang)?.label || 'English';
 
   return (
-    <div className="min-h-screen bg-[#071A3D] text-white">
+    <div className="promo-page min-h-screen bg-[#071A3D] text-white">
       <Helmet>
         <title>Product Presentation &amp; Commercials | Amana RentalHub NG</title>
         <meta
@@ -64,16 +65,15 @@ export default function PromoPage() {
                 </p>
               </div>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                Product Walkthrough &amp; Media Assets
+                Product Walkthrough &amp; Commercials
               </h1>
               <p className="mt-2.5 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">
                 An executive overview of Nigeria&apos;s structured rental platform&mdash;covering nationwide property discovery, identity verification, escrow-tracked rent clearing, digital tenancy agreements, and Property Protection.
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-2 text-xs text-slate-300">
-              <span className="inline-block h-2 w-2 rounded-full bg-[#C89B3C]" aria-hidden="true" />
-              <span>rentalhub.com.ng</span>
-            </div>
+            <a href="#commercial-downloads" className="staff-primary">
+              <FaDownload aria-hidden="true" /> Commercial downloads
+            </a>
           </div>
         </div>
       </header>
@@ -114,7 +114,7 @@ export default function PromoPage() {
         <div className="container mx-auto max-w-6xl px-4">
           <div className="mb-6 flex items-center gap-2.5">
             <FaFileAlt className="text-[#E2C275]" size={16} aria-hidden="true" />
-            <h2 className="text-xl font-semibold text-white">Media Specifications &amp; Downloads</h2>
+            <h2 id="commercial-downloads" className="text-xl font-semibold text-white">Media Specifications &amp; Downloads</h2>
           </div>
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">

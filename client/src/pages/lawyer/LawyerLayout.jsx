@@ -1,6 +1,7 @@
+import '../StaffWorkspace.css';
 import { NotificationDayGroups, NotificationSearchField, useNotificationSearch } from '../../components/common/NotificationSearch';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
 import {
   FaGavel,
@@ -47,21 +48,22 @@ const ROLE_CONFIG = {
 
 const scrollDashboardToTarget = (hash = '', scrollContainer = null, behavior = 'smooth') => {
   if (typeof window === 'undefined') return;
+  const scrollBehavior = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : behavior;
 
   window.setTimeout(() => {
     if (hash) {
       const target = document.getElementById(decodeURIComponent(hash.slice(1)));
       if (target) {
-        target.scrollIntoView({ behavior, block: 'start' });
+        target.scrollIntoView({ behavior: scrollBehavior, block: 'start' });
         return;
       }
     }
 
     if (scrollContainer?.scrollTo) {
-      scrollContainer.scrollTo({ top: 0, left: 0, behavior });
+      scrollContainer.scrollTo({ top: 0, left: 0, behavior: scrollBehavior });
     }
 
-    window.scrollTo({ top: 0, left: 0, behavior });
+    window.scrollTo({ top: 0, left: 0, behavior: scrollBehavior });
   }, 0);
 };
 
@@ -81,6 +83,7 @@ const LawyerLayout = () => {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
+  const reducedMotion = useReducedMotion();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -215,7 +218,7 @@ const LawyerLayout = () => {
           {t('lawyer_layout.sidebar_notice')}
         </div>
 
-        <nav className="mt-5 space-y-2">
+        <nav aria-label="Lawyer menu" className="mt-5 space-y-2">
           {menuItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -252,9 +255,9 @@ const LawyerLayout = () => {
   );
 
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="staff-workspace min-h-screen bg-slate-100">
       <div className="lg:hidden">
-        <div className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
+        <div className="staff-toolbar sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{t('lawyer_layout.lawyer_menu')}</p>
@@ -278,6 +281,7 @@ const LawyerLayout = () => {
               </div>
               <button
                 type="button"
+                aria-expanded={mobileMenuOpen} aria-controls="lawyer-mobile-menu" aria-label={t('lawyer_layout.lawyer_menu')}
                 onClick={() => setMobileMenuOpen((current) => !current)}
                 className="rounded-xl border border-slate-200 bg-white p-2 text-slate-700 shadow-sm"
               >
@@ -298,11 +302,12 @@ const LawyerLayout = () => {
                 className="fixed inset-0 z-40 bg-black/40"
               />
               <motion.aside
-                initial={{ x: -320 }}
+                id="lawyer-mobile-menu"
+                initial={reducedMotion ? false : { x: -320 }}
                 animate={{ x: 0 }}
-                exit={{ x: -320 }}
+                exit={reducedMotion ? undefined : { x: -320 }}
                 transition={{ type: 'spring', stiffness: 280, damping: 28 }}
-                className="fixed inset-y-0 left-0 z-50 w-80 max-w-[85vw] overflow-hidden bg-white shadow-2xl"
+                className="fixed inset-y-0 left-0 z-50 w-80 max-w-[85vw] overflow-y-auto bg-white shadow-2xl"
               >
                 {sidebarContent}
               </motion.aside>
@@ -317,7 +322,7 @@ const LawyerLayout = () => {
         </aside>
 
         <main ref={mainContentRef} className="min-w-0 flex-1 flex flex-col">
-          <header className="sticky top-0 z-30 hidden items-center justify-end gap-4 border-b border-slate-200 bg-white/95 px-6 py-3 shadow-sm backdrop-blur lg:flex">
+          <header className="staff-toolbar sticky top-0 z-30 hidden items-center justify-end gap-4 border-b border-slate-200 bg-white/95 px-6 py-3 shadow-sm backdrop-blur lg:flex">
             <HeadphoneSupportButton />
             <div className="relative">
               <button
@@ -334,7 +339,7 @@ const LawyerLayout = () => {
               </button>
             </div>
           </header>
-          <div className="flex-1">
+          <div className="staff-content min-w-0 flex-1">
             <Outlet />
           </div>
         </main>

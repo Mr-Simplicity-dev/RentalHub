@@ -669,7 +669,7 @@ export default function StaffIdentityManagementTab() {
               <h3 className="text-sm font-bold text-amber-950">
                 Suspicious Verification Activity (Last 24 Hours)
               </h3>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" role="region" aria-label="Suspicious identity lookup activity" tabIndex={0}>
                 <table className="min-w-full text-left text-xs text-amber-950">
                   <thead>
                     <tr className="border-b border-amber-200 font-semibold">
@@ -698,7 +698,7 @@ export default function StaffIdentityManagementTab() {
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
             <h3 className="text-base font-bold text-slate-900">Live Confirmation History</h3>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" role="region" aria-label="Staff identity challenges" tabIndex={0}>
               <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
                 <thead>
                   <tr className="font-semibold text-slate-500">
@@ -730,7 +730,7 @@ export default function StaffIdentityManagementTab() {
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
             <h3 className="text-base font-bold text-slate-900">Audit &amp; Lookup Events</h3>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" role="region" aria-label="Staff identity audit history" tabIndex={0}>
               <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
                 <thead>
                   <tr className="font-semibold text-slate-500">

@@ -196,7 +196,7 @@ const TourMusicLibrary = () => {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4">
-      <header>
+      <header className="staff-title">
         <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
           <FaMusic className="text-[#FFC928]" /> Property Tour Music
         </h1>

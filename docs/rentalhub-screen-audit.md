@@ -1,6 +1,6 @@
 # Amana RentalHub NG screen audit
 
-Review date: 15 December 2026. This is a design proposal based on the web router, the Android/iOS navigator, and the screen source files. No application files were changed.
+Review date: 15 December 2026. This inventory records the original design priorities. The [completed source audit](rentalhub-screen-audit-results.md) links each layout to its source and records which layouts changed. Live and device checks are tracked in the [redesign checklist](rentalhub-redesign-checklist.md).
 
 ## Count and scope
 
