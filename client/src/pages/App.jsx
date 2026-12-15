@@ -8,6 +8,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, Link } f
 import { QueryClient, QueryClientProvider } from 'react-query';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import './AccountJourney.css';
 import { FaArrowLeft, FaChevronDown } from 'react-icons/fa';
 
 import i18n from '../i18n';

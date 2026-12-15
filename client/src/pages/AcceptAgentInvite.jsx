@@ -106,7 +106,7 @@ const AcceptAgentInvite = () => {
   };
 
   return (
-    <div className="min-h-screen flex dark:bg-gray-900">
+    <div className="account-entry account-invite min-h-screen flex dark:bg-gray-900">
       <div className="hidden md:flex w-1/2 bg-gradient-to-br from-sky-600 to-indigo-700 text-white items-center justify-center">
         <div className="max-w-md px-10 text-center space-y-6">
           <div className="flex justify-center">

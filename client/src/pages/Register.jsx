@@ -1178,7 +1178,7 @@ const inputClass = (field) =>
   `input ${errors[field] ? "border-red-500" : ""}`;
 
 return (
-  <div className="min-h-screen flex dark:bg-gray-900">
+  <div className="account-entry min-h-screen flex dark:bg-gray-900">
     {resumePayment && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-4">
         <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
@@ -1800,25 +1800,21 @@ return (
     )}
 
     {/* LEFT PANEL */}
-    <div className="relative hidden w-1/2 overflow-hidden bg-slate-950 text-white md:flex">
+    <div className="account-entry-art relative hidden w-1/2 overflow-hidden bg-slate-950 text-white md:flex">
       <img
-        src="/login-terrace.avif"
+        src="/hero-abuja.webp"
         alt=""
         aria-hidden="true"
         className="absolute inset-0 h-full w-full object-cover"
       />
-      <div className="absolute inset-0 bg-gradient-to-br from-slate-950/90 via-primary-900/80 to-primary-700/80" />
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-primary-500/20 blur-3xl" />
-        <div className="absolute -bottom-28 -right-24 h-96 w-96 rounded-full bg-state-500/10 blur-3xl" />
-      </div>
-      <div className="relative flex w-full flex-col items-center justify-center space-y-6 px-10 text-center">
-        <div className="flex justify-center">
+      <div className="account-entry-shade absolute inset-0" />
+      <div className="account-entry-intro relative flex w-full flex-col justify-end space-y-5 text-start">
+        <div className="flex justify-start">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/10 backdrop-blur-xl">
             <img src="/rentalhub-mark.svg" className="h-12 w-12 rounded-xl object-contain shadow-sm" alt={t('register.logo_alt')} />
           </div>
         </div>
-        <div className="flex flex-col items-center leading-none">
+        <div className="flex flex-col items-start leading-none">
           <span className="amana-mark amana-mark--on-dark text-2xl">Amana</span>
           <span className="text-lg font-bold text-white">Amana RentalHub NG</span>
         </div>
@@ -1833,13 +1829,13 @@ return (
     </div>
 
     {/* RIGHT PANEL */}
-    <div className="flex w-full items-center justify-center px-6 py-12 md:w-1/2">
-      <div className="w-full max-w-2xl space-y-6 rounded-2xl bg-white p-8 shadow-elevated ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
+    <div className="flex min-w-0 w-full items-center justify-center px-3 py-6 sm:px-6 sm:py-10 md:w-1/2">
+      <div className="w-full max-w-2xl account-entry-card space-y-6 rounded-2xl bg-white shadow-elevated ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
 
         {/* STEP BAR */}
-        <div className="flex gap-2">
+        <div className="account-step-progress" role="progressbar" aria-label={t('register.left_panel_title')} aria-valuemin={0} aria-valuemax={4} aria-valuenow={step}>
           {[1,2,3,4].map(s => (
-            <div key={s} className={`h-2 flex-1 rounded ${step >= s ? 'bg-primary-600' : 'bg-gray-200'}`} />
+            <div key={s} className={`h-2 flex-1 rounded ${step >= s ? 'account-step-active' : 'bg-gray-200'}`} />
           ))}
         </div>
 
@@ -1870,7 +1866,7 @@ return (
         </div>
 
         <AnimatePresence mode="wait">
-          <motion.div key={step} initial={{ opacity:0,x:40 }} animate={{ opacity:1,x:0 }} exit={{ opacity:0,x:-40 }}>
+          <motion.div className="account-step-content" key={step} initial={{ opacity:0,x:40 }} animate={{ opacity:1,x:0 }} exit={{ opacity:0,x:-40 }}>
 
             {/* STEP 1 — Account Type */}
             {step === 1 && (

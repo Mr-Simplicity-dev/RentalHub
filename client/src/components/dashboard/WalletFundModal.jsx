@@ -69,7 +69,7 @@ export default function WalletFundModal({
   const presetAmounts = [1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+    <div className="account-modal fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b">
           <div className="flex items-center gap-3">

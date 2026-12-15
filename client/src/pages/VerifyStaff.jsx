@@ -412,14 +412,14 @@ export default function VerifyStaff() {
   const StatusIcon = statusMeta?.icon || FaShieldAlt;
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8 sm:py-12">
+    <div className="account-flow min-h-screen py-8 sm:py-12">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Page Header */}
         <div className="space-y-3">
           <p className="text-xs font-semibold tracking-wide text-primary-700">
             Amana RentalHub NG · Official Public Verification Service
           </p>
-          <h1 className="max-w-3xl text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <h1 className="account-section-title max-w-3xl text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
             Amana Staff Identity and Authorisation Verification Portal
           </h1>
           <p className="max-w-3xl text-base leading-relaxed text-slate-600">

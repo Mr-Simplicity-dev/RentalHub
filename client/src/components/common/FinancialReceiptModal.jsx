@@ -107,7 +107,7 @@ const FinancialReceiptModal = ({ open, kind, recordId, onClose }) => {
       aria-label="Financial Receipt Document"
     >
       <div
-        className="my-auto flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-white shadow-2xl"
+        className="account-receipt my-auto flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3 print:hidden">
