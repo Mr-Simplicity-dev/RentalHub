@@ -29,6 +29,7 @@ Use the [RentalHub screen audit](rentalhub-screen-audit.md) for all 280 counted 
 - [x] My Properties and Create a Listing on web and shared mobile. Grouped property controls and form steps. The web confirmation clearly says the listing was submitted for review.
 - [x] Kept role-based routes for applications, saved homes, payments and rent tools, agreements, and service shortcuts through the dashboard update.
 - [x] All 387 web tests passed. The 21 focused mobile checks and typography checks passed. The existing marketing tour check still reports a missing step target.
+- [x] Web release 363bf56 built successfully. The live server returned the web app for Dashboard, My Properties and Add Property.
 - [ ] Confirm live signed-in dashboards and listing submission on physical devices. No live listing, camera capture, or payment was submitted during this phase.
 - [ ] Mobile release when separately requested. Shared mobile source commit: 52e7887.
 
