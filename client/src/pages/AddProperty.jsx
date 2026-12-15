@@ -1,3 +1,4 @@
+import './WorkspaceJourney.css';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -297,8 +298,8 @@ const AddProperty = () => {
   };
 
   return (
-    <div className="container mx-auto max-w-3xl px-4 py-8">
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="rental-workspace workspace-frame workspace-listing py-5 sm:py-8">
+      <div className="workspace-header">
         <h1 className="text-2xl font-bold">{t('add_property.title')}</h1>
         <BackToDashboard />
       </div>
@@ -308,17 +309,17 @@ const AddProperty = () => {
       {draft.ready && draft.restored && !createdPropertyId && <button type="button" className="btn btn-primary mb-4" onClick={draft.continueEditing}>{t('add_property.continue_editing','Continue editing')}</button>}
       {draft.ready && draft.status==='conflict' && <button type="button" className="btn btn-secondary mb-4" disabled={loading} onClick={async()=>{if(window.confirm(t('add_property.replace_local_draft','Use the server copy? This replaces the unfinished copy on this device.'))&&!await draft.useServerCopy())toast.error(t('add_property.load_server_failed','Could not load the server draft.'));}}>{t('add_property.use_server_draft','Use server draft instead')}</button>}
       {draft.ready && step === 1 && (
-        <form onSubmit={proceedToVerification} className="card space-y-4" data-tour-id="add-property-form-workflow">
-          <p className="text-xs text-gray-600">Title, description, property type, state, LGA, city, area, rent, map coordinates and at least one live photo are required. The full address and clips are optional.</p>
-          <input name="title" value={form.title} onChange={handleChange} className="input" placeholder={t('add_property.form.title')} />
-          <textarea name="description" value={form.description} onChange={handleChange} className="input" rows="4" placeholder={t('add_property.form.description')} />
+        <form onSubmit={proceedToVerification} className="card workspace-listing-form" data-tour-id="add-property-form-workflow">
+          <p className="workspace-form-note">Title, description, property type, state, LGA, city, area, rent, map coordinates and at least one live photo are required. The full address and clips are optional.</p>
+          <input aria-label={t('add_property.form.title')} name="title" value={form.title} onChange={handleChange} className="input" placeholder={t('add_property.form.title')} />
+          <textarea aria-label={t('add_property.form.description')} name="description" value={form.description} onChange={handleChange} className="input" rows="4" placeholder={t('add_property.form.description')} />
           {(user?.preferred_state_id || user?.preferred_lga_name) && (
             <div className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
               {t('dashboardUx.registration_prefill')}
             </div>
           )}
-          <div className="grid grid-cols-2 gap-4">
-            <select name="state_id" value={form.state_id} onChange={handleChange} className="input">
+          <div className="workspace-field-pair">
+            <select aria-label={t('add_property.form.state')} name="state_id" value={form.state_id} onChange={handleChange} className="input">
               <option value="">{t('add_property.form.state')}</option>
               {locationOptions.map((stateOption) => (
                 <option key={stateOption.id} value={stateOption.id}>
@@ -326,7 +327,7 @@ const AddProperty = () => {
                 </option>
               ))}
             </select>
-            <select name="lga_name" value={form.lga_name} onChange={handleChange} className="input" disabled={!form.state_id}>
+            <select aria-label={t('add_property.form.lga')} name="lga_name" value={form.lga_name} onChange={handleChange} className="input" disabled={!form.state_id}>
               <option value="">{t('add_property.form.lga')}</option>
               {availableLgas.map((lga) => (
                 <option key={lga} value={lga}>
@@ -335,23 +336,23 @@ const AddProperty = () => {
               ))}
             </select>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <input name="city" value={form.city} onChange={handleChange} className="input" placeholder={t('add_property.form.city')} />
-            <input name="area" value={form.area} onChange={handleChange} className="input" placeholder={t('add_property.form.area')} />
+          <div className="workspace-field-pair">
+            <input aria-label={t('add_property.form.city')} name="city" value={form.city} onChange={handleChange} className="input" placeholder={t('add_property.form.city')} />
+            <input aria-label={t('add_property.form.area')} name="area" value={form.area} onChange={handleChange} className="input" placeholder={t('add_property.form.area')} />
           </div>
-          <input name="full_address" value={form.full_address} onChange={handleChange} className="input" placeholder="Full address (optional)" maxLength={500} />
-          <select name="property_type" value={form.property_type} onChange={handleChange} className="input"><option value="">{t('add_property.form.type')}</option>{PROPERTY_TYPES.map((type) => <option key={type} value={type}>{t(`property_types.${type}`, type === 'short_let' ? 'Shortlet' : type)}</option>)}</select>
-          <div className="grid grid-cols-2 gap-4">
-            <input type="text" inputMode="decimal" name="rent_amount" value={formatRentInput(form.rent_amount)} onChange={handleChange} className="input" placeholder={t('add_property.form.rent')} />
-            <select name="payment_frequency" value={form.payment_frequency} onChange={handleChange} className="input"><option value="yearly">{t('add_property.form.yearly')}</option><option value="monthly">{t('add_property.form.monthly')}</option></select>
+          <input aria-label={t('add_property.form.full_address')} name="full_address" value={form.full_address} onChange={handleChange} className="input" placeholder="Full address (optional)" maxLength={500} />
+          <select aria-label={t('add_property.form.type')} name="property_type" value={form.property_type} onChange={handleChange} className="input"><option value="">{t('add_property.form.type')}</option>{PROPERTY_TYPES.map((type) => <option key={type} value={type}>{t(`property_types.${type}`, type === 'short_let' ? 'Shortlet' : type)}</option>)}</select>
+          <div className="workspace-field-pair">
+            <input aria-label={t('add_property.form.rent')} type="text" inputMode="decimal" name="rent_amount" value={formatRentInput(form.rent_amount)} onChange={handleChange} className="input" placeholder={t('add_property.form.rent')} />
+            <select aria-label={t('add_property.form.payment_frequency')} name="payment_frequency" value={form.payment_frequency} onChange={handleChange} className="input"><option value="yearly">{t('add_property.form.yearly')}</option><option value="monthly">{t('add_property.form.monthly')}</option></select>
           </div>
           {!!rentAmountInWords(form.rent_amount) && <div className="rounded-lg border border-slate-200 bg-slate-50 p-3"><p className="text-xs font-semibold text-slate-600">{t('add_property.amount_in_words', 'Amount in words (English)')}</p><p className="mt-1 text-sm font-medium text-slate-900" aria-live="polite">{rentAmountInWords(form.rent_amount)}</p></div>}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <input type="number" min="0" name="bedrooms" value={form.bedrooms} onChange={handleChange} className="input" placeholder={t('add_property.form.bedrooms')} />
-            <input type="number" min="0" name="bathrooms" value={form.bathrooms} onChange={handleChange} className="input" placeholder={t('add_property.form.bathrooms')} />
-            <input type="number" min="0" name="parking_spaces" value={form.parking_spaces} onChange={handleChange} className="input" placeholder={t('add_property.form.parking_spaces', 'Parking spaces')} />
+            <input aria-label={t('add_property.form.bedrooms')} type="number" min="0" name="bedrooms" value={form.bedrooms} onChange={handleChange} className="input" placeholder={t('add_property.form.bedrooms')} />
+            <input aria-label={t('add_property.form.bathrooms')} type="number" min="0" name="bathrooms" value={form.bathrooms} onChange={handleChange} className="input" placeholder={t('add_property.form.bathrooms')} />
+            <input aria-label={t('add_property.form.parking_spaces')} type="number" min="0" name="parking_spaces" value={form.parking_spaces} onChange={handleChange} className="input" placeholder={t('add_property.form.parking_spaces', 'Parking spaces')} />
           </div>
-          <input name="amenities" value={form.amenities} onChange={handleChange} className="input" placeholder={t('add_property.form.amenities')} />
+          <input aria-label={t('add_property.form.amenities')} name="amenities" value={form.amenities} onChange={handleChange} className="input" placeholder={t('add_property.form.amenities')} />
           <PropertyFeaturesForm value={structuredFeatures} onChange={setStructuredFeatures} />
           <div className="space-y-2">
             <label className="text-sm font-medium">{t('add_property.form.location')}</label>
@@ -398,7 +399,7 @@ const AddProperty = () => {
       {draft.ready && step === 2 && !createdPropertyId && (
         <div className="card space-y-6">
           <div className="space-y-3 text-center">
-            <h2 className="text-xl font-semibold">{t('add_property.publish')}</h2>
+            <h2 className="workspace-review-title">{t('add_property.verify_title')}</h2>
             <p className="text-sm text-gray-500">{t('add_property.verify_text')}</p>
             {isAgent && (
               <div className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-left text-sm text-sky-800">
@@ -421,9 +422,9 @@ const AddProperty = () => {
           </div>
 
           {uploadProgress !== null && <p role="status" className="text-center text-sm text-slate-600">{uploadProgress < 100 ? `${t('add_property.uploading_photos', 'Uploading photos…')} ${uploadProgress}%` : t('add_property.saving_listing', 'Photos sent. Saving listing…')}</p>}
-          <div className="flex gap-3">
+          <div className="workspace-review-actions">
             <button type="button" onClick={() => setStep(1)} className="btn w-full">
-              ← Back
+              {t('add_property.back')}
             </button>
             <button type="button" onClick={submitProperty} disabled={loading} className="btn btn-primary w-full">
               {loading ? t('add_property.submitting') : t('add_property.publish')}
@@ -436,8 +437,8 @@ const AddProperty = () => {
         <div className="card space-y-6">
           {missingMedia.some(item=>item.kind==='clip') && <div role="alert" className="rounded-lg bg-amber-50 p-3 text-sm"><p>{t('add_property.missing_draft_media','Some captures are not available on this device. Reopen on the original device to sync them or remove and retake them.')}</p><button type="button" className="btn" onClick={()=>{if(window.confirm(t('add_property.remove_missing_confirm','Remove missing captures? You can retake them.')))setMissingMedia([]);}}>{t('add_property.remove_missing','Remove missing captures')}</button></div>}
           <div className="space-y-3 text-center">
-            <h2 className="text-xl font-semibold">🎉 Property submitted for review</h2>
-            <p className="text-sm text-gray-500">Your property is awaiting review and will become publicly visible only after approval. You can add Property Maintenance Assessments while you wait.</p>
+            <h2 className="workspace-review-title">{t('add_property.review_submitted')}</h2>
+            <p className="text-sm text-gray-500">{t('add_property.review_pending')}</p>
           </div>
 
           {clipUploadError ? (

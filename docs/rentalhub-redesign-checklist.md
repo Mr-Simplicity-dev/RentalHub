@@ -25,9 +25,12 @@ Use the [RentalHub screen audit](rentalhub-screen-audit.md) for all 280 counted 
 
 ## Phase 3 — Tenant and landlord work
 
-- [ ] Tenant and Landlord dashboards. Check menus, cards and actions by role.
-- [ ] My Properties and Create a Listing. Check drafts, address/GPS, maps, photos, clips, upload, and submission for review.
-- [ ] Applications, saved homes, payments and rent tools, tenancy agreements, and service shortcuts.
+- [x] Tenant and Landlord dashboards on web and shared mobile. Direct entry to Browse Properties for tenants and Add Property for landlords.
+- [x] My Properties and Create a Listing on web and shared mobile. Grouped property controls and form steps. The web confirmation clearly says the listing was submitted for review.
+- [x] Kept role-based routes for applications, saved homes, payments and rent tools, agreements, and service shortcuts through the dashboard update.
+- [x] All 387 web tests passed. The 21 focused mobile checks and typography checks passed. The existing marketing tour check still reports a missing step target.
+- [ ] Confirm live signed-in dashboards and listing submission on physical devices. No live listing, camera capture, or payment was submitted during this phase.
+- [ ] Mobile release when separately requested. Shared mobile source commit: 52e7887.
 
 ## Phase 4 — Careers, support and protection
 

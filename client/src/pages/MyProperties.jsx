@@ -1,3 +1,4 @@
+import './WorkspaceJourney.css';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FaGavel } from 'react-icons/fa';
 import { propertyService } from '../services/propertyService';
@@ -105,14 +106,14 @@ const MyProperties = () => {
   const isAgent = user?.user_type === 'agent';
 
   return (
-    <div className="container mx-auto px-4 py-8" data-tour-id="my-properties-workflow">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
+    <div className="rental-workspace workspace-frame py-5 sm:py-8" data-tour-id="my-properties-workflow">
+      <div className="workspace-header">
         <h1 className="text-2xl font-bold">
           {isAgent ? t('my_properties.managed_title') : t('my_properties.title')}
         </h1>
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="workspace-header-actions">
           <BackToDashboard />
-          <Link to="/add-property" className="btn btn-primary">{t('my_properties.add_property')}</Link>
+          <Link to="/add-property" className="workspace-primary">{t('my_properties.add_property')}</Link>
         </div>
       </div>
 
@@ -126,16 +127,16 @@ const MyProperties = () => {
         {items.map(p => {
           const isRejected = p.status === 'rejected';
           return (
-            <div key={p.id} className="card flex flex-wrap justify-between items-center gap-3">
+            <article key={p.id} className="card workspace-property-card">
               <div>
-                <div className="font-semibold">{p.title}</div>
+                <h2 className="workspace-property-title">{p.title}</h2>
                 <div className="text-sm text-gray-600">{p.city}, {p.state_name}</div>
                 {(p.tour_status || p.video_url) && <p className="mt-1 text-xs text-slate-600" role="status">{p.tour_status === 'failed' ? t('my_properties.tour_failed', 'Property video needs attention') : ['pending', 'processing'].includes(p.tour_status) ? t('my_properties.tour_preparing', 'Property video is being prepared') : p.video_url ? t('my_properties.tour_ready', 'Property video ready') : t('my_properties.tour_preparing', 'Property video is being prepared')}</p>}
                 {isRejected && p.rejection_reason && (
                   <p className="mt-1 text-xs text-red-600">{t('appeal.reason_label')} {p.rejection_reason}</p>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="workspace-card-actions">
                 <button onClick={() => setEditingProperty(p)} className="rounded-xl border border-blue-200 px-4 py-3 text-blue-900">{isRejected ? t('property_updates.fix_resubmit', {defaultValue:'Fix and resubmit'}) : t('property_updates.title', {defaultValue:'Update property details'})}</button>
                 {p.update_request_status && <span className="text-sm text-amber-800">{t('property_updates.'+p.update_request_status,{defaultValue:p.update_request_status})}</span>}
                 <span className={`text-sm capitalize ${isRejected ? 'text-red-600 font-medium' : ''}`}>
@@ -155,16 +156,16 @@ const MyProperties = () => {
                 )}
               </div>
               {user?.user_type === 'landlord' ? (
-                <div className="w-full border-t border-slate-200 pt-3">
+                <div className="col-span-full border-t border-slate-200 pt-3">
                   <FeaturePropertyPanel property={p} plan={featuredPlan} onUpdated={load} />
                 </div>
               ) : null}
-              <div className="flex w-full flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+              <div className="workspace-card-actions col-span-full border-t border-slate-200 pt-3">
                 <button type="button" disabled={busyId!==null||!p.is_verified} onClick={()=>changeAvailability(p)} className="btn btn-secondary disabled:opacity-50">{p.is_available?t('my_properties.pause','Pause'):t('my_properties.activate','Activate')}</button>
                 <DamageReportButton propertyId={p.id} variant="secondary" onReportSaved={load} />
                 <button type="button" disabled={busyId!==null} onClick={()=>changeAvailability(p,true)} className="rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-700 disabled:opacity-50">{t('my_properties.unlist','Unlist')}</button>
               </div>
-            </div>
+            </article>
           );
         })}
         {items.length === 0 && (

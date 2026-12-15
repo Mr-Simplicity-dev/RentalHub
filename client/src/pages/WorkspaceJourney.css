@@ -1,0 +1,165 @@
+.rental-workspace {
+  --workspace-navy: #08172c;
+  --workspace-gold: #ffd16a;
+  --workspace-line: #dce3eb;
+}
+
+.workspace-frame {
+  width: min(100% - 2 * clamp(.9rem, 4vw, 3rem), 78rem);
+  margin-inline: auto;
+}
+
+.workspace-listing {
+  max-width: 54rem;
+}
+
+.workspace-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  margin-block-end: 1.25rem;
+  padding: clamp(1rem, 4vw, 2.2rem);
+  border-block-start: 3px solid var(--workspace-gold);
+  border-radius: 1rem;
+  background: var(--workspace-navy);
+  color: #fff;
+}
+
+.workspace-header h1 {
+  font-size: clamp(1.6rem, 3.5vw, 2.55rem);
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.workspace-header-actions,
+.workspace-card-actions,
+.workspace-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+}
+
+.workspace-primary,
+.workspace-outline,
+.workspace-review-actions .btn {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: .6rem 1rem;
+  border-radius: .7rem;
+  font-weight: 700;
+}
+
+.workspace-primary,
+.workspace-listing .btn-primary {
+  background: var(--workspace-gold);
+  color: var(--workspace-navy);
+}
+
+.workspace-primary:hover,
+.workspace-listing .btn-primary:hover:not(:disabled) {
+  background: #ffe2a4;
+  color: var(--workspace-navy);
+}
+
+.workspace-outline {
+  border: 1px solid #8fa3c0;
+  color: #fff;
+}
+
+.workspace-outline:hover {
+  background: #21354f;
+}
+
+.workspace-header :focus-visible {
+  outline: 2px solid var(--workspace-gold);
+  outline-offset: 3px;
+}
+
+.workspace-stat-grid [role="button"]:focus-visible,
+.rental-workspace [role="button"]:focus-visible,
+.rental-workspace .input:focus-visible {
+  outline: 2px solid #2563a5;
+  outline-offset: 3px;
+}
+
+.workspace-stat-grid .card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.workspace-property-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.workspace-property-title {
+  color: var(--workspace-navy);
+  font-size: 1.125rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.workspace-card-actions button {
+  min-height: 44px;
+}
+
+.workspace-listing-form {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(.85rem, 3.5vw, 1.65rem);
+}
+
+.workspace-form-note {
+  padding: .75rem .9rem;
+  border-radius: .65rem;
+  background: #f0f4f9;
+  color: #334155;
+  font-size: .875rem;
+}
+
+.workspace-field-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .75rem;
+}
+
+.workspace-listing-form :is(input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.workspace-review-title {
+  color: var(--workspace-navy);
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
+.workspace-review-actions > * {
+  flex: 1 1 10rem;
+}
+
+@media (min-width: 40rem) {
+  .workspace-field-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 52rem) {
+  .workspace-property-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rental-workspace :is([role="button"],button,a) {
+    transition: none;
+    transform: none;
+  }
+}

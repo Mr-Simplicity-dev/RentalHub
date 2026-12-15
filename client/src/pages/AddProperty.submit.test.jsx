@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { fireEvent, within } from '@testing-library/dom';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import AddProperty from './AddProperty';
+import english from '../i18n/en.json';
 import { propertyService } from '../services/propertyService';
 import { toast } from 'react-toastify';
 
@@ -20,7 +21,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key) => key === 'add_property.review_submitted' ? english.add_property.review_submitted : key,
+  }),
+}));
 vi.mock('../hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 7, user_type: 'landlord' } }),
 }));
