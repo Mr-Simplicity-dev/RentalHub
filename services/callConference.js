@@ -1,4 +1,5 @@
 const MAX_PEOPLE = 5;
+const INVITATION_TTL_MS = 45_000;
 const validId = id => typeof id === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id);
 const primary = call => [Number(call.caller?.id), Number(call.receiver?.id)];
 const members = call => [...primary(call), ...(call.conference?.guests || []).map(person => Number(person.id))];
@@ -40,7 +41,7 @@ const invite = (db, id, actor, target) => change(db, id, (call, room) => {
     throw Error('This person is already in the call or has been invited.');
   }
   if (members(call).length + room.invites.length >= MAX_PEOPLE) throw Error('This call is full.');
-  const entry = { id: Number(target.id), expiresAt: Date.now() + 45000, invitedBy: Number(actor.id) };
+  const entry = { id: Number(target.id), expiresAt: Date.now() + INVITATION_TTL_MS, invitedBy: Number(actor.id) };
   room.invites.push(entry);
   return entry;
 });
@@ -83,4 +84,22 @@ const canRelay = (call, from, to) => {
     && !(primary(call).includes(source) && primary(call).includes(target)));
 };
 
-module.exports = { ready, invite, respond, leave, state, canRelay, members };
+const pendingInvitation = (call, recipientId, now = Date.now()) =>
+  call?.status === 'accepted' ? (call.conference?.invites || []).find(entry =>
+    entry.id === Number(recipientId) && entry.expiresAt > now && entry.invitedBy === host(call)) : undefined;
+
+async function findPending(db, recipientId) {
+  const id = Number(recipientId);
+  if (!Number.isSafeInteger(id) || id <= 0) return null;
+  const { rows } = await db.query(
+    "SELECT room_state FROM call_sessions WHERE status='accepted' AND room_state @> $1::jsonb",
+    [JSON.stringify({ conference: { invites: [{ id }] } })]
+  );
+  const current = rows.flatMap(({ room_state }) => {
+    const entry = pendingInvitation(room_state && { ...room_state, status: 'accepted' }, id);
+    return entry ? [{ call: room_state, entry }] : [];
+  }).sort((first, second) => second.entry.expiresAt - first.entry.expiresAt);
+  return current[0] || null;
+}
+
+module.exports = { ready, invite, respond, leave, state, canRelay, members, findPending };

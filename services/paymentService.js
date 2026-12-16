@@ -3033,6 +3033,14 @@ async function notifyRentPayment(paymentId, event) {
     }
 
     if (event === 'completed') {
+      await createNotification(
+        row.user_id,
+        'rent_payment_success',
+        'Rent Payment Successful',
+        tenantMsg,
+        `/payment-history?paymentId=${paymentId}`,
+        `rent-payment-success:${paymentId}`
+      );
       try {
         const spokenNotificationService = require('../config/utils/spokenNotificationService');
         const prefResult = await db.query(

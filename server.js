@@ -1064,6 +1064,7 @@ startMarketingCommissionJobs();
   require('./services/conductPaymentService').startConductReconciliation();
   startPropertyTourJobs();
   require('./services/backgroundJobRuntime').interval(()=>require('./services/callCapacityService').prune(),3600000);
+  require('./jobs/auditLogRetentionJobs').startAuditLogRetentionJobs();
   startScheduler();
   scheduleEvidenceIntegrityMonitoring();
   schedulePayoutRetries();

@@ -96,7 +96,8 @@ const AdminApplications = () => {
             <tr className="border-b text-left text-gray-600">
               <th className="py-3 px-4">Tenant</th>
               <th className="py-3 px-4">Property</th>
-              <th className="py-3 px-4">Landlord</th>
+              <th className="py-3 px-4">Owner</th>
+              <th className="py-3 px-4">Area</th>
               <th className="py-3 px-4">Status</th>
               <th className="py-3 px-4">Date</th>
               <th className="py-3 px-4 text-right">Action</th>
@@ -111,6 +112,9 @@ const AdminApplications = () => {
                   {a.property_title}
                 </td>
                 <td className="py-3 px-4">{a.landlord_name || '—'}</td>
+                <td className="py-3 px-4 text-gray-600">
+                  {[a.property_state, a.property_lga].filter(Boolean).join(' · ') || '—'}
+                </td>
                 <td className="py-3 px-4">
                   <span
                     className={`px-2 py-1 rounded-full text-xs font-semibold ${
@@ -140,7 +144,7 @@ const AdminApplications = () => {
 
             {apps.length === 0 && !loading && (
               <tr>
-                <td colSpan="6" className="py-8 text-center text-gray-500">
+                <td colSpan="7" className="py-8 text-center text-gray-500">
                   No applications found
                 </td>
               </tr>
