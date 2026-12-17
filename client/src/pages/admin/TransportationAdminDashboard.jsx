@@ -1,3 +1,4 @@
+import DashboardKit from '../../components/common/DashboardKit';
 import TransportWorkspace from '../../components/admin/TransportWorkspace';
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
@@ -293,7 +294,15 @@ const TransportationAdminDashboard = () => {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-cyan-100/40 p-6">
       <div className="mx-auto max-w-7xl">
         <div className="space-y-6">
-      <PageHeader
+<DashboardKit
+          title="Transportation Admin"
+          scope="Assigned area"
+          actions={[{ label: 'Overview', onClick: () => setActiveTab('overview') }, { label: 'Live Tracking', onClick: () => setActiveTab('tracking') }, { label: 'Bookings', onClick: () => setActiveTab('bookings') }, { label: 'Services', onClick: () => setActiveTab('services') }]}
+          alert={{ message: 'Review transportation alerts', onClick: () => setActiveTab('alerts') }}
+          services={[{ label: 'Alerts', onClick: () => setActiveTab('alerts') }, { label: 'Analytics', onClick: () => setActiveTab('analytics') }]}
+          promo={{ title: 'Move Nigeria, safely', body: 'Bookings, fleet tracking and services in one workspace.', cta: 'Open bookings', onClick: () => setActiveTab('bookings') }}
+        />
+              <PageHeader
         eyebrow="Transportation Admin"
         title="Tenant Move Logistics Console"
         description="Monitor tenant relocation bookings, provider performance, service pricing, and alert resolution without changing the transportation business logic already in place."
