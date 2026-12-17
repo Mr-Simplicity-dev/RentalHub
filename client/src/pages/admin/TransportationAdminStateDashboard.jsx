@@ -1,3 +1,4 @@
+import DashboardKit from '../../components/common/DashboardKit';
 import TransportWorkspace from '../../components/admin/TransportWorkspace';
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
@@ -149,7 +150,15 @@ export default function TransportationAdminStateDashboard() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-teal-100/40 p-6">
       <div className="mx-auto max-w-7xl">
-        <div className="space-y-6">
+<DashboardKit
+          title="State Transportation"
+          scope={scopeLabel || ""}
+          actions={[{ label: 'Overview', onClick: () => setActiveTab('overview') }, { label: 'Live Tracking', onClick: () => setActiveTab('tracking') }, { label: 'Bookings', onClick: () => setActiveTab('bookings') }, { label: 'Services', onClick: () => setActiveTab('services') }]}
+          alert={{ message: 'Review transportation alerts in your state', onClick: () => setActiveTab('alerts') }}
+          services={[{ label: 'Alerts', onClick: () => setActiveTab('alerts') }, { label: 'Escalations', onClick: () => setActiveTab('support-escalations') }, { label: 'Jurisdiction', onClick: () => setActiveTab('jurisdiction') }, { label: 'Analytics', onClick: () => setActiveTab('analytics') }]}
+          promo={{ title: 'Move Nigeria, safely', body: 'Bookings, fleet tracking and services in one workspace.', cta: 'Open bookings', onClick: () => setActiveTab('bookings') }}
+        />
+                <div className="space-y-6">
       <PageHeader
         eyebrow="State Transportation Monitoring"
         title="State Logistics Oversight"
