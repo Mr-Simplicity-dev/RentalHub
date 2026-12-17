@@ -1169,12 +1169,15 @@ function SuperAdminDashboardContent() {
     // ALL pre-redesign overview shortcut cards restored (40 cards across
     // Platform Management / Marketing & Content / Trust & Safety /
     // Data & System / Research & Governance), two lines first, More unveils all.
-    ...shortcutCategories.flatMap((cat) => cat.items.map((item) => ({
-      label: item.label,
-      value: cat.label,
-      detail: item.detail,
-      onClick: () => loadTab(item.name),
-    }))),
+    ...shortcutCategories.flatMap((cat) => cat.items.map((item) => {
+      const count = Number(analytics?.shortcutCounts?.[item.name]) || 0;
+      return {
+        label: item.label,
+        value: count.toLocaleString("en-NG"),
+        detail: count === 1 ? "record" : "records",
+        onClick: () => loadTab(item.name),
+      };
+    })),
   ];
 
   const fraudTotalPages = getTotalPages(fraud.length, PAGE_LIMITS.fraud);
