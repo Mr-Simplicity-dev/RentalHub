@@ -1,4 +1,5 @@
 import DashboardKit from '../../components/common/DashboardKit';
+import { categoryChart, fmtCount, recentActivity, shortcutCards } from '../../components/common/dashboardOverview';
 import PropertyProtectionEntry from '../../components/common/PropertyProtectionEntry';
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -6,7 +7,6 @@ import { useAuth } from '../../hooks/useAuth';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
 import { approvalService } from '../../services/approvalService';
-import { FaUsers, FaHome, FaFileAlt, FaCheckCircle } from "react-icons/fa";
 import CommissionWithdrawalBanner from '../../components/admin/CommissionWithdrawalBanner';
 import PropertyRequestWorkflowPanel from '../../components/admin/PropertyRequestWorkflowPanel';
 import TenancyWorkflowPanel from '../../components/admin/TenancyWorkflowPanel';
@@ -28,10 +28,10 @@ const AdminDashboard = () => {
     : 'Admin Dashboard';
 
   const [stats, setStats] = useState({
-    totalUsers: '-',
-    totalProperties: '-',
-    applications: '-',
-    pendingVerifications: '-',
+    totalUsers: 0,
+    totalProperties: 0,
+    applications: 0,
+    pendingVerifications: 0,
   });
 
   const [scope, setScope] = useState({ assignedState: null, assignedCity: null });
@@ -100,13 +100,39 @@ const AdminDashboard = () => {
 <DashboardKit
           activeValue={activeTab}
           title={dashboardTitle}
+          subtitle="Users, properties, applications and verifications in your assigned scope."
+          heroStats={[
+            { label: 'Users', value: fmtCount(stats.totalUsers), detail: 'in your scope' },
+            { label: 'Properties', value: fmtCount(stats.totalProperties), detail: 'listings in your scope' },
+            { label: 'Applications', value: fmtCount(stats.applications), detail: 'received' },
+          ]}
+          statCards={[
+            { label: 'Total Users', value: fmtCount(stats.totalUsers), detail: 'Manage users', to: '/admin/users' },
+            { label: 'Total Properties', value: fmtCount(stats.totalProperties), detail: 'All listings', to: '/admin/properties' },
+            { label: 'Applications', value: fmtCount(stats.applications), detail: 'Review applications', to: '/admin/applications' },
+            { label: 'Pending Verifications', value: fmtCount(stats.pendingVerifications), detail: 'Identity checks', to: '/admin/verifications' },
+            ...shortcutCards([
+              { label: 'Property Approvals', description: 'Listings waiting for approval review', to: '/admin/properties?review=pending' },
+              { label: 'Property Requests', description: 'Tenant requests assigned to your scope', to: '?tab=property_requests' },
+              { label: 'Lawyer Invites', description: 'Invite and manage platform lawyers', to: '/admin/lawyer-invites' },
+              { label: 'Agents', description: 'Registered agents in your scope', to: '/admin/agents' },
+              { label: 'Compliance', description: 'Compliance checks and oversight', to: '/admin/compliance' },
+            ]),
+          ]}
+          chart={isZonalAdmin && statePerformance.length
+            ? categoryChart('Properties by state', statePerformance.map((item) => ({ label: item.state_name, value: item.properties })), 'Listings per state in your zone')
+            : categoryChart('Scope overview', [
+              { label: 'Users', value: stats.totalUsers },
+              { label: 'Properties', value: stats.totalProperties },
+              { label: 'Applications', value: stats.applications },
+              { label: 'Verifications', value: stats.pendingVerifications },
+            ], 'Real counts in your assigned scope')}
+          activity={recentActivity([], { label: 'View all', to: '/admin/applications' })}
           scope={scope.assignedZone || scope.assignedState || user?.assigned_state || ''}
-          actions={[{ label: 'Users', detail: stats.totalUsers !== '-' ? `${stats.totalUsers} total` : 'Manage users', to: '/admin/users' }, { label: 'Properties', detail: stats.totalProperties !== '-' ? `${stats.totalProperties} listings` : 'All listings', to: '/admin/properties' }, { label: 'Applications', detail: stats.applications !== '-' ? `${stats.applications} received` : 'Review applications', badge: Number(stats.applications) || undefined, to: '/admin/applications' }, { label: 'Verifications', detail: Number(stats.pendingVerifications) > 0 ? `${stats.pendingVerifications} pending` : 'Identity checks', badge: Number(stats.pendingVerifications) || undefined, to: '/admin/verifications' }]}
+          actions={[{ label: 'Users', detail: `${fmtCount(stats.totalUsers)} total`, to: '/admin/users' }, { label: 'Properties', detail: `${fmtCount(stats.totalProperties)} listings`, to: '/admin/properties' }, { label: 'Applications', detail: `${fmtCount(stats.applications)} received`, badge: Number(stats.applications) || undefined, to: '/admin/applications' }, { label: 'Verifications', detail: Number(stats.pendingVerifications) > 0 ? `${stats.pendingVerifications} pending` : 'Identity checks', badge: Number(stats.pendingVerifications) || undefined, to: '/admin/verifications' }]}
           alert={{ title: 'Identity verifications pending', body: Number(stats.pendingVerifications) > 0 ? `${stats.pendingVerifications} verification request${Number(stats.pendingVerifications) === 1 ? '' : 's'} need attention. Process pending identity checks quickly to reduce refund and dispute delays.` : 'Review pending identity verifications to reduce refund and dispute delays.', to: '/admin/verifications' }}
-          services={[{ label: 'Property Approvals', description: 'Listings waiting for approval review', to: '/admin/properties?review=pending' }, { label: 'Property Requests', description: 'Tenant requests assigned to your scope', to: '?tab=property_requests' }, { label: 'Lawyer Invites', description: 'Invite and manage platform lawyers', to: '/admin/lawyer-invites' }, { label: 'Agents', description: 'Registered agents in your scope', to: '/admin/agents' }, { label: 'Compliance', description: 'Compliance checks and oversight', to: '/admin/compliance' }]}
-          servicesViewAll={{ to: '/admin/properties' }}
         />
-      <PropertyProtectionEntry />
+      {activeTab === 'overview' && <PropertyProtectionEntry />}
 
         {['admin', 'lga_admin', 'lga_support_admin'].includes(role) && (scope.assignedState || scope.assignedCity) && (
           <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-center">
@@ -189,33 +215,6 @@ const AdminDashboard = () => {
 
         {activeTab !== 'property_requests' && (
           <>
-        <div className="mb-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-          <StatCard
-            title="Total Users"
-            value={stats.totalUsers}
-            icon={<FaUsers className="text-blue-500" />}
-            className="admin-users-section"
-          />
-          <StatCard
-            title="Total Properties"
-            value={stats.totalProperties}
-            icon={<FaHome className="text-green-500" />}
-            className="admin-properties-section"
-          />
-          <StatCard
-            title="Applications"
-            value={stats.applications}
-            icon={<FaFileAlt className="text-emerald-500" />}
-            className="admin-disputes-section"
-          />
-          <StatCard
-            title="Pending Verifications"
-            value={stats.pendingVerifications}
-            icon={<FaCheckCircle className="text-yellow-500" />}
-            className="admin-payments-section"
-          />
-        </div>
-
         {isZonalAdmin && (
           <div className="admin-reports-section overflow-x-auto rounded-lg bg-white p-4 shadow">
             <h2 className="mb-3 text-lg font-semibold">State Performance</h2>
@@ -234,18 +233,5 @@ const AdminDashboard = () => {
     </div>
   );
 };
-
-const StatCard = ({ title, value, icon, className = '' }) => (
-  <div className={`card ${className}`.trim()}>
-    <div className="flex items-center justify-between">
-      <div>
-        <p className="mb-1 text-sm text-gray-600">{title}</p>
-        <p className="text-3xl font-bold text-gray-900">{value}</p>
-      </div>
-      <div className="text-4xl">{icon}</div>
-    </div>
-  </div>
-);
-
 
 export default AdminDashboard;
