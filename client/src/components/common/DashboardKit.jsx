@@ -109,8 +109,8 @@ const itemKey = (item) => String(item?.label || '').trim().toLowerCase();
 const itemDest = (item) => item?.to || item?.scrollTo || (item?.value ? `value:${item.value}` : '');
 
 const SERVICE_TINTS = ['bg-emerald-50 text-emerald-700','bg-blue-50 text-blue-700','bg-amber-50 text-amber-700','bg-sky-50 text-sky-700'];
-const Badge = ({ value, className = '' }) => {
-  if (value == null || value === '' || value === 0 || value === '0') return null;
+const Badge = ({ value, className = '', showZero = false }) => {
+  if (value == null || value === '' || (!showZero && (value === 0 || value === '0'))) return null;
   return (
     <span className={`inline-flex min-w-6 shrink-0 items-center justify-center rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-extrabold leading-4 text-blue-950 ${className}`}>
       {value}
@@ -127,7 +127,7 @@ const Action = ({ item, active, index = 0 }) => {
         <span className="block truncate text-sm font-bold text-blue-950">{item.label}</span>
         {(item.description || item.detail) ? <span className="mt-0.5 block text-xs leading-snug text-slate-500 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden">{item.description || item.detail}</span> : null}
       </span>
-      <Badge value={item.badge} />
+      <Badge value={item.badge ?? 0} showZero />
       <FaChevronRight aria-hidden="true" className="shrink-0 text-xs text-slate-400" />
     </span>
   );
@@ -214,7 +214,10 @@ const ChartPanel = ({ chart }) => {
   const all = (chart?.data || []).filter((d) => d && Number.isFinite(Number(d.value)));
   const [months, setMonths] = useState(12);
   if (!all.length) return null;
-  const data = all.slice(-months);
+  // Monthly series get the period selector; category/series charts show
+  // every real row they were given, with their own subtitle.
+  const isMonthly = !chart.kind || chart.kind === 'monthly';
+  const data = isMonthly ? all.slice(-months) : all;
   const max = Math.max(...data.map((d) => Number(d.value)), 1);
   const fmt = chart.formatValue || ((v) => Number(v).toLocaleString('en-NG'));
   const compact = (v) => {
@@ -234,22 +237,24 @@ const ChartPanel = ({ chart }) => {
     const [x0,y0]=pts[i-1]; const dx=(p[0]-x0)/3;
     return `C ${x0+dx} ${y0}, ${p[0]-dx} ${p[1]}, ${p[0]} ${p[1]}`;
   }).join(' ');
-  const shortMonth = (l) => String(l||'').split(' ')[0].slice(0,3);
+  const shortMonth = (l) => isMonthly
+    ? String(l||'').split(' ')[0].slice(0,3)
+    : (String(l||'').length > 14 ? `${String(l).slice(0, 13)}…` : String(l||''));
   return (
     <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-[15px] font-extrabold text-blue-950">{chart.title}</h3>
-          <p className="mt-0.5 text-xs font-medium text-slate-500">Last {months} months</p>
+          <p className="mt-0.5 text-xs font-medium text-slate-500">{chart.subtitle || (isMonthly ? `Last ${months} months` : '')}</p>
         </div>
-        <select aria-label="Chart period" value={months} onChange={(e)=>setMonths(Number(e.target.value))}
+        {isMonthly && (<select aria-label="Chart period" value={months} onChange={(e)=>setMonths(Number(e.target.value))}
           className="min-h-9 rounded-lg bg-white px-2 text-xs font-bold text-slate-600 ring-1 ring-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">
           <option value={12}>Last 12 months</option>
           <option value={6}>Last 6 months</option>
           <option value={3}>Last 3 months</option>
-        </select>
+        </select>)}
       </div>
-      {pct !== null && (
+      {isMonthly && pct !== null && (
         <span className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-[11px] font-extrabold ${pct>=0?'bg-teal-50 text-teal-700':'bg-red-50 text-red-600'}`}>
           {pct>=0?'+':''}{pct.toFixed(1)}% vs last period
         </span>
@@ -365,9 +370,11 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
   );
   const seenLabels = new Set(buttonLabels);
   const seenDests = new Set(buttonDests);
+  const cardLabels = new Set(statCards.filter(Boolean).map(itemKey));
   const grid = [...overflowActions, ...services.filter(Boolean)]
     .filter((item) => {
       const label = itemKey(item);
+      if (cardLabels.has(label)) return false;
       const dest = itemDest(item);
       if (seenLabels.has(label)) return false;
       // Same scroll target / route as a button (or an earlier service) is
@@ -382,22 +389,25 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
   const derivedStats = [...allActions, ...services.filter(Boolean)]
     .filter((item, i, arr) => arr.findIndex((x) => itemKey(x) === itemKey(item)) === i)
     .map((item) => {
-      if (item.badge != null && item.badge !== '' && item.badge !== 0) return { label: item.label, value: item.badge, detail: item.detail };
+      if (item.badge != null && item.badge !== '') return { label: item.label, value: item.badge, detail: item.detail };
       const numeric = String(item.detail || '').match(/^([\d,]+)\s*(.*)$/);
       if (numeric) return { label: item.label, value: numeric[1], detail: numeric[2] || undefined };
       return null;
     })
     .filter(Boolean)
     .slice(0, 4);
-  const statsRight = (heroStats?.filter((s) => s && s.value != null && s.value !== '').length
-    ? heroStats.filter((s) => s && s.value != null && s.value !== '')
-    : derivedStats
-  ).filter((s) => {
-    const norm = (v) => String(v || '').toLowerCase().replace(/^total /, '').trim();
-    return !statCards.some((c) => norm(c.label) === norm(s.label));
-  }).slice(0, 3);
+  // Explicit heroStats are the dashboard's chosen hero figures (Super Admin
+  // standard) and always show; only derived stats are deduped vs cards.
+  const explicitStats = heroStats?.filter((s) => s && s.value != null && s.value !== '') || [];
+  const statsRight = (explicitStats.length
+    ? explicitStats
+    : derivedStats.filter((s) => {
+      const norm = (v) => String(v || '').toLowerCase().replace(/^total /, '').trim();
+      return !statCards.some((c) => norm(c.label) === norm(s.label));
+    })
+  ).slice(0, 3);
   // Cards section: two lines (8 cards at xl) first, More unveils the rest.
-  const allCards = statCards.filter(Boolean).map((c) => ({ ...c, value: c.value == null || c.value === '' ? '—' : c.value })); // ALL cards restored, no cap
+  const allCards = statCards.filter(Boolean).map((c) => ({ ...c, value: c.value == null || c.value === '' || c.value === '-' ? '0' : c.value })); // ALL cards restored, no cap
   const cards = allCards.slice(0, visibleCards);
   const hasMoreCards = allCards.length > 8;
   const hasChart = (chart?.data || []).some((d) => d && Number.isFinite(Number(d.value)));
@@ -486,7 +496,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
 
       {cards.length > 0 && (
         <>
-          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {cards.map((item, i) => <StatCard key={`${item.label}-${i}`} item={item} index={i} />)}
           </div>
           {hasMoreCards && (
@@ -533,7 +543,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
         </div>
       )}
 
-      {grid.length > 0 && activeValue == null && (
+      {grid.length > 0 && (activeValue == null || activeValue === 'overview') && (
         <>
           <div className="mb-3 mt-6 flex items-center justify-between gap-3">
             <h3 className="text-lg font-extrabold text-blue-950">{servicesTitle}</h3>
@@ -543,7 +553,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
               </Cta>
             )}
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {grid.slice(0, visibleGrid).map((item, i) => <Action key={item.label} item={item} index={i} active={isActive(item)} />)}
           </div>
           {grid.length > 8 && (
