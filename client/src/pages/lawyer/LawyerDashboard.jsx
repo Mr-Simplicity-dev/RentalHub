@@ -149,19 +149,19 @@ const getRoleTheme = ({ showSuperLawyerPanel, showStateLawyerPanel, t }) => {
 
   if (showStateLawyerPanel) {
     return {
-      pill: 'from-emerald-700 via-emerald-600 to-teal-600',
+      pill: 'from-slate-900 via-blue-950 to-blue-900',
       accent: 'text-emerald-700',
       softPanel: 'border-emerald-200 bg-emerald-50',
-      statPanel: 'from-emerald-700 via-emerald-600 to-teal-600',
+      statPanel: 'from-slate-900 via-blue-950 to-blue-900',
       label: t('lawyer_dashboard.state_label'),
     };
   }
 
   return {
-    pill: 'from-sky-700 via-sky-600 to-cyan-600',
+    pill: 'from-slate-900 via-blue-950 to-blue-900',
     accent: 'text-sky-700',
     softPanel: 'border-sky-200 bg-sky-50',
-    statPanel: 'from-sky-700 via-sky-600 to-cyan-600',
+    statPanel: 'from-slate-900 via-blue-950 to-blue-900',
     label: t('lawyer_dashboard.lawyer_label'),
   };
 };
