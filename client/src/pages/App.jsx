@@ -743,8 +743,9 @@ function Layout({ children }) {
     location.pathname.startsWith('/marketing-agent') ||
     // Tenant/landlord dashboards render the shared DashboardShell;
     // the public header/footer/language bar must not duplicate it.
-    location.pathname === '/tenant/dashboard' ||
-    location.pathname === '/dashboard';
+    location.pathname.startsWith('/tenant/dashboard') ||
+    location.pathname === '/dashboard' ||
+    location.pathname.startsWith('/dashboard/');
   const isMobileAppPage = location.pathname === '/mobile-app';
   const isLandingPage = location.pathname === '/download';
   const isLegalPage = ['/privacy', '/terms'].includes(location.pathname);
