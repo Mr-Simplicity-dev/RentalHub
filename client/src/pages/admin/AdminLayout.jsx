@@ -1935,7 +1935,7 @@ const AdminLayoutContent = () => {
               )}
             </div>
             <NotificationSearchField value={notificationQuery} onChange={setNotificationQuery} />
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex-1 min-w-0 overflow-y-auto">
               {visibleNotifications.length === 0 ? (
                 <div className="px-4 py-8 text-center">
                   <FaBell className="mx-auto mb-2 text-2xl text-gray-300" />
