@@ -1,9 +1,20 @@
 import {getReviewStatusLabel} from '../../utils/verificationStatus';
 import { createPortal } from 'react-dom';
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { FaDownload, FaSearch, FaUserPlus } from "react-icons/fa";
 import api from "../../services/api";
 import { toast } from "react-toastify";
 import OnlineStatusBadge from "../calls/OnlineStatusBadge";
+import PaginationControls from "./PaginationControls";
+
+const ROLE_TABS = [
+  { id: "all", label: "All Users" },
+  { id: "tenant", label: "Tenants" },
+  { id: "landlord", label: "Landlords" },
+  { id: "agent", label: "Agents" },
+];
+
+const csvCell = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
 
 const UsersTab = ({
   users,
@@ -40,6 +51,11 @@ const UsersTab = ({
   });
   const [accountActionError, setAccountActionError] = useState("");
   const [accountActionBusy, setAccountActionBusy] = useState(false);
+  const [roleTab, setRoleTab] = useState(() => { const t = new URLSearchParams(window.location.search).get("user_type"); return ["tenant","landlord","agent"].includes(t) ? t : "all"; });
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [verifiedFilter, setVerifiedFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const notifyUser = async (user) => {
     if (sendingNotification) return;
@@ -137,9 +153,77 @@ const UsersTab = ({
     }
   };
 
-  const visibleUsers = users.filter((u) =>
-    ["tenant", "landlord", "agent"].includes(u.user_type)
+  // The parent passes the full loaded list; tabs, filters, export and
+  // pagination below all work on that real data (admins stay excluded,
+  // as before — they are managed under Admin Management).
+  const baseUsers = useMemo(
+    () => (users || []).filter((u) => ["tenant", "landlord", "agent"].includes(u.user_type)),
+    [users]
   );
+
+  const roleCounts = useMemo(() => {
+    const counts = { all: baseUsers.length, tenant: 0, landlord: 0, agent: 0 };
+    baseUsers.forEach((u) => { counts[u.user_type] += 1; });
+    return counts;
+  }, [baseUsers]);
+
+  const filteredUsers = useMemo(
+    () =>
+      baseUsers.filter((u) => {
+        if (roleTab !== "all" && u.user_type !== roleTab) return false;
+        if (statusFilter === "active" && !u.is_active) return false;
+        if (statusFilter === "inactive" && u.is_active) return false;
+        if (verifiedFilter === "verified" && !u.identity_verified) return false;
+        if (verifiedFilter === "pending" && u.identity_verified) return false;
+        return true;
+      }),
+    [baseUsers, roleTab, statusFilter, verifiedFilter]
+  );
+
+  const filtersActive = roleTab !== "all" || statusFilter !== "all" || verifiedFilter !== "all";
+
+  const totalPages = Math.max(Math.ceil(filteredUsers.length / pageSize), 1);
+  const currentPage = Math.min(page, totalPages);
+  const pageStart = (currentPage - 1) * pageSize;
+  const visibleUsers = filteredUsers.slice(pageStart, pageStart + pageSize);
+
+  useEffect(() => {
+    setPage(1);
+  }, [roleTab, statusFilter, verifiedFilter, pageSize, users]);
+
+  const clearFilters = () => {
+    setRoleTab("all");
+    setStatusFilter("all");
+    setVerifiedFilter("all");
+  };
+
+  const exportUsersCsv = () => {
+    if (!filteredUsers.length) return;
+    const header = ["ID", "Name", "Email", "Phone", "Role", "Active", "Identity Verified", "Verified By", "Work Count", "Joined"];
+    const rows = filteredUsers.map((u) => [
+      u.id,
+      u.full_name,
+      u.email,
+      u.phone,
+      u.user_type,
+      u.is_active ? "Active" : "Inactive",
+      u.identity_verified ? "Verified" : "Pending",
+      u.identity_verified_by_name,
+      u.credentials_verified_count ?? 0,
+      u.created_at ? new Date(u.created_at).toISOString().slice(0, 10) : "",
+    ]);
+    // Identity numbers (NIN/passport) are deliberately not exported.
+    const csv = [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `users-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${filteredUsers.length} user${filteredUsers.length === 1 ? "" : "s"} to CSV`);
+  };
 
   const toggleUser = (id) => {
     setSelectedUsers((prev) =>
@@ -151,10 +235,7 @@ const UsersTab = ({
 
   const toggleAll = (checked) => {
     if (checked) {
-      const ids = visibleUsers
-        .map((u) => u.id);
-
-      setSelectedUsers(ids);
+      setSelectedUsers(visibleUsers.map((u) => u.id));
     } else {
       setSelectedUsers([]);
     }
@@ -228,22 +309,104 @@ const UsersTab = ({
   return (
     <div className="space-y-4 animate-fadeIn">
 
+      {/* HEADER — title + Export + Add User (no hero) */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">Users</h2>
+          <p className="mt-1 text-sm text-gray-600">
+            {filtersActive
+              ? `Showing ${filteredUsers.length} of ${baseUsers.length} loaded users`
+              : `${baseUsers.length} loaded user${baseUsers.length === 1 ? "" : "s"} — tenants, landlords and agents`}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={exportUsersCsv}
+            disabled={!filteredUsers.length}
+            className="btn btn-secondary max-sm:min-h-11"
+            title={filteredUsers.length ? "Download the filtered users as CSV" : "No users to export"}
+          >
+            <FaDownload className="mr-2" aria-hidden="true" />
+            Export
+          </button>
+          <a
+            href="/admin/assisted-registration"
+            className="btn bg-blue-600 text-white shadow-md hover:bg-blue-700 focus:ring-blue-500 max-sm:min-h-11"
+          >
+            <FaUserPlus className="mr-2" aria-hidden="true" />
+            Add User
+          </a>
+        </div>
+      </div>
+
+      {/* ROLE TABS */}
+      <div className="flex flex-wrap gap-1 border-b border-soft" role="tablist" aria-label="Filter users by role">
+        {ROLE_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={roleTab === tab.id}
+            onClick={() => setRoleTab(tab.id)}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium transition max-sm:min-h-11 ${
+              roleTab === tab.id
+                ? "border-blue-600 text-blue-700"
+                : "border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-900"
+            }`}
+          >
+            {tab.label}
+            <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${
+              roleTab === tab.id ? "bg-blue-100 text-blue-700" : "bg-gray-100 text-gray-600"
+            }`}>
+              {roleCounts[tab.id]}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* SEARCH + FILTERS */}
+      <div className="flex flex-wrap items-end gap-2 rounded-xl2 border border-soft bg-white p-3 shadow-card">
+        {searchUsers && (
+          <form className="flex min-w-0 flex-1 basis-72 flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); void searchUsers(); }}>
+            <label className="min-w-0 flex-1 basis-56 text-sm font-medium text-gray-700">
+              Find a user
+              <span className="relative mt-1 block">
+                <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+                <input type="search" value={userLookup} onChange={(event) => setUserLookup(event.target.value)}
+                  placeholder="Name, email, phone or account ID" className="input w-full pl-9" />
+              </span>
+            </label>
+            <button className="btn bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500 max-sm:min-h-11" type="submit">Search</button>
+          </form>
+        )}
+        <label className="text-sm font-medium text-gray-700">
+          Status
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="input mt-1 w-auto">
+            <option value="all">All statuses</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </label>
+        <label className="text-sm font-medium text-gray-700">
+          Identity
+          <select value={verifiedFilter} onChange={(event) => setVerifiedFilter(event.target.value)} className="input mt-1 w-auto">
+            <option value="all">All</option>
+            <option value="verified">Verified</option>
+            <option value="pending">Pending</option>
+          </select>
+        </label>
+        {filtersActive && (
+          <button type="button" onClick={clearFilters} className="btn btn-secondary max-sm:min-h-11">
+            Clear filters
+          </button>
+        )}
+      </div>
+
       {/* BULK ACTION BAR */}
-
-      {searchUsers && (
-        <form className="mb-4 flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); void searchUsers(); }}>
-          <label className="min-w-0 flex-1 basis-64 text-sm font-medium">
-            Find a user
-            <input type="search" value={userLookup} onChange={(event) => setUserLookup(event.target.value)}
-              placeholder="Name, email, phone or account ID" className="input mt-1 w-full" />
-          </label>
-          <button className="btn btn-primary" type="submit">Search</button>
-        </form>
-      )}
       {selectedUsers.length > 0 && (
-        <div className="flex flex-wrap justify-center gap-3 rounded-xl2 border border-soft bg-white p-3 shadow-card transition hover:shadow-cardHover">
-
-          <span className="text-sm text-gray-600">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl2 border border-blue-200 bg-blue-50 p-3 shadow-card">
+          <span className="text-sm font-medium text-gray-700">
             {selectedUsers.length} selected
           </span>
 
@@ -268,6 +431,13 @@ const UsersTab = ({
             Make Admin
           </button>
 
+          <button
+            type="button"
+            onClick={() => setSelectedUsers([])}
+            className="rounded-lg border border-soft bg-white px-3 py-1 text-sm text-gray-700 transition hover:bg-gray-50 max-sm:min-h-11"
+          >
+            Clear selection
+          </button>
         </div>
       )}
 
@@ -277,13 +447,15 @@ const UsersTab = ({
 
         <table className="min-w-full text-sm">
 
-          <thead className="bg-gray-50 text-gray-700">
+          <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-600">
 
             <tr>
 
               <th className="p-3 w-10">
                 <input
                   type="checkbox"
+                  aria-label="Select all users on this page"
+                  checked={visibleUsers.length > 0 && visibleUsers.every((u) => selectedUsers.includes(u.id))}
                   onChange={(e) => toggleAll(e.target.checked)}
                 />
               </th>
@@ -313,7 +485,16 @@ const UsersTab = ({
                   colSpan="10"
                   className="text-center py-10 text-gray-500"
                 >
-                  No users found
+                  {baseUsers.length === 0 ? (
+                    "No users found"
+                  ) : (
+                    <>
+                      <span className="block">No users match the current tab and filters.</span>
+                      <button type="button" onClick={clearFilters} className="mt-2 font-medium text-blue-700 hover:underline max-sm:min-h-11">
+                        Clear filters
+                      </button>
+                    </>
+                  )}
                 </td>
               </tr>
             )}
@@ -334,8 +515,16 @@ const UsersTab = ({
                   />
                 </td>
 
-                <td className="p-3 font-medium">
-                  {u.full_name}
+                <td className="p-3">
+                  <span className="flex items-center gap-2.5">
+                    <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
+                      {String(u.full_name || "?").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?"}
+                    </span>
+                    <span>
+                      <span className="block font-medium text-gray-900">{u.full_name}</span>
+                      <span className="block text-xs text-gray-500">#{u.id}</span>
+                    </span>
+                  </span>
                 </td>
 
                                 <td className="p-3">
@@ -347,8 +536,16 @@ const UsersTab = ({
                   </button>
                 </td>
 
-                <td className="p-3 capitalize">
-                  {u.user_type}
+                <td className="p-3">
+                  <span className={`rounded-full px-2 py-1 text-xs font-medium capitalize ${
+                    u.user_type === "landlord"
+                      ? "bg-blue-100 text-blue-700"
+                      : u.user_type === "agent"
+                      ? "bg-amber-100 text-amber-800"
+                      : "bg-gray-100 text-gray-700"
+                  }`}>
+                    {u.user_type}
+                  </span>
                 </td>
 
                 <td className="p-3">
@@ -475,6 +672,39 @@ const UsersTab = ({
         </table>
 
             </div>
+
+      {/* PAGINATION */}
+      {filteredUsers.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-sm text-gray-600">
+            Rows per page
+            <select
+              value={pageSize}
+              onChange={(event) => setPageSize(Number(event.target.value))}
+              className="input w-auto py-1.5"
+              aria-label="Rows per page"
+            >
+              {[10, 25, 50].map((size) => (
+                <option key={size} value={size}>{size}</option>
+              ))}
+            </select>
+          </label>
+          <div className="min-w-0 flex-1">
+            {totalPages > 1 ? (
+              <PaginationControls
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setPage}
+                summary={`Showing ${pageStart + 1}–${pageStart + visibleUsers.length} of ${filteredUsers.length} users`}
+              />
+            ) : (
+              <p className="text-sm text-gray-600">
+                Showing {filteredUsers.length} of {filteredUsers.length} users
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
             {/* USER DETAIL MODAL */}
       {selectedUserForModal && (
