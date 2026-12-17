@@ -1,3 +1,4 @@
+import DashboardKit from '../../components/common/DashboardKit';
 import PropertyProtectionEntry from '../../components/common/PropertyProtectionEntry';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -275,7 +276,15 @@ const StateAdminDashboard = ({ initialTab = 'overview' }) => {
     <div className="min-h-screen bg-gradient-to-br from-state-50 via-white to-state-100/40 p-6">
       <div className="mx-auto max-w-7xl">
         <div className="space-y-6">
-      {/* Header */}
+<DashboardKit
+          title="State Admin"
+          scope={adminInfo.assigned_state || ""}
+          actions={[{ label: 'Overview', onClick: () => setActiveTab('overview') }, { label: 'Users', onClick: () => setActiveTab('users') }, { label: 'Transactions', onClick: () => setActiveTab('transactions') }, { label: 'Withdrawals', onClick: () => setActiveTab('withdrawals') }]}
+          alert={{ message: 'Review pending withdrawals and LGA coverage', onClick: () => setActiveTab('withdrawals') }}
+          services={[{ label: 'Oversight', onClick: () => setActiveTab('oversight') }, { label: 'Property Requests', onClick: () => setActiveTab('property_requests') }, { label: 'Commissions', onClick: () => setActiveTab('commissions') }, { label: 'Property Approvals', to: '/admin/properties?review=pending' }]}
+          promo={{ title: 'Your state, in view', body: 'Users, finance and local government oversight for your state.', cta: 'Open oversight', onClick: () => setActiveTab('oversight') }}
+        />
+              {/* Header */}
       <div className="state-admin-overview-section bg-white rounded-lg shadow p-6">
         <div className="flex items-center justify-between">
           <div>
