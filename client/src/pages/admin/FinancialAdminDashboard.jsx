@@ -1,3 +1,4 @@
+import DashboardKit from '../../components/common/DashboardKit';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -309,7 +310,15 @@ const FinancialAdminDashboard = () => {
     return (
       <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-emerald-100/40 p-6">
         <div className="mx-auto max-w-6xl space-y-6">
-          <div className="rounded-lg bg-white p-6 shadow">
+<DashboardKit
+          title="LGA Financial Admin"
+          scope={profile.assigned_city ? `${profile.assigned_city} LGA` : profile.assigned_state || ""}
+          actions={[{ label: 'Overview', scrollTo: 'lga-finance-overview' }, { label: 'Withdraw', onClick: () => setShowPersonalWithdrawDialog(true) }, { label: 'History', scrollTo: 'lga-finance-withdrawals' }, { label: 'Refresh', onClick: fetchLgaFinanceData }]}
+          alert={{ message: 'Review pending withdrawal requests', scrollTo: 'lga-finance-withdrawals' }}
+          services={[{ label: 'Balance', scrollTo: 'lga-finance-overview' }, { label: 'Withdrawals', scrollTo: 'lga-finance-withdrawals' }, { label: 'Calculator Fees', scrollTo: 'lga-finance-calculator-fees' }, { label: 'Request Withdrawal', onClick: () => setShowPersonalWithdrawDialog(true) }]}
+          promo={{ title: 'LGA finance at a glance', body: 'Monitor your assigned LGA finance activity and commission withdrawals.', cta: 'Withdraw', onClick: () => setShowPersonalWithdrawDialog(true) }}
+        />
+                  <div className="rounded-lg bg-white p-6 shadow">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <h1 className="text-2xl font-bold text-gray-900">LGA Financial Admin Dashboard</h1>
@@ -434,7 +443,15 @@ const FinancialAdminDashboard = () => {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-100/40 p-6">
       <div className="mx-auto max-w-7xl">
         <div className="space-y-6">
-        {/* Header */}
+<DashboardKit
+          title="Financial Admin"
+          scope="National"
+          actions={[{ label: 'Overview', onClick: () => setActiveTab('overview') }, { label: 'Transactions', onClick: () => setActiveTab('transactions') }, { label: 'Withdrawals', onClick: () => setActiveTab('withdrawals') }, { label: 'Frozen Funds', onClick: () => setActiveTab('frozen-funds') }]}
+          alert={{ message: 'Review withdrawals and frozen funds', onClick: () => setActiveTab('withdrawals') }}
+          services={[{ label: 'State Admins', onClick: () => setActiveTab('state-admins') }, { label: 'Escalations', onClick: () => setActiveTab('support-escalations') }, { label: 'Calculator Fees', onClick: () => setActiveTab('calculator-fees') }, { label: 'Audit Trail', onClick: () => setActiveTab('audit-trail') }]}
+          promo={{ title: 'Finance, under control', body: 'Transactions, withdrawals and frozen funds in one console.', cta: 'View transactions', onClick: () => setActiveTab('transactions') }}
+        />
+                {/* Header */}
         <div className="fin-admin-header-section bg-white rounded-lg shadow p-6">
           <div className="flex items-center justify-between">
             <div>
