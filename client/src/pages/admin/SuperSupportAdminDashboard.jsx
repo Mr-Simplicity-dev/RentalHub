@@ -1,3 +1,4 @@
+import DashboardKit from '../../components/common/DashboardKit';
 import CustomerSupportTicketReport from '../../components/admin/CustomerSupportTicketReport';
 import PropertyProtectionEntry from '../../components/common/PropertyProtectionEntry';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -706,7 +707,15 @@ const SuperSupportAdminDashboard = () => {
       )}
       <div className="mx-auto max-w-7xl">
         <div className="space-y-6">
-      <div className="mb-8 text-center">
+<DashboardKit
+          title="National Support"
+          scope="Nigeria"
+          actions={[{ label: 'Overview', onClick: () => setActiveTab('overview') }, { label: 'Queue', onClick: () => setActiveTab('queue') }, { label: 'Tickets', onClick: () => setActiveTab('tickets') }, { label: 'Escalations', onClick: () => setActiveTab('escalations') }]}
+          alert={{ message: 'Review support escalations and alerts', onClick: () => setActiveTab('escalations') }}
+          services={[{ label: 'Property Requests', onClick: () => setActiveTab('property_requests') }, { label: 'Alerts', onClick: () => setActiveTab('alerts') }, { label: 'Reports', onClick: () => setActiveTab('reports') }, { label: 'Voice Desk', onClick: () => setActiveTab('voice') }, { label: 'Admin Pool', onClick: () => setActiveTab('pool') }, { label: 'Audit Logs', onClick: () => setActiveTab('audit') }, { label: 'Activity', onClick: () => setActiveTab('activity') }, { label: 'Lawyers', onClick: () => setActiveTab('lawyers') }]}
+          promo={{ title: 'One national support desk', body: 'Queue approvals, ticket resolution and alert monitoring.', cta: 'Open tickets', onClick: () => setActiveTab('tickets') }}
+        />
+              <div className="mb-8 text-center">
         <h1 className="text-3xl font-bold text-gray-900">Customer Support</h1>
           <p className="mt-1 text-sm font-semibold text-gray-700">National Support</p>
         <p className="mt-1 text-gray-600">
