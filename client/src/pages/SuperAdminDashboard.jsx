@@ -8,51 +8,51 @@ import api from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import TwoFactorStep from "../components/common/TwoFactorStep";
 
-import UsersTab from "../components/admin/UsersTab";
-import VerificationsTab from "../components/admin/VerificationsTab";
-import PropertiesTab from "../components/admin/PropertiesTab";
-import AnalyticsTab from "../components/admin/AnalyticsTab";
-import DiasporaAdminPanel from "../components/admin/DiasporaAdminPanel";
-import SurveyAdminPanel from "../components/admin/SurveyAdminPanel";
-import ReportsTab from "../components/admin/ReportsTab";
-import LogsTab from "../components/admin/LogsTab";
-import BroadcastTab from "../components/admin/BroadcastTab";
-import AdSpacesTab from "../components/admin/AdSpacesTab";
-import EmailMarketingTab from "../components/admin/EmailMarketingTab";
-import SmsMarketingTab from "../components/admin/SmsMarketingTab";
-import WhatsappMarketingTab from "../components/admin/WhatsappMarketingTab";
-import PlatformRatingsTab from "../components/admin/PlatformRatingsTab";
-import FlagsTab from "../components/admin/FlagsTab";
-import FraudTab from "../components/admin/FraudTab";
-import PricingRulesTab from "../components/admin/PricingRulesTab";
-import RentCalculatorFeesAdmin from "../components/admin/RentCalculatorFeesAdmin";
-import RentSavingsSetupFees from "../components/admin/RentSavingsSetupFees";
-import RentSavingsWithdrawals from "../components/admin/RentSavingsWithdrawals";
-import RegistrationAccessRulesTab from "../components/admin/RegistrationAccessRulesTab";
+const UsersTab = React.lazy(() => import("../components/admin/UsersTab"));
+const VerificationsTab = React.lazy(() => import("../components/admin/VerificationsTab"));
+const PropertiesTab = React.lazy(() => import("../components/admin/PropertiesTab"));
+const AnalyticsTab = React.lazy(() => import("../components/admin/AnalyticsTab"));
+const DiasporaAdminPanel = React.lazy(() => import("../components/admin/DiasporaAdminPanel"));
+const SurveyAdminPanel = React.lazy(() => import("../components/admin/SurveyAdminPanel"));
+const ReportsTab = React.lazy(() => import("../components/admin/ReportsTab"));
+const LogsTab = React.lazy(() => import("../components/admin/LogsTab"));
+const BroadcastTab = React.lazy(() => import("../components/admin/BroadcastTab"));
+const AdSpacesTab = React.lazy(() => import("../components/admin/AdSpacesTab"));
+const EmailMarketingTab = React.lazy(() => import("../components/admin/EmailMarketingTab"));
+const SmsMarketingTab = React.lazy(() => import("../components/admin/SmsMarketingTab"));
+const WhatsappMarketingTab = React.lazy(() => import("../components/admin/WhatsappMarketingTab"));
+const PlatformRatingsTab = React.lazy(() => import("../components/admin/PlatformRatingsTab"));
+const FlagsTab = React.lazy(() => import("../components/admin/FlagsTab"));
+const FraudTab = React.lazy(() => import("../components/admin/FraudTab"));
+const PricingRulesTab = React.lazy(() => import("../components/admin/PricingRulesTab"));
+const RentCalculatorFeesAdmin = React.lazy(() => import("../components/admin/RentCalculatorFeesAdmin"));
+const RentSavingsSetupFees = React.lazy(() => import("../components/admin/RentSavingsSetupFees"));
+const RentSavingsWithdrawals = React.lazy(() => import("../components/admin/RentSavingsWithdrawals"));
+const RegistrationAccessRulesTab = React.lazy(() => import("../components/admin/RegistrationAccessRulesTab"));
 import PaginationControls from "../components/admin/PaginationControls";
 import ModerationOverview from "../components/admin/ModerationOverview";
 import LiveModerationQueue from "../components/admin/LiveModerationQueue";
 import AdminNotifications from "../components/admin/AdminNotifications";
-import AdminManagementTab from "../components/admin/AdminManagementTab";
-import CredentialRevalidationAdminPanel from "../components/admin/CredentialRevalidationAdminPanel";
-import LawyerInvitesManager from "../components/admin/LawyerInvitesManager";
-import PlatformLawyersTab from "../components/admin/PlatformLawyersTab";
-import PlatformAgentsTab from "../components/admin/PlatformAgentsTab";
-import LawyerActivityMonitor from "../components/admin/LawyerActivityMonitor";
+const AdminManagementTab = React.lazy(() => import("../components/admin/AdminManagementTab"));
+const CredentialRevalidationAdminPanel = React.lazy(() => import("../components/admin/CredentialRevalidationAdminPanel"));
+const LawyerInvitesManager = React.lazy(() => import("../components/admin/LawyerInvitesManager"));
+const PlatformLawyersTab = React.lazy(() => import("../components/admin/PlatformLawyersTab"));
+const PlatformAgentsTab = React.lazy(() => import("../components/admin/PlatformAgentsTab"));
+const LawyerActivityMonitor = React.lazy(() => import("../components/admin/LawyerActivityMonitor"));
 import InputDialog from "../components/common/InputDialog";
-import PropertyRequestWorkflowPanel from "../components/admin/PropertyRequestWorkflowPanel";
-import TenancyWorkflowPanel from "../components/admin/TenancyWorkflowPanel";
-import RecruitmentAdminTab from "../components/admin/RecruitmentAdminTab";
-import AdminMonitorTab from "../components/admin/AdminMonitorTab";
-import SecurityDevicesTab from "../components/admin/SecurityDevicesTab";
-import CommissionConfigTab from "../components/admin/CommissionConfigTab";
-import AppealsTab from "../components/admin/AppealsTab";
-import VoiceSupportOverview from "../components/admin/VoiceSupportOverview";
-import BankAccountsTab from "../components/admin/BankAccountsTab";
-import BankTransfersTab from "../components/admin/BankTransfersTab";
-import VirtualAccountsTab from "../components/admin/VirtualAccountsTab";
-import TransportationFleetTracker from "../components/admin/TransportationFleetTracker";
-import StaffIdentityManagementTab from "../components/admin/StaffIdentityManagementTab";
+const PropertyRequestWorkflowPanel = React.lazy(() => import("../components/admin/PropertyRequestWorkflowPanel"));
+const TenancyWorkflowPanel = React.lazy(() => import("../components/admin/TenancyWorkflowPanel"));
+const RecruitmentAdminTab = React.lazy(() => import("../components/admin/RecruitmentAdminTab"));
+const AdminMonitorTab = React.lazy(() => import("../components/admin/AdminMonitorTab"));
+const SecurityDevicesTab = React.lazy(() => import("../components/admin/SecurityDevicesTab"));
+const CommissionConfigTab = React.lazy(() => import("../components/admin/CommissionConfigTab"));
+const AppealsTab = React.lazy(() => import("../components/admin/AppealsTab"));
+const VoiceSupportOverview = React.lazy(() => import("../components/admin/VoiceSupportOverview"));
+const BankAccountsTab = React.lazy(() => import("../components/admin/BankAccountsTab"));
+const BankTransfersTab = React.lazy(() => import("../components/admin/BankTransfersTab"));
+const VirtualAccountsTab = React.lazy(() => import("../components/admin/VirtualAccountsTab"));
+const TransportationFleetTracker = React.lazy(() => import("../components/admin/TransportationFleetTracker"));
+const StaffIdentityManagementTab = React.lazy(() => import("../components/admin/StaffIdentityManagementTab"));
 
 const tabs = [
   "call_settings",
@@ -1381,6 +1381,7 @@ function SuperAdminDashboardContent() {
           )}
         </div>
 
+        <React.Suspense fallback={<div className="p-6 text-sm">Loading…</div>}>
         {tab === "overview" && (
           <section className="super-admin-platform-section mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <VoiceSupportOverview />
@@ -1952,6 +1953,7 @@ function SuperAdminDashboardContent() {
         </div>
       )}
 
+        </React.Suspense>
     </div>
   );
 }
