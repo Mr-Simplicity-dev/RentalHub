@@ -287,7 +287,7 @@ const SurveyAdminPanel = () => {
   };
 
   const sendPushReminders = async () => {
-    if (!window.confirm("Send a push reminder to everyone with an unfinished survey?")) return;
+    if (!window.confirm("Push next 5 survey questions? Each user must answer their next 5 unanswered questions before using the dashboard.")) return;
     try {
       const res = await api.post("/admin/survey/reminders/send");
       toast.success(res.data?.message || "Push reminders sent");
@@ -366,7 +366,7 @@ const SurveyAdminPanel = () => {
             onClick={sendPushReminders}
             className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
           >
-            <FaBell /> Push Reminders
+            <FaBell /> Push Next 5 Questions
           </button>
         </div>
       </div>
