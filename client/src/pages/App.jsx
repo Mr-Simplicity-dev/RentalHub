@@ -859,11 +859,6 @@ function App() {
               <Suspense fallback={<Loader />}>
               <AssistedSessionGate><Routes>
               <Route path="/registration-payment" element={<ProtectedRoute><RegistrationPayment /></ProtectedRoute>} />
-              <Route path="/admin/support-languages" element={<ProtectedRoute><SupportLanguages /></ProtectedRoute>} />
-              <Route path="/admin/background-jobs" element={<ProtectedRoute><BackgroundJobs /></ProtectedRoute>} />
-              <Route path="/admin/whatsapp-support" element={<ProtectedRoute><WhatsAppSupport /></ProtectedRoute>} />
-              <Route path="/admin/code-of-conduct" element={<ProtectedRoute><AdminConduct /></ProtectedRoute>} />
-              <Route path="/admin/assisted-registration" element={<ProtectedRoute><AssistedRegistration /></ProtectedRoute>} />
               {/* Public Routes */}
               <Route path="/" element={<Home />} />
               <Route path="/promo" element={<PromoPage />} />
@@ -933,6 +928,15 @@ function App() {
                 <Route path="fumigation-cleaning" element={<FumigationOversightPanel />} />
                 <Route path="tour-analytics" element={<TourAnalyticsRoute><TourAnalytics /></TourAnalyticsRoute>} />
                 <Route path="tour-music" element={<TourMusicLibrary />} />
+                <Route path="messages" element={<Messages />} />
+                <Route path="profile" element={<Profile />} />
+                <Route path="support" element={<Support />} />
+                <Route path="my-staff-identity" element={<MyStaffIdentity />} />
+                <Route path="code-of-conduct" element={<AdminConduct />} />
+                <Route path="whatsapp-support" element={<WhatsAppSupport />} />
+                <Route path="support-languages" element={<SupportLanguages />} />
+                <Route path="background-jobs" element={<BackgroundJobs />} />
+                <Route path="assisted-registration" element={<AssistedRegistration />} />
               </Route>
               <Route
                 path="/super-admin/transportation"
@@ -943,6 +947,15 @@ function App() {
                 }
               >
                 <Route index element={<TransportationSuperAdminDashboard />} />
+                <Route path="messages" element={<Messages />} />
+                <Route path="profile" element={<Profile />} />
+                <Route path="support" element={<Support />} />
+                <Route path="my-staff-identity" element={<MyStaffIdentity />} />
+                <Route path="code-of-conduct" element={<AdminConduct />} />
+                <Route path="whatsapp-support" element={<WhatsAppSupport />} />
+                <Route path="support-languages" element={<SupportLanguages />} />
+                <Route path="background-jobs" element={<BackgroundJobs />} />
+                <Route path="assisted-registration" element={<AssistedRegistration />} />
               </Route>
               <Route
                 path="/admin/seo"
@@ -1124,6 +1137,15 @@ function App() {
                 <Route path="super-support-dashboard" element={<SuperSupportAdminRoute><SuperSupportAdminDashboard /></SuperSupportAdminRoute>} />
                 <Route path="recruitment" element={<RecruitmentAdminRoute><RecruitmentAdminDashboard /></RecruitmentAdminRoute>} />
                 <Route path="tour-analytics" element={<TourAnalyticsRoute><TourAnalytics /></TourAnalyticsRoute>} />
+                              <Route path="messages" element={<Messages />} />
+                <Route path="profile" element={<Profile />} />
+                <Route path="support" element={<Support />} />
+                <Route path="my-staff-identity" element={<MyStaffIdentity />} />
+                <Route path="code-of-conduct" element={<AdminConduct />} />
+                <Route path="whatsapp-support" element={<WhatsAppSupport />} />
+                <Route path="support-languages" element={<SupportLanguages />} />
+                <Route path="background-jobs" element={<BackgroundJobs />} />
+                <Route path="assisted-registration" element={<AssistedRegistration />} />
               </Route>
 
               <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
