@@ -28,81 +28,80 @@ const {
 // GET /api/super/users
 
 const getAllUsers = async (req, res) => {
+    const log = req.logger || logger;
     try {
-      await ensureVerificationAuditSchema();
-      await ensureAdminAccountOperationSchema();
+      // Best-effort schema ensures: a DDL failure must never break listing.
+      for (const ensure of [ensureVerificationAuditSchema, ensureAdminAccountOperationSchema]) {
+        try { await ensure(); } catch (e) { log.error('getAllUsers schema ensure failed', { code: e.code, message: e.message }); }
+      }
 
       const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 160) : '';
       const rawId = /^(?:#\s*)?([1-9]\d{0,18})$/.exec(search)?.[1];
       const accountId = rawId && BigInt(rawId) <= 9223372036854775807n ? rawId : null;
-      const searchPredicate = search ? `AND (
-           u.full_name ILIKE $1 OR u.email ILIKE $1 OR u.phone ILIKE $1
-           OR (rentalhub_phone_key($2) <> '' AND rentalhub_phone_key(u.phone) = rentalhub_phone_key($2))
-           OR u.id = $3::bigint
-         )` : '';
 
-      // Optional tables (auth sessions / account operations) may not exist
-      // yet if their migrations have not run — never let that break Users.
-      const { rows: tableRows } = await db.query(
-        `SELECT to_regclass('public.authentication_sessions') AS sessions,
-                to_regclass('public.admin_account_operations') AS operations`
+      // Introspect actual columns so missing migrations degrade to NULLs
+      // instead of 500-ing the whole Users page.
+      const { rows: colRows } = await db.query(
+        `SELECT table_name, column_name FROM information_schema.columns
+         WHERE table_schema = 'public' AND table_name IN ('users','properties','authentication_sessions','admin_account_operations')`
       );
-      const hasSessions = Boolean(tableRows[0]?.sessions);
-      const hasOperations = Boolean(tableRows[0]?.operations);
+      const cols = {};
+      for (const r of colRows) (cols[r.table_name] ||= new Set()).add(r.column_name);
+      const ucol = (name, alias = name, fallback = 'NULL') =>
+        cols.users?.has(name) ? `u.${name} AS ${alias}` : `${fallback} AS ${alias}`;
+      const hasSessions = cols.authentication_sessions?.has('last_used_at') && cols.authentication_sessions?.has('user_id');
+      const hasOperations = cols.admin_account_operations?.has('admin_user_id');
+      const hasProperties = Boolean(cols.properties);
+      const hasVerifiedBy = cols.users?.has('identity_verified_by');
+      const { rows: fnRows } = await db.query(
+        `SELECT to_regprocedure('public.rentalhub_phone_key(text)') AS fn`
+      ).catch(() => ({ rows: [{}] }));
+      const hasPhoneKey = Boolean(fnRows[0]?.fn);
+
+      const params = [];
+      let searchPredicate = '';
+      if (search) {
+        params.push('%' + search + '%');
+        const parts = ['u.full_name ILIKE $1', 'u.email ILIKE $1'];
+        if (cols.users?.has('phone')) parts.push('u.phone ILIKE $1');
+        if (hasPhoneKey && cols.users?.has('phone')) {
+          params.push(search);
+          parts.push(`(rentalhub_phone_key($${params.length}) <> '' AND rentalhub_phone_key(u.phone) = rentalhub_phone_key($${params.length}))`);
+        }
+        if (accountId) { params.push(accountId); parts.push(`u.id = $${params.length}::bigint`); }
+        searchPredicate = `AND (${parts.join(' OR ')})`;
+      }
 
       const { rows } = await db.query(
         `SELECT
-           u.id,
-
-           u.full_name,
-
-           u.email,
-           u.phone,
-
-           u.user_type,
-
-           u.identity_verified,
-
-           u.identity_verified_at,
-
-           u.is_active,
-
+           u.id, u.full_name, u.email,
+           ${ucol('phone')}, ${ucol('user_type')},
+           ${ucol('identity_verified', 'identity_verified', 'FALSE')},
+           ${ucol('identity_verified_at')},
+           ${ucol('is_active', 'is_active', 'TRUE')},
            u.created_at,
-
-           u.email_verified,
-
-           u.phone_verified,
-
-           u.nin_verified,
-
-           u.nin,
-
-           u.passport_photo_url,
-
-           u.identity_document_type,
-
-           u.international_passport_number,
-
-           u.identity_verification_status,
-
-           u.approval_status,
-           ${USER_VERIFICATION_STATUS_EXPR} AS identity_verification_status,
-           v.full_name AS identity_verified_by_name,
-           COALESCE(vc.total_verified, 0)::INT AS credentials_verified_count,
-           COALESCE(pc.properties_count, 0)::INT AS properties_count,
-           (SELECT COUNT(*) FROM properties)::INT AS total_properties_count,
+           ${ucol('email_verified', 'email_verified', 'FALSE')},
+           ${ucol('phone_verified', 'phone_verified', 'FALSE')},
+           ${ucol('nin_verified', 'nin_verified', 'FALSE')},
+           ${ucol('nin')}, ${ucol('passport_photo_url')},
+           ${ucol('identity_document_type')},
+           ${ucol('international_passport_number')},
+           ${hasVerifiedBy ? `${USER_VERIFICATION_STATUS_EXPR} AS identity_verification_status` : ucol('identity_verification_status')},
+           ${ucol('approval_status')},
+           ${hasVerifiedBy ? 'v.full_name AS identity_verified_by_name' : 'NULL AS identity_verified_by_name'},
+           ${hasVerifiedBy ? 'COALESCE(vc.total_verified, 0)::INT AS credentials_verified_count' : '0 AS credentials_verified_count'},
+           ${hasProperties && cols.properties.has('landlord_id') ? 'COALESCE(pc.properties_count, 0)::INT AS properties_count' : '0 AS properties_count'},
+           ${hasProperties ? '(SELECT COUNT(*) FROM properties)::INT AS total_properties_count' : '0 AS total_properties_count'},
            ${hasSessions ? 'la.last_active_at' : 'NULL::timestamptz AS last_active_at'},
-           ${hasOperations ? "COALESCE(ops.operations, '[]'::json)" : "'[]'::json"} AS account_operations
+           ${hasOperations ? "COALESCE(ops.operations, '[]'::json) AS account_operations" : "'[]'::json AS account_operations"}
          FROM users u
-         LEFT JOIN users v ON v.id = u.identity_verified_by
-         LEFT JOIN LATERAL (
-           SELECT COUNT(*) AS total_verified
-           FROM users uv
-           WHERE uv.identity_verified_by = u.id
-         ) vc ON TRUE
-         LEFT JOIN LATERAL (
+         ${hasVerifiedBy ? 'LEFT JOIN users v ON v.id = u.identity_verified_by' : ''}
+         ${hasVerifiedBy ? `LEFT JOIN LATERAL (
+           SELECT COUNT(*) AS total_verified FROM users uv WHERE uv.identity_verified_by = u.id
+         ) vc ON TRUE` : ''}
+         ${hasProperties && cols.properties.has('landlord_id') ? `LEFT JOIN LATERAL (
            SELECT COUNT(*) AS properties_count FROM properties WHERE landlord_id = u.id
-         ) pc ON TRUE
+         ) pc ON TRUE` : ''}
          ${hasSessions ? `LEFT JOIN LATERAL (
            SELECT MAX(last_used_at) AS last_active_at FROM authentication_sessions WHERE user_id = u.id
          ) la ON TRUE` : ''}
@@ -116,38 +115,34 @@ const getAllUsers = async (req, res) => {
              LIMIT 3
            ) operation_rows
          ) ops ON TRUE` : ''}
-         WHERE u.deleted_at IS NULL
+         WHERE ${cols.users?.has('deleted_at') ? 'u.deleted_at IS NULL' : 'TRUE'}
            ${searchPredicate}
          ORDER BY u.created_at DESC`,
-        search ? ['%' + search + '%', search, accountId] : []
+        params
       );
 
-
-      // Decrypt NIN for each user before returning
-
+      const { maskCredentialValue } = require('../../config/utils/credentialRevalidation');
       for (const row of rows) {
-
         if (row.nin) {
-
-          const { maskCredentialValue } = require('../../config/utils/credentialRevalidation');
-          row.nin = maskCredentialValue(decryptNIN(row.nin));
-
+          try { row.nin = maskCredentialValue(decryptNIN(row.nin)); }
+          catch (e) { log.error('getAllUsers NIN decrypt failed', { userId: row.id, message: e.message }); row.nin = null; }
         }
-
       }
 
-
-
       res.json({ success: true, users: rows });
-
     } catch (err) {
-
-      req.logger.error(err);
-
-      res.status(500).json({ message: 'Failed to load users' });
-
+      log.error('getAllUsers failed', { code: err.code, message: err.message, detail: err.detail, hint: err.hint, stack: err.stack });
+      // Last-resort minimal listing so the page still loads.
+      try {
+        const { rows } = await db.query(
+          `SELECT id, full_name, email, user_type, is_active, created_at FROM users ORDER BY created_at DESC`
+        );
+        return res.json({ success: true, users: rows, degraded: true });
+      } catch (fallbackErr) {
+        log.error('getAllUsers fallback failed', { code: fallbackErr.code, message: fallbackErr.message });
+        return res.status(500).json({ success: false, message: 'Failed to load users', error: fallbackErr.message, code: fallbackErr.code || null });
+      }
     }
-
   };
 
 
