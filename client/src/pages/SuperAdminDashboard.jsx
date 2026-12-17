@@ -1202,9 +1202,9 @@ function SuperAdminDashboardContent() {
   const logsTotalPages = getTotalPages(logs.length, PAGE_LIMITS.logs);
   const pagedLogs = getPageSlice(logs, logsPage, PAGE_LIMITS.logs);
 
-  // Mockup hero data — real values only. Analytics carries no revenue
-  // series today, so the chart uses its user-growth series (titled as
-  // such) and only becomes a revenue chart if the API returns one.
+  // Mockup hero data — real values only. Analytics returns a real
+  // revenueByMonth series (completed payments, last 6 months); show it
+  // when any month has revenue, otherwise fall back to user growth.
   const greetingHour = new Date().getHours();
   const greeting = greetingHour < 12 ? "Good morning" : greetingHour < 17 ? "Good afternoon" : "Good evening";
   const firstName = String(user?.full_name || "").trim().split(/\s+/)[0];
@@ -1212,10 +1212,11 @@ function SuperAdminDashboardContent() {
   const totalUsersByRole = (analytics?.usersByRole || []).reduce((sum, r) => sum + (Number(r.count) || 0), 0);
   const pendingReportsCount = reports.filter((r) => r.status === "pending").length;
   const revenueSeries = analytics?.revenueByMonth || analytics?.monthlyRevenue || analytics?.revenueGrowth || analytics?.revenue_trends || null;
-  const overviewChart = Array.isArray(revenueSeries) && revenueSeries.length
+  const hasRevenue = Array.isArray(revenueSeries) && revenueSeries.some((d) => Number(d.revenue ?? d.amount ?? d.total ?? d.value) > 0);
+  const overviewChart = hasRevenue
     ? {
         title: "Revenue",
-        subtitle: "Platform revenue by month",
+        subtitle: "Completed platform payments, last 6 months",
         data: revenueSeries.map((d) => ({ label: d.month || d.label || d.period || "", value: Number(d.revenue ?? d.amount ?? d.total ?? d.value) })),
         formatValue: (v) => formatCurrency(v),
       }
