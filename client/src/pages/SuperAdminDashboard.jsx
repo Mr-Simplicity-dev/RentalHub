@@ -32,7 +32,6 @@ const RentSavingsWithdrawals = React.lazy(() => import("../components/admin/Rent
 const RegistrationAccessRulesTab = React.lazy(() => import("../components/admin/RegistrationAccessRulesTab"));
 import PaginationControls from "../components/admin/PaginationControls";
 import ModerationOverview from "../components/admin/ModerationOverview";
-import LiveModerationQueue from "../components/admin/LiveModerationQueue";
 import AdminNotifications from "../components/admin/AdminNotifications";
 const AdminManagementTab = React.lazy(() => import("../components/admin/AdminManagementTab"));
 const CredentialRevalidationAdminPanel = React.lazy(() => import("../components/admin/CredentialRevalidationAdminPanel"));
@@ -1259,11 +1258,7 @@ function SuperAdminDashboardContent() {
             />
           )}
 
-          <LiveModerationQueue
-          loadReports={loadReports}
-          loadVerifications={loadVerifications}
-          loadFraud={loadFraud}
-        />
+          
 
         <DashboardKit
           title={heroTitle}
