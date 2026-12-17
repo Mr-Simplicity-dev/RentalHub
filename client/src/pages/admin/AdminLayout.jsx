@@ -549,7 +549,9 @@ const AdminLayoutContent = () => {
   // no separate tenants tab/route and the users pages do not read user_type yet,
   // so the marker only drives which of Tenants/Users is highlighted.
   const tenantViewActive = new URLSearchParams(location.search).get('user_type') === 'tenant';
-  const shellBase = location.pathname.startsWith('/super-admin') ? '/super-admin' : '/admin';
+  const shellBase = location.pathname.startsWith('/super-admin/transportation')
+    ? '/super-admin/transportation'
+    : location.pathname.startsWith('/super-admin') ? '/super-admin' : '/admin';
   const messagesNavLink = (
     <NavLink to={`${shellBase}/messages`} className={navItem} data-tour-id="sidebar-messages">
       <FaEnvelope className="mr-3 shrink-0" />
@@ -650,7 +652,9 @@ const AdminLayoutContent = () => {
     }`;
 
   // Breadcrumb back-to-overview: one consistent placement for every role.
-  const overviewPath = isSuperAdmin
+  const overviewPath = location.pathname.startsWith('/super-admin/transportation')
+    ? '/super-admin/transportation?tab=overview'
+    : isSuperAdmin
     ? '/super-admin?tab=overview'
     : isSuperSupportAdmin || isLgaSupportAdmin || isStateSupportAdmin || isZonalSupportAdmin
     ? `${supportDashboardPath}?tab=overview`
@@ -673,9 +677,13 @@ const AdminLayoutContent = () => {
   const isOverviewPage = location.pathname === overviewBasePath
     && (!currentTabParam || currentTabParam === 'overview');
   const breadcrumbLabel = (() => {
+    const segments = location.pathname.split('/').filter(Boolean);
+    const lastSegment = segments[segments.length - 1];
     const raw = currentTabParam && currentTabParam !== 'overview'
       ? currentTabParam
-      : location.pathname.split('/').filter(Boolean).pop();
+      : (/^\d+$/.test(lastSegment || '') || (lastSegment || '').length > 24)
+        ? segments[segments.length - 2]
+        : lastSegment;
     if (!raw || raw === 'admin' || raw === 'super-admin') return null;
     return raw.replace(/[-_]+/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
   })();
