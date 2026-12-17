@@ -101,34 +101,12 @@ const AdminDashboard = () => {
           activeValue={activeTab}
           title={dashboardTitle}
           scope={scope.assignedZone || scope.assignedState || user?.assigned_state || ''}
-          actions={[{ label: 'Users', to: '/admin/users' }, { label: 'Properties', to: '/admin/properties' }, { label: 'Applications', to: '/admin/applications' }, { label: 'Verifications', to: '/admin/verifications' }]}
-          alert={{ message: 'Review pending identity verifications', to: '/admin/verifications' }}
-          services={[{ label: 'Property Approvals', to: '/admin/properties?review=pending' }, { label: 'Property Requests', to: '?tab=property_requests' }, { label: 'Lawyer Invites', to: '/admin/lawyer-invites' }, { label: 'Agents', to: '/admin/agents' }, { label: 'Compliance', to: '/admin/compliance' }]}
+          actions={[{ label: 'Users', detail: stats.totalUsers !== '-' ? `${stats.totalUsers} total` : 'Manage users', to: '/admin/users' }, { label: 'Properties', detail: stats.totalProperties !== '-' ? `${stats.totalProperties} listings` : 'All listings', to: '/admin/properties' }, { label: 'Applications', detail: stats.applications !== '-' ? `${stats.applications} received` : 'Review applications', badge: Number(stats.applications) || undefined, to: '/admin/applications' }, { label: 'Verifications', detail: Number(stats.pendingVerifications) > 0 ? `${stats.pendingVerifications} pending` : 'Identity checks', badge: Number(stats.pendingVerifications) || undefined, to: '/admin/verifications' }]}
+          alert={{ title: 'Identity verifications pending', body: Number(stats.pendingVerifications) > 0 ? `${stats.pendingVerifications} verification request${Number(stats.pendingVerifications) === 1 ? '' : 's'} need attention. Process pending identity checks quickly to reduce refund and dispute delays.` : 'Review pending identity verifications to reduce refund and dispute delays.', to: '/admin/verifications' }}
+          services={[{ label: 'Property Approvals', description: 'Listings waiting for approval review', to: '/admin/properties?review=pending' }, { label: 'Property Requests', description: 'Tenant requests assigned to your scope', to: '?tab=property_requests' }, { label: 'Lawyer Invites', description: 'Invite and manage platform lawyers', to: '/admin/lawyer-invites' }, { label: 'Agents', description: 'Registered agents in your scope', to: '/admin/agents' }, { label: 'Compliance', description: 'Compliance checks and oversight', to: '/admin/compliance' }]}
+          servicesViewAll={{ to: '/admin/properties' }}
         />
       <PropertyProtectionEntry />
-
-        {Number(stats.pendingVerifications || 0) > 0 && (
-          <div className="mb-6 rounded-lg border-l-4 border-amber-500 bg-amber-50 p-4">
-
-              {/* ... existing pending verifications alert ... */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold text-amber-900">
-                  {stats.pendingVerifications} verification request{Number(stats.pendingVerifications) === 1 ? '' : 's'} need attention
-                </p>
-                <p className="mt-1 text-xs text-amber-800">
-                  Process pending identity checks quickly to reduce refund and dispute delays.
-                </p>
-              </div>
-              <Link
-                to="/admin/verifications"
-                className="rounded-md bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-700"
-              >
-                Review Verifications
-              </Link>
-            </div>
-          </div>
-        )}
 
         {['admin', 'lga_admin', 'lga_support_admin'].includes(role) && (scope.assignedState || scope.assignedCity) && (
           <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-center">
