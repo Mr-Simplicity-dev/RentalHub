@@ -28,8 +28,24 @@ const requireTeamOrAdmin = (req, res, next) => {
     });
   }
 
+  // Team/admin roles only (was: any authenticated user).
+  const teamRoles = ['super_admin','super_fumigation_admin','state_fumigation_admin','zonal_fumigation_admin','lga_fumigation_admin','fumigation_admin','fumigation_team','fumigation_specialist','team_member'];
+  if (!teamRoles.includes(req.user.user_type)) {
+    return res.status(403).json({ success: false, message: 'Access denied: fumigation team only' });
+  }
   return next();
 };
+
+// Exact verified-phone key (no substring matching): strip 234/0 prefix,
+// require 10-15 digits and a verified phone on the account.
+const phoneKey = (req) => {
+  if (req.user.phone_verified !== true) return '';
+  let d = String(req.user.phone || '').replace(/\D/g, '');
+  if (d.length === 13 && d.startsWith('234')) d = d.slice(3);
+  else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  return d.length >= 10 && d.length <= 15 ? d : '';
+};
+const PHONE_KEY_SQL = (col) => `CASE WHEN LENGTH(REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g')) = 13 AND REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') LIKE '234%' THEN SUBSTRING(REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') FROM 4) WHEN LENGTH(REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g')) = 11 AND REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') LIKE '0%' THEN SUBSTRING(REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') FROM 2) ELSE REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') END`;
 
 /**
  * GET /api/fumigation/team/assigned
@@ -39,7 +55,7 @@ router.get('/assigned', authenticate, requireTeamOrAdmin, async (req, res) => {
   try {
     const userId = req.user.id;
     const userPhone = req.user.phone || '';
-    const cleanPhone = userPhone.replace(/\D/g, '');
+    const cleanPhone = phoneKey(req);
 
     const query = `
       SELECT 
@@ -60,11 +76,12 @@ router.get('/assigned', authenticate, requireTeamOrAdmin, async (req, res) => {
       LEFT JOIN users u ON fcb.tenant_id = u.id
       WHERE (
         fcb.team_id = $1 
-        OR ($2 != '' AND REPLACE(REPLACE(fcb.team_phone, ' ', ''), '-', '') LIKE '%' || $2 || '%')
+        OR ($2 != '' AND ${PHONE_KEY_SQL('fcb.team_phone')} = $2)
         OR ($3 = 'super_admin' OR $3 = 'super_fumigation_admin' OR $3 = 'fumigation_admin')
       )
       AND fcb.booking_status IN ('confirmed', 'in_progress', 'pending', 'scheduled')
       ORDER BY fcb.booking_date ASC, fcb.booking_time ASC
+      LIMIT 100
     `;
 
     let jobs = [];
@@ -411,7 +428,7 @@ router.get('/history', authenticate, requireTeamOrAdmin, async (req, res) => {
   try {
     const userId = req.user.id;
     const userPhone = req.user.phone || '';
-    const cleanPhone = userPhone.replace(/\D/g, '');
+    const cleanPhone = phoneKey(req);
 
     const query = `
       SELECT 
@@ -426,7 +443,7 @@ router.get('/history', authenticate, requireTeamOrAdmin, async (req, res) => {
       LEFT JOIN users u ON fcb.tenant_id = u.id
       WHERE (
         fcb.team_id = $1 
-        OR ($2 != '' AND REPLACE(REPLACE(fcb.team_phone, ' ', ''), '-', '') LIKE '%' || $2 || '%')
+        OR ($2 != '' AND ${PHONE_KEY_SQL('fcb.team_phone')} = $2)
       )
       AND fcb.booking_status IN ('completed', 'cancelled')
       ORDER BY fcb.booking_date DESC

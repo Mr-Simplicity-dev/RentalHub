@@ -1,7 +1,12 @@
 const express = require('express');
 const { body, param } = require('express-validator');
 const router = express.Router();
-const { authenticate, isTenant, requireAdminOrSuperAdmin } = require('../config/middleware/auth');
+const { authenticate, isTenant } = require('../config/middleware/auth');
+const { allowRoles } = require('../config/middleware/roleMiddleware');
+const { requirePrivilegedMfa } = require('../config/utils/twoFactor');
+// Rent-savings admin is nationwide money movement: super/financial only
+// (was any LGA/state admin, unscoped — security audit 2026-12-17).
+const requireAdminOrSuperAdmin = [allowRoles('super_admin', 'financial_admin', 'super_financial_admin'), requirePrivilegedMfa];
 const rentSavingsController = require('../controllers/rentSavingsController');
 const validateRequest = require('../config/middleware/validateRequest');
 
@@ -18,21 +23,21 @@ const validateRequest = require('../config/middleware/validateRequest');
 // Dashboard stats — totals across all plans, revenue, contributions
 router.get(
   '/admin/stats',
-  authenticate, requireAdminOrSuperAdmin,
+  authenticate, ...requireAdminOrSuperAdmin,
   rentSavingsController.adminGetStats
 );
 
 // All plans (filterable by status, tenant_id, property_id, page, limit)
 router.get(
   '/admin/plans',
-  authenticate, requireAdminOrSuperAdmin,
+  authenticate, ...requireAdminOrSuperAdmin,
   rentSavingsController.adminGetAllPlans
 );
 
 // Force-cancel a specific plan
 router.patch(
   '/admin/plans/:id/cancel',
-  authenticate, requireAdminOrSuperAdmin,
+  authenticate, ...requireAdminOrSuperAdmin,
   [param('id').isInt(), body('reason').optional().isString().trim().isLength({ max: 2000 })],
   validateRequest,
   rentSavingsController.adminCancelPlan
@@ -41,28 +46,28 @@ router.patch(
 // All contributions across all tenants (filterable by plan_id, tenant_id, month)
 router.get(
   '/admin/contributions',
-  authenticate, requireAdminOrSuperAdmin,
+  authenticate, ...requireAdminOrSuperAdmin,
   rentSavingsController.adminGetAllContributions
 );
 
 // Revenue ledger — all platform fees (setup_fee, monthly_1pct, maturity_2pct, early_withdrawal_5pct)
 router.get(
   '/admin/revenue',
-  authenticate, requireAdminOrSuperAdmin,
+  authenticate, ...requireAdminOrSuperAdmin,
   rentSavingsController.adminGetRevenueLedger
 );
 
 // All early withdrawal requests (filterable by status: pending | approved | rejected)
 router.get(
   '/admin/early-withdrawal-requests',
-  authenticate, requireAdminOrSuperAdmin,
+  authenticate, ...requireAdminOrSuperAdmin,
   rentSavingsController.adminGetEarlyWithdrawalRequests
 );
 
 // Approve a pending early withdrawal
 router.patch(
   '/admin/early-withdrawal-requests/:id/approve',
-  authenticate, requireAdminOrSuperAdmin,
+  authenticate, ...requireAdminOrSuperAdmin,
   [param('id').isInt(), body('note').optional().isString().trim().isLength({ max: 1000 })],
   validateRequest,
   rentSavingsController.adminApproveEarlyWithdrawal
@@ -71,7 +76,7 @@ router.patch(
 // Reject a pending early withdrawal
 router.patch(
   '/admin/early-withdrawal-requests/:id/reject',
-  authenticate, requireAdminOrSuperAdmin,
+  authenticate, ...requireAdminOrSuperAdmin,
   [param('id').isInt(), body('reason').optional().isString().trim().isLength({ max: 1000 })],
   validateRequest,
   rentSavingsController.adminRejectEarlyWithdrawal
@@ -80,14 +85,14 @@ router.patch(
 // All location-based setup fees
 router.get(
   '/admin/setup-fees',
-  authenticate, requireAdminOrSuperAdmin,
+  authenticate, ...requireAdminOrSuperAdmin,
   rentSavingsController.adminGetSetupFees
 );
 
 // Create or update a location-based setup fee (upserts by state_id + lga_id)
 router.post(
   '/admin/setup-fees',
-  authenticate, requireAdminOrSuperAdmin,
+  authenticate, ...requireAdminOrSuperAdmin,
   [
     body('state_id').isInt(),
     body('lga_id').optional({ nullable: true, checkFalsy: true }).isInt({ min: 1 }),
@@ -100,7 +105,7 @@ router.post(
 // Delete a setup fee record by ID
 router.delete(
   '/admin/setup-fees/:id',
-  authenticate, requireAdminOrSuperAdmin,
+  authenticate, ...requireAdminOrSuperAdmin,
   [param('id').isInt()],
   validateRequest,
   rentSavingsController.adminDeleteSetupFee

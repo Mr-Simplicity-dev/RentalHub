@@ -23,7 +23,7 @@ router.get('/agents/:agentId/earnings', AgentCommissionController.getEarnings);
 router.get('/agents/:agentId/history', AgentCommissionController.getHistory);
 
 // Record a commission
-router.post('/agents/:agentId/commissions', [param('agentId').isInt(), body('amount').isFloat({ min: 0 }), body('description').optional().isString().trim().isLength({ max: 2000 })], validateRequest, AgentCommissionController.recordCommission);
+router.post('/agents/:agentId/commissions', [param('agentId').isInt(), body('amount').isFloat({ min: 0.01, max: 10000000 }), body('transactionType').isIn(['rent','listing','referral','bonus','adjustment','other']), body('landlordId').isInt({ min: 1 }), body('description').optional().isString().trim().isLength({ max: 2000 })], validateRequest, AgentCommissionController.recordCommission);
 
 // Verify a commission (admin only) - supports both /:id/verify and legacy /commissions/:id/verify
 router.put('/:commissionId/verify', [param('commissionId').isInt()], validateRequest, AgentCommissionController.verifyCommission);

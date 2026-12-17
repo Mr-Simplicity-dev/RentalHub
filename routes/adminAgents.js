@@ -3,11 +3,12 @@ const { body, param } = require('express-validator');
 const AdminAgentController = require('../controllers/adminAgentController');
 const { authenticate } = require('../config/middleware/auth');
 const validateRequest = require('../config/middleware/validateRequest');
+const { allowRoles } = require('../config/middleware/roleMiddleware');
 
 const router = express.Router();
 
 // All routes require authentication
-router.use(authenticate);
+router.use(authenticate, allowRoles('admin', 'super_admin')); // route-layer hardening; controller also re-checks
 
 /**
  * Admin Agent Assignment Management Routes

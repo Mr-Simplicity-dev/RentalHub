@@ -95,6 +95,26 @@ const getRequesterScope = async (user) => {
   return { assignedState, assignedCity: null };
 };
 
+// Territorial scope for by-id access (list was scoped, detail/assign were
+// not — security audit 2026-12-17). Super admin exempt; state/LGA admins
+// only within assigned state (and LGA); missing scope fails closed.
+const assertInspectionInScope = async (user, inspectionId) => {
+  if (user?.user_type === 'super_admin') return true;
+  const { assignedState, assignedCity } = await getRequesterScope(user);
+  if (!assignedState) return false;
+  const params = [inspectionId, assignedState];
+  let cityClause = '';
+  if (assignedCity) { params.push(assignedCity); cityClause = ` AND LOWER(TRIM(COALESCE(p.lga_name,''))) = LOWER(TRIM($3))`; }
+  const r = await db.query(
+    `SELECT pir.id FROM property_inspection_requests pir
+     JOIN properties p ON p.id = pir.property_id
+     JOIN states s ON s.id = p.state_id
+     WHERE pir.id = $1 AND LOWER(TRIM(s.state_name)) = LOWER(TRIM($2))${cityClause}`,
+    params
+  );
+  return r.rows.length > 0;
+};
+
 exports.getInspections = async (req, res) => {
   try {
     await ensureInspectionOperationsSchema();
@@ -237,6 +257,9 @@ exports.getInspectionById = async (req, res) => {
   try {
     await ensureInspectionOperationsSchema();
     const { id } = req.params;
+    if (!(await assertInspectionInScope(req.user, id))) {
+      return res.status(403).json({ success: false, message: 'Inspection is outside your assigned territory' });
+    }
 
     const result = await db.query(
       `SELECT
@@ -314,6 +337,9 @@ exports.assignInspection = async (req, res) => {
     await ensureInspectionOperationsSchema();
     const { id } = req.params;
     const adminId = req.user.id;
+    if (!(await assertInspectionInScope(req.user, id))) {
+      return res.status(403).json({ success: false, message: 'Inspection is outside your assigned territory' });
+    }
 
     const inspection = await db.query(
       `SELECT * FROM property_inspection_requests WHERE id = $1`,
@@ -447,6 +473,9 @@ exports.getInspectionOperations = async (req, res) => {
   try {
     await ensureInspectionOperationsSchema();
     const { id } = req.params;
+    if (!(await assertInspectionInScope(req.user, id))) {
+      return res.status(403).json({ success: false, message: 'Inspection is outside your assigned territory' });
+    }
 
     const inspection = await db.query(
       `SELECT id FROM property_inspection_requests WHERE id = $1`,

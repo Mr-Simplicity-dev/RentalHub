@@ -1,7 +1,7 @@
 exports.allowRoles = (...allowedRoles) => {
   return (req, res, next) => {
 
-    if (!req.user) {
+    if (!req.user || req.user._tokenOnly) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'

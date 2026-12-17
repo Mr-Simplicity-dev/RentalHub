@@ -34,7 +34,12 @@ class AgentWithdrawalService {
       context = {},
     } = options;
 
+    let reserved = false;
+    let createdWithdrawalId = null;
     try {
+      if (withdrawalMethod === 'bank_transfer' && (!bankCode || !accountNumber || !accountName)) {
+        throw new Error('bankCode, accountNumber and accountName are required for bank_transfer withdrawals');
+      }
       // Atomically reserve the agent's pending earnings so concurrent or repeated
       // requests can never double-claim the same balance (check-and-insert is
       // non-atomic and previously allowed over-withdrawal).
@@ -49,6 +54,7 @@ class AgentWithdrawalService {
         [parseFloat(amount), agentUserId, landlordUserId]
       );
 
+      if (reserveResult.rows.length > 0) reserved = true;
       if (reserveResult.rows.length === 0) {
         const current = await db.query(
           `SELECT total_pending FROM agent_earnings_summary
@@ -59,16 +65,6 @@ class AgentWithdrawalService {
         throw new Error(`Insufficient balance. Available: ₦${Number(available).toLocaleString()}`);
       }
 
-      if (withdrawalMethod === 'bank_transfer' && (!bankCode || !accountNumber || !accountName)) {
-        // Roll back the reservation so a malformed request cannot hold funds.
-        await db.query(
-          `UPDATE agent_earnings_summary
-           SET total_pending = total_pending + $1, updated_at = CURRENT_TIMESTAMP
-           WHERE agent_user_id = $2 AND landlord_user_id = $3`,
-          [parseFloat(amount), agentUserId, landlordUserId]
-        );
-        throw new Error('bankCode, accountNumber and accountName are required for bank_transfer withdrawals');
-      }
 
       // Create withdrawal request
       const result = await db.query(
@@ -92,6 +88,7 @@ class AgentWithdrawalService {
 
       if (result.rows.length > 0) {
         const withdrawal = result.rows[0];
+        createdWithdrawalId = withdrawal.id;
 
         // Log audit (actor + request context, fail-closed)
         await this.logWithdrawalAudit(
@@ -117,6 +114,21 @@ class AgentWithdrawalService {
         [parseFloat(amount), agentUserId, landlordUserId]
       );
     } catch (error) {
+      // Restore reservation on any failure after reserving (insert/audit
+      // failure must not permanently shrink balance or double-reserve on retry).
+      if (reserved) {
+        try {
+          if (createdWithdrawalId) {
+            await db.query(`DELETE FROM agent_withdrawal_requests WHERE id = $1 AND status = 'pending'`, [createdWithdrawalId]);
+          }
+          await db.query(
+            `UPDATE agent_earnings_summary SET total_pending = total_pending + $1, updated_at = CURRENT_TIMESTAMP
+             WHERE agent_user_id = $2 AND landlord_user_id = $3`,
+            [parseFloat(amount), agentUserId, landlordUserId]);
+        } catch (restoreErr) {
+          logger.error(`Failed to restore withdrawal reservation: ${restoreErr.message}`);
+        }
+      }
       logger.error(`Error creating withdrawal request: ${error.message}`);
       throw error;
     }
@@ -174,6 +186,10 @@ class AgentWithdrawalService {
 
       if (existing.status !== 'pending') {
         throw new Error(`Only pending withdrawals can be approved (current: ${existing.status})`);
+      }
+      if (existing.withdrawal_method === 'bank_transfer'
+          && (!existing.bank_code || !existing.account_number || !existing.account_name)) {
+        throw new Error('Cannot approve: missing bank transfer details');
       }
 
       const result = await db.query(
@@ -378,7 +394,7 @@ class AgentWithdrawalService {
       const result = await db.query(
         `UPDATE agent_withdrawal_requests
          SET status = 'processing', processed_date = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-         WHERE id = $1
+         WHERE id = $1 AND status = 'approved'
          RETURNING *`,
         [withdrawalId]
       );
@@ -412,7 +428,7 @@ class AgentWithdrawalService {
       const result = await db.query(
         `UPDATE agent_withdrawal_requests
          SET status = 'completed', completed_date = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-         WHERE id = $1 AND status <> 'completed'
+         WHERE id = $1 AND status IN ('approved','processing')
          RETURNING *`,
         [withdrawalId]
       );

@@ -56,9 +56,9 @@ router.post('/withdrawals/:withdrawalId/approve', [param('withdrawalId').isInt()
 router.post('/withdrawals/:withdrawalId/reject', [param('withdrawalId').isInt(), body('reason').optional().isString().trim().isLength({ max: 1000 })], validateRequest, requireAdminOrSuperAdmin, criticalFinanceOpsLimiter, audit('withdrawal.reject', 'agent_withdrawal'), AgentWithdrawalController.rejectWithdrawal);
 
 // Mark as processing (admin only)
-router.post('/withdrawals/:withdrawalId/mark-processing', [param('withdrawalId').isInt(), body('note').optional().isString().trim().isLength({ max: 1000 })], validateRequest, requireAdminOrSuperAdmin, criticalFinanceOpsLimiter, audit('withdrawal.mark_processing', 'agent_withdrawal'), AgentWithdrawalController.markAsProcessing);
+router.post('/withdrawals/:withdrawalId/mark-processing', [param('withdrawalId').isInt(), body('note').optional().isString().trim().isLength({ max: 1000 })], validateRequest, requireAdminOrSuperAdmin, criticalFinanceOpsLimiter, audit('withdrawal.mark_processing', 'agent_withdrawal'), requireWithdrawalFactor, AgentWithdrawalController.markAsProcessing);
 
 // Mark as completed (admin only)
-router.post('/withdrawals/:withdrawalId/mark-completed', [param('withdrawalId').isInt(), body('note').optional().isString().trim().isLength({ max: 1000 })], validateRequest, requireAdminOrSuperAdmin, criticalFinanceOpsLimiter, audit('withdrawal.mark_completed', 'agent_withdrawal'), AgentWithdrawalController.markAsCompleted);
+router.post('/withdrawals/:withdrawalId/mark-completed', [param('withdrawalId').isInt(), body('note').optional().isString().trim().isLength({ max: 1000 })], validateRequest, requireAdminOrSuperAdmin, criticalFinanceOpsLimiter, audit('withdrawal.mark_completed', 'agent_withdrawal'), requireWithdrawalFactor, AgentWithdrawalController.markAsCompleted);
 
 module.exports = router;

@@ -152,7 +152,22 @@ exports.createPlan = async (req, res) => {
     await client.query('BEGIN');
 
     const userId = req.user.id;
-    const { property_id, rent_due_date, monthly_rent_amount, state_id, lga_id } = req.body;
+    const { property_id, rent_due_date, monthly_rent_amount } = req.body;
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`wallet:${userId}`]);
+    if (!(Number(monthly_rent_amount) > 0) || !(new Date(rent_due_date) > new Date())) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ success: false, message: 'monthly_rent_amount must be positive and rent_due_date must be in the future' });
+    }
+    const propertyRow = await client.query(
+      `SELECT id, state_id FROM properties WHERE id = $1`, [property_id]);
+    if (!propertyRow.rows.length) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Property not found' });
+    }
+    // Fee location derives from the property server-side (client state_id/
+    // lga_id ignored — omitting them previously bypassed the setup fee).
+    const state_id = propertyRow.rows[0].state_id;
+    const lga_id = null;
 
     if (!property_id || !rent_due_date || !monthly_rent_amount) {
       await client.query('ROLLBACK');
@@ -184,8 +199,8 @@ exports.createPlan = async (req, res) => {
     const monthly_savings_amount = Math.round((Number(monthly_rent_amount) / monthsLeft) * 100) / 100;
     const target_savings_amount  = Number(monthly_rent_amount);
 
-    // Resolve setup fee for this location
-    let setupFeeAmount = 0;
+    // Resolve setup fee for this location (default ₦2,000)
+    let setupFeeAmount = 2000;
     if (state_id) {
       const feeResult = await client.query(
         `SELECT setup_fee FROM rent_savings_setup_fees
@@ -441,14 +456,16 @@ exports.makeContribution = async (req, res) => {
     const { id } = req.params; // plan_id
     const userId = req.user.id;
     const { amount, month, is_catchup, previous_month_missed } = req.body;
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`wallet:${userId}`]);
 
     if (!amount || !month) {
       await client.query('ROLLBACK');
       return res.status(400).json({ success: false, message: 'Amount and month are required' });
     }
 
-    // Validate month format YYYY-MM
-    if (!/^\d{4}-\d{2}$/.test(month)) {
+    // Validate month format YYYY-MM, real month, not in the future
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)
+        || month > new Date().toISOString().slice(0, 7)) {
       await client.query('ROLLBACK');
       return res.status(400).json({ success: false, message: 'Month must be in YYYY-MM format' });
     }
@@ -456,13 +473,21 @@ exports.makeContribution = async (req, res) => {
     // Verify plan ownership and active status
     const planResult = await client.query(
       `SELECT * FROM rent_savings_plans
-       WHERE id = $1 AND tenant_id = $2 AND status = 'active' AND is_active = TRUE`,
+       WHERE id = $1 AND tenant_id = $2 AND status = 'active' AND is_active = TRUE
+       FOR UPDATE`,
       [id, userId]
     );
 
     if (planResult.rows.length === 0) {
       await client.query('ROLLBACK');
       return res.status(404).json({ success: false, message: 'Active plan not found or plan is paused' });
+    }
+
+    const pendingEarly = await client.query(
+      `SELECT id FROM rent_savings_early_withdrawals WHERE plan_id = $1 AND status = 'pending'`, [id]);
+    if (pendingEarly.rows.length) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ success: false, message: 'Plan is frozen pending early-withdrawal review' });
     }
 
     const plan = planResult.rows[0];
@@ -480,6 +505,11 @@ exports.makeContribution = async (req, res) => {
     }
 
     const contributionAmount = Number(amount);
+    if (!(contributionAmount > 0)
+        || Number(plan.total_saved) + contributionAmount * 0.99 > Number(plan.target_savings_amount) + Number(plan.monthly_savings_amount)) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ success: false, message: 'Contribution exceeds plan target' });
+    }
 
     // Enforce minimum monthly savings amount
     if (contributionAmount < Number(plan.monthly_savings_amount)) {
@@ -696,13 +726,21 @@ exports.withdrawAtMaturity = async (req, res) => {
     const userId = req.user.id;
 
     const planResult = await client.query(
-      `SELECT * FROM rent_savings_plans WHERE id = $1 AND tenant_id = $2 AND status = 'active' FOR UPDATE`,
+      `SELECT * FROM rent_savings_plans WHERE id = $1 AND tenant_id = $2 AND status IN ('active','completed') FOR UPDATE`,
       [id, userId]
     );
 
     if (planResult.rows.length === 0) {
       await client.query('ROLLBACK');
       return res.status(404).json({ success: false, message: 'Active plan not found' });
+    }
+    const pendingEarly = await client.query(
+      `SELECT id FROM rent_savings_early_withdrawals WHERE plan_id = $1 AND status IN ('pending','approved')`, [id]);
+    const alreadyPaid = await client.query(
+      `SELECT id FROM rent_savings_revenue WHERE plan_id = $1 AND revenue_type IN ('maturity_2pct','early_withdrawal_5pct')`, [id]);
+    if (pendingEarly.rows.length || alreadyPaid.rows.length) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ success: false, message: 'Plan already has a withdrawal in progress or paid' });
     }
 
     const plan     = planResult.rows[0];
@@ -855,6 +893,10 @@ exports.requestEarlyWithdrawal = async (req, res) => {
        RETURNING *`,
       [id, userId, totalSaved, penaltyAmount, netPayout, reason || null]
     );
+
+    // Freeze plan: blocks contributions and maturity until reviewed.
+    await client.query(
+      `UPDATE rent_savings_plans SET is_active = FALSE WHERE id = $1 AND status = 'active'`, [id]);
 
     await client.query('COMMIT');
 
@@ -1118,6 +1160,22 @@ exports.adminApproveEarlyWithdrawal = async (req, res) => {
 
     const request = requestResult.rows[0];
 
+    const planLock = await client.query(
+      `SELECT * FROM rent_savings_plans WHERE id = $1 AND status = 'active' FOR UPDATE`,
+      [request.plan_id]);
+    const alreadyPaid = await client.query(
+      `SELECT id FROM rent_savings_revenue WHERE plan_id = $1 AND revenue_type IN ('maturity_2pct','early_withdrawal_5pct')`,
+      [request.plan_id]);
+    if (!planLock.rows.length || alreadyPaid.rows.length) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ success: false, message: 'Plan is no longer active or was already paid out' });
+    }
+    // Recompute from current total_saved (requested amount may be stale).
+    const currentSaved = Number(planLock.rows[0].total_saved);
+    request.penalty_5pct = Math.round(currentSaved * 0.058 * 100) / 100;
+    request.net_payout = Math.round((currentSaved - request.penalty_5pct) * 100) / 100;
+    request.requested_amount = currentSaved;
+
     // Create withdrawal_requests record using extended migration columns
     const wrResult = await client.query(
       `INSERT INTO withdrawal_requests
@@ -1215,12 +1273,19 @@ exports.adminRejectEarlyWithdrawal = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Pending request not found' });
     }
 
-    await db.query(
+    const rejected = await db.query(
       `UPDATE rent_savings_early_withdrawals
        SET status = 'rejected', admin_id = $1, admin_note = $2, reviewed_at = NOW()
-       WHERE id = $3`,
+       WHERE id = $3 AND status = 'pending'
+       RETURNING plan_id`,
       [adminId, admin_note || null, id]
     );
+    if (!rejected.rows.length) {
+      return res.status(409).json({ success: false, message: 'Request is no longer pending' });
+    }
+    await db.query(
+      `UPDATE rent_savings_plans SET is_active = TRUE WHERE id = $1 AND status = 'active'`,
+      [rejected.rows[0].plan_id]);
 
     await NotificationService.sendNotification(
       requestResult.rows[0].tenant_id,
@@ -1519,10 +1584,23 @@ exports.adminCancelPlan = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Plan is already cancelled' });
     }
 
+    const paidOut = await db.query(
+      `SELECT id FROM rent_savings_revenue WHERE plan_id = $1 AND revenue_type IN ('maturity_2pct','early_withdrawal_5pct')`, [id]);
+    const refundAmount = paidOut.rows.length ? 0 : Number(plan.rows[0].total_saved || 0);
     await db.query(
-      `UPDATE rent_savings_plans SET status = 'cancelled', is_active = FALSE WHERE id = $1`,
+      `UPDATE rent_savings_plans SET status = 'cancelled', is_active = FALSE WHERE id = $1 AND status <> 'cancelled'`,
       [id]
     );
+    await db.query(
+      `UPDATE rent_savings_early_withdrawals SET status = 'rejected', reviewed_at = NOW()
+       WHERE plan_id = $1 AND status = 'pending'`, [id]);
+    if (refundAmount > 0) {
+      await db.query(
+        `INSERT INTO wallet_transactions (user_id, amount, type, description, reference)
+         VALUES ($1, $2, 'credit', $3, $4)`,
+        [plan.rows[0].tenant_id, refundAmount,
+         `Rent savings refund on admin cancellation (Plan #${id})`, `RSCANCEL_${id}_${Date.now()}`]);
+    }
 
     await NotificationService.sendNotification(
       plan.rows[0].tenant_id,

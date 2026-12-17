@@ -12,10 +12,21 @@ const requireDriverOrAdmin = (req, res, next) => {
   if (!req.user) {
     return res.status(401).json({ success: false, message: 'Authentication required' });
   }
-  // Any authenticated user can act as driver if assigned to a booking,
-  // or user_type can be driver / transportation_driver / admin
+  const driverRoles = ['super_admin','super_transportation_admin','state_transportation_admin','zonal_transportation_admin','lga_transportation_admin','transportation_admin','driver','transportation_driver'];
+  if (!driverRoles.includes(req.user.user_type)) {
+    return res.status(403).json({ success: false, message: 'Access denied: transportation driver only' });
+  }
   return next();
 };
+
+const phoneKey = (req) => {
+  if (req.user.phone_verified !== true) return '';
+  let d = String(req.user.phone || '').replace(/\D/g, '');
+  if (d.length === 13 && d.startsWith('234')) d = d.slice(3);
+  else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  return d.length >= 10 && d.length <= 15 ? d : '';
+};
+const PHONE_KEY_SQL = (col) => `CASE WHEN LENGTH(REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g')) = 13 AND REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') LIKE '234%' THEN SUBSTRING(REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') FROM 4) WHEN LENGTH(REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g')) = 11 AND REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') LIKE '0%' THEN SUBSTRING(REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') FROM 2) ELSE REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') END`;
 
 /**
  * GET /api/transportation/driver/assigned
@@ -25,7 +36,7 @@ router.get('/assigned', authenticate, requireDriverOrAdmin, async (req, res) => 
   try {
     const userId = req.user.id;
     const userPhone = req.user.phone || '';
-    const cleanPhone = userPhone.replace(/\D/g, '');
+    const cleanPhone = phoneKey(req);
 
     const query = `
       SELECT 
@@ -45,11 +56,12 @@ router.get('/assigned', authenticate, requireDriverOrAdmin, async (req, res) => 
       LEFT JOIN users u ON tb.tenant_id = u.id
       WHERE (
         tb.driver_id = $1 
-        OR ($2 != '' AND REPLACE(REPLACE(tb.driver_phone, ' ', ''), '-', '') LIKE '%' || $2 || '%')
+        OR ($2 != '' AND ${PHONE_KEY_SQL('tb.driver_phone')} = $2)
         OR ($3 = 'super_admin' OR $3 = 'super_transportation_admin')
       )
       AND tb.booking_status IN ('confirmed', 'in_progress', 'pending')
       ORDER BY tb.booking_date ASC, tb.booking_time ASC
+      LIMIT 100
     `;
 
     let trips = [];
@@ -355,7 +367,7 @@ router.get('/history', authenticate, requireDriverOrAdmin, async (req, res) => {
   try {
     const userId = req.user.id;
     const userPhone = req.user.phone || '';
-    const cleanPhone = userPhone.replace(/\D/g, '');
+    const cleanPhone = phoneKey(req);
 
     const query = `
       SELECT 
@@ -371,7 +383,7 @@ router.get('/history', authenticate, requireDriverOrAdmin, async (req, res) => {
       LEFT JOIN users u ON tb.tenant_id = u.id
       WHERE (
         tb.driver_id = $1 
-        OR ($2 != '' AND REPLACE(REPLACE(tb.driver_phone, ' ', ''), '-', '') LIKE '%' || $2 || '%')
+        OR ($2 != '' AND ${PHONE_KEY_SQL('tb.driver_phone')} = $2)
       )
       AND tb.booking_status = 'completed'
       ORDER BY tb.completed_at DESC NULLS LAST

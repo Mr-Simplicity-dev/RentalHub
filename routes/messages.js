@@ -5,6 +5,8 @@ const validateRequest = require('../config/middleware/validateRequest');
 const messageController = require('../controllers/messageController');
 const translationController = require('../controllers/translationController');
 const { authenticate } = require('../config/middleware/auth');
+const { allowRoles } = require('../config/middleware/roleMiddleware');
+const messageAdmins = allowRoles('admin', 'lga_admin', 'super_admin');
 const { translationLimiter } = require('../config/middleware/securityRateLimiters');
 
 const contactForms=require('../services/supportContactService');
@@ -92,24 +94,28 @@ router.get('/unread/count',
 // Escalation feed
 router.get('/escalations',
   authenticate,
+  messageAdmins,
   messageController.getEscalations
 );
 
 // Mark escalation handled
 router.patch('/escalations/:messageId/handled',
   authenticate,
+  messageAdmins,
   messageController.markEscalationHandled
 );
 
 // Convert escalation to tracked ticket
 router.post('/escalations/:messageId/ticket',
   authenticate,
+  messageAdmins,
   messageController.convertEscalationToTicket
 );
 
 // Update escalation ticket status
 router.patch('/escalations/:messageId/ticket-status',
   authenticate,
+  messageAdmins,
   [
     body('ticket_status').isString().trim().notEmpty(),
     validateRequest,
@@ -120,12 +126,14 @@ router.patch('/escalations/:messageId/ticket-status',
 // Get flagged messages (admin review for suspicious activity)
 router.get('/flagged',
   authenticate,
+  messageAdmins,
   messageController.getFlaggedMessages
 );
 
 // Clear a flagged message (lga/super admin)
 router.patch('/flagged/:messageId/clear',
   authenticate,
+  messageAdmins,
   [param('messageId').isInt({ min: 1 })],
   validateRequest,
   messageController.clearFlaggedMessage

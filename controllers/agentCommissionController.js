@@ -94,7 +94,7 @@ class AgentCommissionController {
       } = req.body;
 
       // Verify authorization
-      if (req.user.user_type !== 'admin' && req.user.user_type !== 'super_admin' && req.user.id !== parseInt(landlordId)) {
+      if (req.user.user_type !== 'admin' && req.user.user_type !== 'super_admin' && !(req.user.user_type === 'landlord' && req.user.id === parseInt(landlordId))) {
         return res.status(403).json({
           success: false,
           message: 'Unauthorized to record commissions',
@@ -221,7 +221,7 @@ class AgentCommissionController {
       const { landlordId, commissionType, rate } = req.body;
 
       // Verify authorization
-      if (req.user.user_type !== 'admin' && req.user.user_type !== 'super_admin' && req.user.id !== parseInt(landlordId)) {
+      if (req.user.user_type !== 'admin' && req.user.user_type !== 'super_admin' && !(req.user.user_type === 'landlord' && req.user.id === parseInt(landlordId))) {
         return res.status(403).json({
           success: false,
           message: 'Unauthorized to set commission rates',

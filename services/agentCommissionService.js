@@ -15,6 +15,9 @@ class AgentCommissionService {
     } = options;
 
     try {
+      if (!(Number(amount) > 0) || Number(amount) > 10000000) throw new Error('Invalid commission amount');
+      if (!['rent','listing','referral','bonus','adjustment','other'].includes(transactionType)) throw new Error('Invalid transaction type');
+      if (Number(agentUserId) === Number(landlordUserId)) throw new Error('Landlord cannot be their own agent');
       // Commissions may only be recorded for an agent actively assigned to the
       // landlord — prevents inflating arbitrary agents' earnings summaries.
       const assignment = await db.query(
@@ -77,7 +80,7 @@ class AgentCommissionService {
           landlord_user_id,
           SUM(CASE WHEN status IN ('earned', 'verified') AND amount > 0 THEN amount ELSE 0 END) as total_earned,
           SUM(CASE WHEN payment_status = 'paid' THEN amount ELSE 0 END) as total_paid,
-          SUM(CASE WHEN payment_status = 'unpaid' AND status IN ('earned', 'verified') AND amount > 0 THEN amount ELSE 0 END) as total_pending,
+          SUM(CASE WHEN payment_status = 'unpaid' AND status = 'verified' AND amount > 0 THEN amount ELSE 0 END) as total_pending,
           SUM(CASE WHEN status = 'reversed' THEN ABS(amount) ELSE 0 END) as total_reversed,
           COUNT(*) as transaction_count,
           MAX(paid_on) as last_payment_date
@@ -247,6 +250,10 @@ class AgentCommissionService {
    */
   static async setCommissionRate(agentUserId, landlordUserId, commissionType, rate, createdByUserId) {
     try {
+      const assignment = await db.query(
+        `SELECT id FROM landlord_agents WHERE landlord_user_id = $1 AND agent_user_id = $2 AND status = 'active' AND revoked_at IS NULL LIMIT 1`,
+        [landlordUserId, agentUserId]);
+      if (assignment.rows.length === 0) throw new Error('Agent is not actively assigned to this landlord');
       // Deactivate old rates
       await db.query(
         `UPDATE agent_commission_rates
@@ -331,7 +338,7 @@ class AgentCommissionService {
         const commissionsResult = await client.query(
           `SELECT id, amount
            FROM agent_commission_ledger
-           WHERE agent_user_id = $1 AND payment_status = 'unpaid' AND status IN ('earned', 'verified')
+           WHERE agent_user_id = $1 AND payment_status = 'unpaid' AND status = 'verified'
            ORDER BY created_at ASC`,
           [agentId]
         );
@@ -386,6 +393,14 @@ class AgentCommissionService {
 
       if (earnings.length > 0) {
         const earning = earnings[0];
+        // Reserved withdrawals must survive recompute (was: summary reset
+        // restored reserved balance -> double withdrawal).
+        const reserved = await db.query(
+          `SELECT COALESCE(SUM(amount),0) AS total FROM agent_withdrawal_requests
+           WHERE agent_user_id = $1 AND landlord_user_id = $2
+             AND status IN ('pending','approved','processing')`,
+          [agentUserId, landlordUserId]);
+        const availablePending = Math.max(0, Number(earning.total_pending || 0) - Number(reserved.rows[0]?.total || 0));
 
         await db.query(
           `INSERT INTO agent_earnings_summary 
@@ -403,7 +418,7 @@ class AgentCommissionService {
             landlordUserId,
             earning.total_earned || 0,
             earning.total_paid || 0,
-            earning.total_pending || 0,
+            availablePending,
             earning.total_reversed || 0,
             earning.transaction_count || 0,
           ]

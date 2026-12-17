@@ -160,7 +160,7 @@ router.get('/verifications', async (req, res) => {
         UNION ALL SELECT 1 FROM applications a JOIN properties p ON p.id = a.property_id JOIN states s ON s.id = p.state_id WHERE a.tenant_id = u.id AND s.state_name = ANY($1))`;
     const [count, data] = await Promise.all([
       db.query(`SELECT COUNT(*) FROM users u WHERE ${where}`, params),
-      db.query(`SELECT u.id, u.full_name, u.email, u.phone, u.user_type, u.nin, u.passport_photo_url, u.created_at FROM users u WHERE ${where} ORDER BY u.created_at LIMIT $3 OFFSET $4`, [...params, limit, offset]),
+      db.query(`SELECT u.id, u.full_name, u.email, u.phone, u.user_type, u.created_at FROM users u WHERE ${where} ORDER BY u.created_at LIMIT $3 OFFSET $4`, [...params, limit, offset]),
     ]);
     return sendPage(res, data.rows, Number(count.rows[0].count), page, limit);
   } catch (error) {
