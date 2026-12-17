@@ -1,4 +1,5 @@
 import DashboardKit from '../../components/common/DashboardKit';
+import { byDateDesc, categoryChart, fmtCount, recentActivity, shortcutCards } from '../../components/common/dashboardOverview';
 import TransportWorkspace from '../../components/admin/TransportWorkspace';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -148,14 +149,45 @@ const TransportationAdminZonalDashboard = () => {
 <DashboardKit
           activeValue={activeTab}
           title="Zonal Transportation"
+          subtitle="Bookings, fleet and incidents across the member states in your zone."
+          heroStats={[
+            { label: 'Zone Bookings', value: fmtCount(stats.total_bookings), detail: `across ${fmtCount(memberStates.length)} member states` },
+            { label: 'Active Trips', value: fmtCount(stats.active_trips), detail: 'vehicles in transit' },
+            { label: 'Zonal Revenue', value: formatCurrency(stats.total_revenue || 0), detail: 'fulfilments and payments' },
+          ]}
+          statCards={[
+            { label: 'Zone Total Bookings', value: fmtCount(stats.total_bookings), detail: `Across ${fmtCount(memberStates.length)} member states`, onClick: () => handleTabChange('bookings') },
+            { label: 'Active Vehicles In Transit', value: fmtCount(stats.active_trips), detail: 'Live GPS tracking enabled', onClick: () => handleTabChange('tracking') },
+            { label: 'Completed Trips', value: fmtCount(stats.completed_trips), detail: 'Verified delivery proofs', onClick: () => handleTabChange('bookings') },
+            { label: 'Total Zonal Revenue', value: formatCurrency(stats.total_revenue || 0), detail: 'Fulfilments & payments', onClick: () => handleTabChange('states') },
+            { label: 'Member States', value: fmtCount(memberStates.length), detail: 'states in your zone', onClick: () => handleTabChange('states') },
+            { label: 'Recent Bookings', value: fmtCount(bookings.length), detail: 'latest loaded', onClick: () => handleTabChange('bookings') },
+            { label: 'Incidents', value: fmtCount(incidents.length), detail: 'reported in your zone', onClick: () => handleTabChange('incidents') },
+            ...shortcutCards([
+              { label: 'Fleet Radar', description: 'Live zonal fleet tracking', badge: stats.active_trips, onClick: () => handleTabChange('tracking') },
+              { label: 'Member States Activity', description: 'States in your zone and their activity', badge: memberStates.length, onClick: () => handleTabChange('states') },
+            ]),
+          ]}
+          chart={categoryChart('Bookings by member state',
+            stateBreakdown.map((item) => ({ label: item.state, value: item.total_bookings })),
+            `Logistics demand in the ${selectedZone} zone`)}
+          activity={recentActivity(
+            byDateDesc(bookings, (b) => b.created_at || b.booking_date).map((b) => ({
+              type: 'application',
+              title: `Booking #${b.id} · ${b.service_name || 'Transport'}`,
+              detail: [b.tenant_name, formatCurrency(b.total_price), String(b.booking_status || '').replace(/_/g, ' ')].filter(Boolean).join(' · '),
+              date: b.created_at || b.booking_date,
+            })),
+            { label: 'View all', onClick: () => handleTabChange('bookings') },
+          )}
           scope={user?.assigned_zone || ""}
           actions={[{ label: 'Overview', detail: stats.total_bookings ? `${stats.total_bookings} bookings` : 'Your zone at a glance', value: 'overview', onClick: () => handleTabChange('overview') }, { label: 'Fleet Radar', detail: stats.active_trips ? `${stats.active_trips} active trips` : 'Vehicles on the move', badge: stats.active_trips || undefined, value: 'tracking', onClick: () => handleTabChange('tracking') }, { label: 'Bookings', detail: bookings.length ? `${bookings.length} recent` : 'Zonal move bookings', badge: bookings.length || undefined, value: 'bookings', onClick: () => handleTabChange('bookings') }, { label: 'Incidents', detail: incidents.length ? `${incidents.length} reported` : 'Reported incidents', badge: incidents.length || undefined, value: 'incidents', onClick: () => handleTabChange('incidents') }]}
           alert={{ title: 'Zonal transportation incidents', body: incidents.length ? `${incidents.length} incident${incidents.length === 1 ? '' : 's'} reported in your zone.` : 'Review zonal transportation incidents.', onClick: () => handleTabChange('incidents') }}
-          services={[{ label: 'Member States', description: 'States in your zone and their activity', badge: memberStates.length || undefined, value: 'states', onClick: () => handleTabChange('states') }, { label: 'Sync Fleet', description: 'Refresh zonal fleet and booking data', onClick: () => loadZonalOverview(false) }]}
+          services={[{ label: 'Sync Fleet', description: 'Refresh zonal fleet and booking data', onClick: () => loadZonalOverview(false) }]}
           servicesViewAll={{ onClick: () => handleTabChange('states') }}
         />
                 {/* Page Header */}
-      <TransportWorkspace />
+      {activeTab === 'overview' && <TransportWorkspace />}
 
         {/* Commission Banner */}
         <CommissionWithdrawalBanner />
@@ -194,34 +226,6 @@ const TransportationAdminZonalDashboard = () => {
         {/* TAB 1: OVERVIEW */}
         {activeTab === 'overview' && (
           <div className="space-y-6">
-            {/* KPI Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <MetricCard
-                label="Zone Total Bookings"
-                value={stats.total_bookings || 0}
-                subtext={`Across ${memberStates.length} member states`}
-                tone="cyan"
-              />
-              <MetricCard
-                label="Active Vehicles In Transit"
-                value={stats.active_trips || 0}
-                subtext="Live GPS tracking enabled"
-                tone="emerald"
-              />
-              <MetricCard
-                label="Completed Trips"
-                value={stats.completed_trips || 0}
-                subtext="Verified delivery proofs"
-                tone="slate"
-              />
-              <MetricCard
-                label="Total Zonal Revenue"
-                value={formatCurrency(stats.total_revenue || 0)}
-                subtext="Fulfillments & payments"
-                tone="amber"
-              />
-            </div>
-
             {/* Member States Regional Grid */}
             <SectionCard
               title="Member States Operational Radar"
