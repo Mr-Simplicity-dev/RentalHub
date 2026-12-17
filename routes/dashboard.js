@@ -527,6 +527,54 @@ router.get("/landlord/stats", authenticate, isLandlord, async (req, res) => {
 });
 
 // =====================================================
+//       MONTHLY PAYMENTS (tenant/landlord chart)
+// =====================================================
+
+// GET /api/dashboard/monthly-payments — last 12 months of the caller's own
+// completed payments, zero-filled. Tenants: payments they made.
+// Landlords: completed rent payments for properties they own.
+// Real records only; no other user's payments are ever included.
+router.get("/monthly-payments", authenticate, async (req, res) => {
+  try {
+    const role = String(req.user?.user_type || "").toLowerCase();
+    if (role !== "tenant" && role !== "landlord") {
+      return res.status(403).json({ success: false, message: "Tenant or landlord access required" });
+    }
+    const scope = role === "tenant"
+      ? "pay.user_id = $1"
+      : `pay.payment_type = 'rent_payment'
+         AND EXISTS (SELECT 1 FROM properties p WHERE p.id = pay.property_id AND p.landlord_id = $1)`;
+    const result = await db.query(
+      `WITH months AS (
+         SELECT generate_series(
+           date_trunc('month', CURRENT_DATE) - INTERVAL '11 months',
+           date_trunc('month', CURRENT_DATE),
+           INTERVAL '1 month'
+         ) AS month_start
+       )
+       SELECT
+         to_char(m.month_start, 'Mon YYYY') AS label,
+         COALESCE(SUM(pay.amount), 0) AS amount
+       FROM months m
+       LEFT JOIN payments pay
+         ON date_trunc('month', COALESCE(pay.completed_at, pay.created_at)) = m.month_start
+         AND pay.payment_status = 'completed'
+         AND ${scope}
+       GROUP BY m.month_start
+       ORDER BY m.month_start`,
+      [req.user.id]
+    );
+    return res.json({
+      success: true,
+      data: result.rows.map((r) => ({ label: r.label, amount: Number(r.amount) || 0 })),
+    });
+  } catch (error) {
+    req.logger.error("Monthly payments error:", error.message);
+    return res.status(500).json({ success: false, message: "Failed to fetch monthly payments" });
+  }
+});
+
+// =====================================================
 //            TENANT RECENT ACTIVITIES
 // =====================================================
 
