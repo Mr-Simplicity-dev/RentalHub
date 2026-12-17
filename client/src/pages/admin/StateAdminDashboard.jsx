@@ -1,12 +1,9 @@
 import DashboardKit from '../../components/common/DashboardKit';
+import { byDateDesc, fmtCount, recentActivity, seriesChart, shortcutCards } from '../../components/common/dashboardOverview';
 import PropertyProtectionEntry from '../../components/common/PropertyProtectionEntry';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import {
-  LineChart, Line, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
-} from 'recharts';
-import { FaUsers, FaHome, FaChartBar, FaChartPie, FaUserPlus, FaDownload, FaSyncAlt, FaShieldAlt } from "react-icons/fa";
+import { FaDownload, FaSyncAlt, FaShieldAlt } from "react-icons/fa";
 import { toast } from 'react-toastify';
 import api from '../../services/api';
 import Button from '../../components/common/Button';
@@ -266,19 +263,53 @@ const StateAdminDashboard = ({ initialTab = 'overview' }) => {
 <DashboardKit
           activeValue={activeTab}
           title="State Admin"
-          scope={[adminInfo.assigned_state, adminInfo.assigned_city, `Commission Rate: ${(adminInfo.admin_commission_rate * 100).toFixed(1)}%`].filter(Boolean).join(' • ')}
+          scope={[adminInfo.assigned_state, adminInfo.assigned_city, Number.isFinite(Number(adminInfo.admin_commission_rate)) && adminInfo.admin_commission_rate != null ? `Commission Rate: ${(Number(adminInfo.admin_commission_rate) * 100).toFixed(1)}%` : null].filter(Boolean).join(' • ')}
+          subtitle="Managed users, properties, commissions and LGA oversight in your state."
+          heroStats={[
+            { label: 'Managed Users', value: fmtCount(summary.total_managed_users), detail: 'referred by you' },
+            { label: 'Properties', value: fmtCount(dashboardData?.property_statistics?.reduce((sum, p) => sum + (p.total_properties || 0), 0)), detail: 'in your assigned location' },
+            { label: 'Pending Withdrawals', value: fmtCount(pendingWithdrawals), detail: 'awaiting decision' },
+          ]}
+          statCards={[
+            { label: 'Managed Users', value: fmtCount(summary.total_managed_users), detail: 'Users referred by you', onClick: () => setActiveTab('users') },
+            { label: 'Properties', value: fmtCount(dashboardData?.property_statistics?.reduce((sum, p) => sum + (p.total_properties || 0), 0)), detail: 'In your assigned location', to: '/admin/properties?review=pending' },
+            { label: 'Pending Withdrawals', value: fmtCount(pendingWithdrawals), detail: 'awaiting decision', onClick: () => setActiveTab('withdrawals') },
+            { label: 'Weekly Withdrawable', value: formatCurrency(summary.weekly_withdrawable || 0), detail: 'maximum this week', onClick: () => setActiveTab('withdrawals') },
+            { label: 'LGA Units', value: fmtCount(localGovernmentOversight.summary.totalLgaUnits), detail: `${fmtCount(localGovernmentOversight.summary.totalCoveredLgaUnits)} covered`, onClick: () => setActiveTab('oversight') },
+            { label: 'Uncovered LGA Units', value: fmtCount(uncoveredLgaUnits), detail: 'without a local admin', onClick: () => setActiveTab('oversight') },
+            { label: 'Local Admins', value: fmtCount(localGovernmentOversight.summary.totalLocalAdmins), detail: `${fmtCount(localGovernmentOversight.summary.totalActiveLocalAdmins)} active`, onClick: () => setActiveTab('oversight') },
+            { label: 'Pending Commissions', value: fmtCount(dashboardData?.commissions?.filter((c) => c.status === 'pending').length), detail: 'commission entries', onClick: () => setActiveTab('commissions') },
+            ...shortcutCards([
+              { label: 'Oversight', description: 'LGA coverage and local admin activity', badge: localGovernmentOversight.summary.totalLgaUnits, onClick: () => setActiveTab('oversight') },
+              { label: 'Property Requests', description: 'Tenant requests assigned to your state', onClick: () => setActiveTab('property_requests') },
+              { label: 'Commissions', description: 'Commission earnings and pending entries', badge: dashboardData?.commissions?.length, onClick: () => setActiveTab('commissions') },
+              { label: 'Property Approvals', description: 'Listings waiting for approval review', to: '/admin/properties?review=pending' },
+              { label: 'Calculator Fees', description: 'Rent calculator fee earnings', onClick: () => setActiveTab('calculator-fees') },
+            ]),
+          ]}
+          chart={seriesChart('Weekly Earnings', dashboardData?.weekly_earnings,
+            (d) => formatDate(d.date), (d) => d.total_earnings,
+            { subtitle: 'Commission earnings by day', currency: true, formatValue: (v) => formatCurrency(v) })}
+          activity={recentActivity(
+            byDateDesc(transactions, (t) => t.created_at).map((t) => ({
+              type: 'payment',
+              title: `${String(t.payment_type || 'Payment').replace(/_/g, ' ')} · ${formatCurrency(t.amount)}`,
+              detail: [t.user_name, t.commission_amount != null ? `Commission ${formatCurrency(t.commission_amount)}` : null].filter(Boolean).join(' · '),
+              date: t.created_at,
+            })),
+            { label: 'View all', onClick: () => setActiveTab('transactions') },
+          )}
           balance={{ label: 'Wallet Balance', value: formatCurrency(adminInfo.admin_wallet_balance || 0), cta: { label: 'Withdraw', onClick: () => setActiveTab('withdrawals') }, breakdown: { onClick: () => setActiveTab('transactions') } }}
           actions={[{ label: 'Overview', detail: 'Your state at a glance', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'Users', detail: summary.total_managed_users ? `${summary.total_managed_users} managed` : 'Managed users', badge: summary.total_managed_users || undefined, value: 'users', onClick: () => setActiveTab('users') }, { label: 'Transactions', detail: 'Payments and commissions', value: 'transactions', onClick: () => setActiveTab('transactions') }, { label: 'Withdrawals', detail: pendingWithdrawals ? `${pendingWithdrawals} pending` : 'Payout requests', badge: pendingWithdrawals || undefined, value: 'withdrawals', onClick: () => setActiveTab('withdrawals') }]}
           alert={{ title: 'Withdrawals and LGA coverage', body: pendingWithdrawals ? `${pendingWithdrawals} withdrawal${pendingWithdrawals === 1 ? '' : 's'} pending. Also check LGA coverage gaps.` : 'Review pending withdrawals and LGA coverage.', onClick: () => setActiveTab('withdrawals') }}
-          services={[{ label: 'Oversight', description: 'LGA coverage and local admin activity', value: 'oversight', onClick: () => setActiveTab('oversight') }, { label: 'Property Requests', description: 'Tenant requests assigned to your state', value: 'property_requests', onClick: () => setActiveTab('property_requests') }, { label: 'Commissions', description: 'Commission earnings and pending entries', badge: dashboardData?.commissions?.filter((c) => c.status === 'pending').length || undefined, value: 'commissions', onClick: () => setActiveTab('commissions') }, { label: 'Property Approvals', description: 'Listings waiting for approval review', to: '/admin/properties?review=pending' }, { label: 'Calculator Fees', description: 'Rent calculator fee earnings', value: 'calculator-fees', onClick: () => setActiveTab('calculator-fees') }]}
-          servicesViewAll={{ onClick: () => setActiveTab('oversight') }}
+          services={[{ label: 'Refresh', description: 'Reload state dashboard data', onClick: fetchDashboardData }]}
         />
               <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
         <p className="text-xs font-medium text-emerald-800">
           Withdrawal Access: Enabled. This role can request commission withdrawals within the approved weekly withdrawable limit.
         </p>
       </div>
-<PropertyProtectionEntry />
+{activeTab === 'overview' && <PropertyProtectionEntry />}
 
       {pendingActionCount > 0 && (
         <div className="rounded-lg border-l-4 border-red-500 bg-red-50 p-4">
@@ -326,50 +357,8 @@ const StateAdminDashboard = ({ initialTab = 'overview' }) => {
         </div>
       )}
 
-      {/* Stats Cards */}
-      <div className="state-admin-finance-section grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-
-        <div className="bg-white rounded-lg shadow p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Managed Users</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {summary.total_managed_users || 0}
-              </p>
-            </div>
-            <div className="bg-emerald-50 p-3 rounded-lg">
-              <FaUsers className="h-6 w-6 text-emerald-600" />
-            </div>
-          </div>
-          <div className="mt-4">
-            <div className="flex items-center text-sm text-gray-600">
-              <FaUserPlus className="h-4 w-4 mr-1" />
-              <span>Users referred by you</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-lg shadow p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Properties</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {dashboardData?.property_statistics?.reduce((sum, p) => sum + (p.total_properties || 0), 0) || 0}
-              </p>
-            </div>
-            <div className="bg-orange-50 p-3 rounded-lg">
-              <FaHome className="h-6 w-6 text-orange-600" />
-            </div>
-          </div>
-          <div className="mt-4">
-            <p className="text-sm text-gray-600">
-              In your assigned location
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* Withdrawal Section */}
+      {activeTab === 'withdrawals' && (
       <div className="state-admin-withdrawal-section bg-white rounded-lg shadow p-6">
         <h3 className="text-lg font-semibold mb-4">Request Withdrawal</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -438,130 +427,12 @@ const StateAdminDashboard = ({ initialTab = 'overview' }) => {
         </p>
       </div>
 
+      )}
+
       {/* Tabs */}
       <div className="state-admin-tools-section bg-white rounded-lg shadow">
 
         <div className="p-6">
-          {activeTab === 'overview' && (
-            <div className="space-y-6">
-              {/* Charts Row */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Weekly Earnings Chart */}
-                <div className="bg-white p-4 rounded-lg border border-slate-200">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-semibold">Weekly Earnings</h3>
-                    <FaChartBar className="h-5 w-5 text-gray-400" />
-                  </div>
-                  <div className="h-64">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={dashboardData?.weekly_earnings || []}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="date" />
-                        <YAxis />
-                        <Tooltip formatter={(value) => formatCurrency(value)} />
-                        <Legend />
-                        <Line type="monotone" dataKey="total_earnings" stroke="#3b82f6" name="Earnings" />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-
-                {/* Commission Breakdown */}
-                <div className="bg-white p-4 rounded-lg border border-slate-200">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-semibold">Commission Breakdown</h3>
-                    <FaChartPie className="h-5 w-5 text-gray-400" />
-                  </div>
-                  <div className="h-64">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={dashboardData?.commissions?.filter(c => c.status === 'pending') || []}
-                          cx="50%"
-                          cy="50%"
-                          labelLine={false}
-                          label={(entry) => `${entry.source}: ${formatCurrency(entry.total_amount)}`}
-                          outerRadius={80}
-                          fill="#2563eb"
-                          dataKey="total_amount"
-                        >
-                          {dashboardData?.commissions?.filter(c => c.status === 'pending').map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#1e40af'][index % 5]} />
-                          ))}
-                        </Pie>
-                        <Tooltip formatter={(value) => formatCurrency(value)} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-              </div>
-
-              {/* Recent Transactions */}
-              <div className="bg-white p-4 rounded-lg border border-slate-200">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold">Recent Transactions</h3>
-                  <button
-                    onClick={() => setActiveTab('transactions')}
-                    className="text-sm text-blue-600 hover:text-blue-800 max-sm:min-h-11 max-sm:min-w-11"
-                  >
-                    View All
-                  </button>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-gray-200">
-                    <thead>
-                      <tr>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Date
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          User
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Type
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Amount
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Commission
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
-                      {transactions.slice(0, 5).map((transaction) => (
-                        <tr key={transaction.id}>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                            {formatDate(transaction.created_at)}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="text-sm font-medium text-gray-900">
-                              {transaction.user_name}
-                            </div>
-                            <div className="text-sm text-gray-500">
-                              {transaction.user_email}
-                            </div>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                            <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
-                              {transaction.payment_type}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                            {formatCurrency(transaction.amount)}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-green-600">
-                            {formatCurrency(transaction.commission_amount || 0)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          )}
-
           {activeTab === 'commissions' && (
             <div className="state-admin-commissions-section space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
