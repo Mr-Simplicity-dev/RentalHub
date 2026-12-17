@@ -288,9 +288,10 @@ const TransportationAdminDashboard = () => {
           activeValue={activeTab}
           title="Transportation Admin"
           scope="Assigned area"
-          actions={[{ label: 'Overview', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'Live Tracking', value: 'tracking', onClick: () => setActiveTab('tracking') }, { label: 'Bookings', value: 'bookings', onClick: () => setActiveTab('bookings') }, { label: 'Services', value: 'services', onClick: () => setActiveTab('services') }]}
-          alert={{ message: 'Review transportation alerts', onClick: () => setActiveTab('alerts') }}
-          services={[{ label: 'Alerts', value: 'alerts', onClick: () => setActiveTab('alerts') }, { label: 'Analytics', value: 'analytics', onClick: () => setActiveTab('analytics') }, { label: 'Refresh', onClick: () => loadPage(true) }]}
+          actions={[{ label: 'Overview', detail: overview.total_bookings ? `${overview.total_bookings} bookings (30 days)` : 'Your area at a glance', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'Live Tracking', detail: 'Vehicles on the move', value: 'tracking', onClick: () => setActiveTab('tracking') }, { label: 'Bookings', detail: bookings.length ? `${bookings.length} recent` : 'Move bookings', badge: bookings.length || undefined, value: 'bookings', onClick: () => setActiveTab('bookings') }, { label: 'Services', detail: services.length ? `${services.length} services` : 'Transport services', badge: services.length || undefined, value: 'services', onClick: () => setActiveTab('services') }]}
+          alert={{ title: 'Transportation alerts', body: alerts.length ? `${alerts.length} unresolved alert${alerts.length === 1 ? '' : 's'} need review.` : 'Review transportation alerts in your area.', onClick: () => setActiveTab('alerts') }}
+          services={[{ label: 'Alerts', description: 'Unresolved transport alerts and incidents', badge: alerts.length || undefined, value: 'alerts', onClick: () => setActiveTab('alerts') }, { label: 'Analytics', description: 'Bookings, revenue and tenant trends', value: 'analytics', onClick: () => setActiveTab('analytics') }, { label: 'Refresh', description: 'Reload transportation data', onClick: () => loadPage(true) }]}
+          servicesViewAll={{ onClick: () => setActiveTab('bookings') }}
         />
       <TransportWorkspace />
 
