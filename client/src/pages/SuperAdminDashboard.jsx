@@ -2,7 +2,7 @@ import CallSoundSettings from '../components/calls/CallSoundSettings';
 import PropertyProtectionEntry from '../components/common/PropertyProtectionEntry';
 import DashboardKit, { dashboardIconFor } from '../components/common/DashboardKit';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { FaEye, FaEyeSlash, FaSearch } from "react-icons/fa";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../services/api";
@@ -782,107 +782,6 @@ function SuperAdminDashboardContent() {
   setBroadcasts(res.data.broadcasts || []);
 }, []);
 
-  // Quick-navigation search: catalog of every tab (labels + keywords).
-  const navCatalog = useMemo(() => {
-    const aliases = {
-      survey: ["market research", "questionnaire", "tenant survey", "landlord survey", "location rules"],
-      diaspora: ["fx", "usd", "foreign", "registration"],
-      appeals: ["disputes", "review"],
-      commission_config: ["commission", "fee", "rates"],
-      pending_approvals: ["pending", "admin approval"],
-      users: ["accounts", "bans"],
-      verifications: ["identity", "nin"],
-      properties: ["listings"],
-      property_requests: ["listing request"],
-      fraud: ["reports"],
-      recruitment: ["jobs", "careers", "interviews"],
-      flags: ["feature flags", "toggles"],
-      registration_access: ["state", "lga", "signup"],
-      ad_spaces: ["ads", "audio ad"],
-      platform_ratings: ["ratings", "reviews"],
-      email_marketing: ["email"],
-      sms_marketing: ["sms"],
-      whatsapp_marketing: ["whatsapp", "wa"],
-      platform_lawyers: ["lawyer"],
-      platform_agents: ["agents"],
-      admin: ["staff", "accounts"],
-      admin_monitor: ["activity", "performance"],
-      security_devices: ["security", "devices", "sessions", "ip", "fingerprint"],
-      logs: ["audit"],
-      analytics: ["usage", "insights"],
-      reports: ["export"],
-      broadcast: ["notifications"],
-      lawyer_invites: ["invites"],
-      lawyer_activity: ["lawyer"],
-    };
-    const items = [];
-    for (const cat of shortcutCategories) {
-      for (const item of cat.items) {
-        items.push({
-          name: item.name,
-          label: item.label,
-          detail: item.detail,
-          keywords: [...(aliases[item.name] || []), cat.label],
-        });
-      }
-    }
-    // Guarantee every registered tab is searchable even if missing from the grid.
-    for (const name of tabs) {
-      if (!items.some((item) => item.name === name)) {
-        items.push({
-          name,
-          label: tabLabels[name] || name.replace(/_/g, " "),
-          detail: "",
-          keywords: aliases[name] || [],
-        });
-      }
-    }
-    // Route-based destinations that live outside this tab dashboard (SEO,
-    // tour analytics, department oversights, support/voice boards...). The
-    // search must reach everything a super admin can open.
-    const routeDestinations = [
-      { name: "route:conduct-management", label: "Code of Conduct management", detail: "Approve staff documents and review submissions", keywords: ["conduct", "staff", "documents", "recruitment"], path: "/admin/code-of-conduct" },
-      { name: "route:property-protection", label: "Property Protection", detail: "National records, assignments, service settings and prices", keywords: ["protection", "cases", "registry", "inspections", "monitoring"], path: "/property-protection?view=operations" },
-      { name: "route:background-jobs", label: "Background jobs", detail: "Scheduler health and recent results", keywords: ["jobs", "scheduler", "monitor"], path: "/admin/background-jobs" },
-      { name: "route:seo", label: "SEO Dashboard", detail: "SEO settings and Google indexing", keywords: ["seo", "google", "sitemap", "indexing"], path: "/super-admin/seo" },
-      { name: "route:tour-analytics", label: "Tour Analytics", detail: "Guided-tour adoption analytics", keywords: ["tour", "onboarding", "walkthrough"], path: "/super-admin/tour-analytics" },
-      { name: "route:tour-music", label: "Tour Music", detail: "Approved music library for property tours", keywords: ["tour", "music", "audio", "licence", "soundtrack"], path: "/super-admin/tour-music" },
-      { name: "route:transportation", label: "Transportation Oversight", detail: "Transportation bookings and admins", keywords: ["transport", "vehicle", "driver", "ride"], path: "/super-admin/transportation" },
-      { name: "route:fumigation", label: "Fumigation Oversight", detail: "Fumigation and cleaning services", keywords: ["fumigation", "cleaning", "pest"], path: "/super-admin/fumigation-cleaning" },
-      { name: "route:support-governance", label: "Support Governance", detail: "Support policy and configuration", keywords: ["support", "policy", "sla"], path: "/super-admin/support-governance?tab=overview" },
-      { name: "route:voice-desk", label: "Voice Desk", detail: "Live support call agent console", keywords: ["voice", "call", "twilio", "agent", "desk", "consult"], path: "/admin/super-support-dashboard?tab=voice" },
-      { name: "route:voice-ops", label: "Voice Ops", detail: "Call log, recordings and callback requests", keywords: ["voice", "call", "recording", "callback", "duty", "agents"], path: "/admin/super-support-dashboard?tab=voice_ops" },
-    ];
-    items.push(...routeDestinations);
-    return items;
-  }, []);
-
-  const [navQuery, setNavQuery] = useState("");
-  const [navOpen, setNavOpen] = useState(false);
-  const navResults = useMemo(() => {
-    const q = navQuery.trim().toLowerCase();
-    if (!q) return [];
-    return navCatalog
-      .filter((item) =>
-        [item.label, item.detail, item.name, ...item.keywords]
-          .join(" ")
-          .toLowerCase()
-          .includes(q)
-      )
-      .slice(0, 10);
-  }, [navQuery, navCatalog]);
-
-  const pickNav = (name) => {
-    const item = navCatalog.find((entry) => entry.name === name);
-    setNavQuery("");
-    setNavOpen(false);
-    if (item?.path) {
-      navigate(item.path);
-    } else {
-      loadTab(name);
-    }
-  };
-
   // Overview hero, stat cards, chart and recent activity use the same
   // real analytics / logs / counts as their tabs — load them on overview
   // too (allSettled: one failing source hides only its own panel).
@@ -1357,66 +1256,6 @@ function SuperAdminDashboardContent() {
             </button>
           </div>
         </DashboardKit>
-
-        {/* Quick-navigation search */}
-        <div className="staff-search relative"
-          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setNavOpen(false); }}
-          onKeyDown={(event) => { if (event.key === "Escape") setNavOpen(false); }}>
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 shadow-sm">
-            <FaSearch className="text-slate-400" size={16} aria-hidden="true" />
-            <input
-              type="search"
-              value={navQuery}
-              onChange={(e) => {
-                setNavQuery(e.target.value);
-                setNavOpen(true);
-              }}
-              onFocus={() => setNavOpen(true)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && navResults.length) {
-                  e.preventDefault();
-                  pickNav(navResults[0].name);
-                } else if (e.key === "Escape") {
-                  setNavOpen(false);
-                }
-              }}
-              placeholder="Search sections... (e.g. survey, diaspora, users, ads)"
-              aria-label="Search admin sections"
-              aria-controls={navOpen && navQuery.trim() ? "admin-workspace-results" : undefined}
-              className="min-h-12 min-w-0 w-full bg-transparent text-sm text-slate-800 focus:outline-none placeholder:text-slate-500"
-            />
-            {navQuery && (
-              <button
-                type="button"
-                onClick={() => { setNavQuery(""); setNavOpen(false); }}
-                className="text-xs font-semibold text-slate-400 hover:text-slate-600"
-                aria-label="Clear search"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-          {navOpen && navQuery.trim() && (
-            <div id="admin-workspace-results" className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg">
-              {navResults.length === 0 ? (
-                <p role="status" className="px-4 py-3 text-sm text-slate-600">No sections match "{navQuery.trim()}".</p>
-              ) : (
-                navResults.map((item) => (
-                  <button
-                    key={item.name}
-                    type="button"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => pickNav(item.name)}
-                    className="flex min-h-11 w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left hover:bg-blue-50 focus:bg-blue-50"
-                  >
-                    <span className="text-sm font-semibold text-slate-800">{item.label}</span>
-                    {item.detail && <span className="text-xs text-slate-500">{item.detail}</span>}
-                  </button>
-                ))
-              )}
-            </div>
-          )}
-        </div>
 
         <React.Suspense fallback={<div className="p-6 text-sm">Loading…</div>}>
         {tab === "overview" && (
