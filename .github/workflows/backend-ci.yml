@@ -31,11 +31,11 @@ jobs:
       - name: Check syntax
         run: npm run lint
 
-      - name: Verify Mobile API Contracts
-        run: node scripts/checkMobileApiContracts.js
-
       - name: Install mobile dependencies
         run: npm --prefix RentalHubMobile ci --ignore-scripts
+
+      - name: Verify Mobile API Contracts
+        run: node scripts/checkMobileApiContracts.js
 
       - name: Run Test Suite
         run: npm test
