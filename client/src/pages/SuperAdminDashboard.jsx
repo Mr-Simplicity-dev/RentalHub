@@ -355,8 +355,9 @@ function SuperAdminDashboardContent() {
           setLoading(true);
           await fn();
         } catch (e) {
-          console.error(e);
-          toast.error(msg);
+          console.error(msg, e?.response?.status, e?.response?.data || e?.message);
+          const detail = e?.response?.data?.error || e?.response?.data?.message;
+          toast.error(detail && detail !== msg ? `${msg}: ${detail}` : msg);
         } finally {
           setLoading(false);
         }
