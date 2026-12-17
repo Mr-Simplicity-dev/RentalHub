@@ -1,3 +1,4 @@
+import DashboardKit from '../../components/common/DashboardKit';
 import '../StaffWorkspace.css';
 import { NotificationDayGroups, NotificationSearchField, useNotificationSearch } from '../../components/common/NotificationSearch';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -517,7 +518,15 @@ const MarketingAgentDashboard = () => {
 
       {/* Main Content */}
       <main className="staff-content mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        {/* Welcome & Primary CTA */}
+<DashboardKit
+          title="Marketing Agent"
+          scope={territoryLabel || ""}
+          actions={[{ label: 'Survey', onClick: () => navigate('/survey?agent=1') }, { label: 'Properties', to: '/properties' }, { label: 'Messages', to: '/messages' }, { label: 'Profile', to: '/profile' }]}
+          alert={{ message: 'Conduct a field survey and grow your commissions', onClick: () => navigate('/survey?agent=1') }}
+          services={[{ label: 'Dashboard', to: '/marketing-agent/dashboard' }, { label: 'Staff Identity', to: '/my-staff-identity' }, { label: 'Properties', to: '/properties' }, { label: 'Messages', to: '/messages' }]}
+          promo={{ title: 'Earn as you grow RentalHub', body: 'Share your invite link, conduct surveys and track commissions.', cta: 'Conduct survey', onClick: () => navigate('/survey?agent=1') }}
+        />
+                {/* Welcome & Primary CTA */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-slate-900">
