@@ -12,8 +12,8 @@ const StateFumigationAdminDashboard = () => {
 <DashboardKit
           title={isZonal ? 'Zonal Fumigation' : 'State Fumigation'}
           scope={user?.assigned_zone || user?.assigned_state || ''}
-          actions={[{ label: 'Bookings', scrollTo: 'state-fumigation-workspace' }, { label: 'Providers', scrollTo: 'state-fumigation-workspace' }, { label: 'Cleaning', scrollTo: 'state-fumigation-workspace' }, { label: 'Coverage', scrollTo: 'state-fumigation-workspace' }]}
-          alert={{ message: 'Review fumigation and cleaning bookings in your scope', scrollTo: 'state-fumigation-workspace' }}
+          actions={[{ label: 'Bookings', detail: 'Fumigation bookings', scrollTo: 'state-fumigation-workspace' }, { label: 'Providers', detail: 'Service providers', scrollTo: 'state-fumigation-workspace' }, { label: 'Cleaning', detail: 'Cleaning bookings', scrollTo: 'state-fumigation-workspace' }, { label: 'Coverage', detail: 'Areas covered', scrollTo: 'state-fumigation-workspace' }]}
+          alert={{ title: 'Bookings in your scope', body: 'Review fumigation and cleaning bookings in your scope.', scrollTo: 'state-fumigation-workspace' }}
           services={[]}
         />
               <TransportWorkspace service="fumigation" />
