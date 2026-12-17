@@ -19,7 +19,8 @@
     "welcome_back": "Welcome Back",
     "left_panel_desc": "Sign in to manage your property records, tenancies and cases securely.",
     "trusted": "Built for tenants, landlords and approved platform staff.",
-    "google_start": "Continue with Google"
+    "google_start": "Continue with Google",
+    "or_continue_with": "Or continue with"
   },
   "language": {
     "label": "Language",
@@ -34,7 +35,10 @@
     "refresh": "Refresh",
     "saving": "Saving...",
     "note": "Note",
-    "unknown": "Unknown"
+    "unknown": "Unknown",
+    "back": "Back",
+    "loading": "Loading...",
+    "remove": "Remove"
   },
   "ads": {
     "sponsored": "Sponsored",
@@ -157,7 +161,16 @@
     "submit_request": "Submit a property request",
     "whatsapp_message": "Hello Amana RentalHub NG, I need help finding a home.",
     "whatsapp_greeting": "Hi! Need help finding a home?",
-    "chat_with_us": "Chat with us on WhatsApp"
+    "chat_with_us": "Chat with us on WhatsApp",
+    "all_states_directory": "All States & LGAs",
+    "browse_nigeria_directory": "Browse Full Nigeria Directory",
+    "browse_properties": "Browse All Properties",
+    "explore_all_listings": "Explore verified rentals across Nigeria.",
+    "no_solved_cases": "No resolved cases to show yet.",
+    "popular_locations_subtitle": "Browse verified rental homes and apartments across Nigerian states",
+    "show_more_states": "Show more states",
+    "show_top_locations": "Show Top 6 Locations",
+    "solved_cases": "Solved cases"
   },
   "footer": {
     "about": "Nigeria's most trusted platform for finding and listing rental properties. Connecting landlords and tenants across all 36 states + FCT.",
@@ -175,7 +188,10 @@
     "phone": "Phone",
     "rights": "All rights reserved.",
     "privacy": "Privacy Policy",
-    "terms": "Terms of Service"
+    "terms": "Terms of Service",
+    "branch_office": "Branch Office",
+    "head_office": "Head Office",
+    "survey": "Survey"
   },
   "header": {
     "browse": "Browse Properties",
@@ -199,7 +215,11 @@
     "go_to_dashboard": "Go to Dashboard",
     "verification": "Verification",
     "toggle_mobile_menu": "Toggle mobile menu",
-    "spoken_unavailable": "A voice for the selected language is not available on this device. You can still read your notifications."
+    "spoken_unavailable": "A voice for the selected language is not available on this device. You can still read your notifications.",
+    "no_matching_notifications": "No matching notifications",
+    "notification_date_unavailable": "Date unavailable",
+    "search_notifications": "Search notifications",
+    "unread_messages": "{{count}} unread messages"
   },
   "applications": {
     "load_failed": "Failed to load applications",
@@ -245,8 +265,38 @@
       "bedrooms": "Bedrooms",
       "bathrooms": "Bathrooms",
       "amenities": "Amenities (comma separated)",
-      "available": "Available"
-    }
+      "available": "Available",
+      "parking_spaces": "Parking spaces",
+      "video": "Video"
+    },
+    "amount_in_words": "Amount in words (English)",
+    "capture_expired": "Some captures have expired. Retake expired items.",
+    "capture_time_left": "Oldest capture expires in {{minutes}} minutes.",
+    "continue_editing": "Continue editing",
+    "discard_confirm": "Start a new listing? This removes the unfinished draft and its captures.",
+    "discard_failed": "Could not remove draft. Check your connection and try again.",
+    "draft_restored": "Unfinished property listing restored",
+    "draft_title": "Your property draft",
+    "load_server_failed": "Could not load the server draft.",
+    "loading_draft": "Loading saved property draft…",
+    "missing_draft_media": "Some draft captures are missing. Remove or retake them before submitting.",
+    "photo_upload_interrupted": "Photo upload was interrupted. Your draft is preserved. Retry to continue from the photos already uploaded.",
+    "remove_missing": "Remove missing captures",
+    "remove_missing_confirm": "Remove missing captures? You can retake them.",
+    "remove_video": "Remove video",
+    "replace_local_draft": "Use the server copy? This replaces the unfinished copy on this device.",
+    "saving_listing": "Photos sent. Saving listing…",
+    "start_new": "Start a new listing",
+    "submission_uncertain": "We could not confirm submission. Keep this form open and retry safely without creating a duplicate listing.",
+    "submit_soon": "Submit soon.",
+    "uploading_photos": "Uploading photos…",
+    "use_server_draft": "Use server draft instead",
+    "video_size": "Choose a video smaller than 25 MB",
+    "draft_status_synced": "Draft saved on device and server.",
+    "draft_status_local": "Draft saved on device. Server sync will retry.",
+    "draft_status_conflict": "Another device changed this draft. Your local copy is preserved. Reopen to review before syncing.",
+    "draft_status_local-error": "Draft storage is unavailable. Do not close the form until you have submitted it.",
+    "draft_status_empty": "Your work will be saved automatically."
   },
   "dashboard": {
     "welcome": "Welcome back, {{name}}!",
@@ -417,7 +467,8 @@
     "request_submit_failed": "Failed to submit notification request",
     "prev": "← Previous",
     "next": "Next →",
-    "request_whatsapp_consent": "I agree to receive WhatsApp updates from Amana RentalHub NG about this property request at the number provided. Optional; email updates remain available. Reply STOP at any time to stop WhatsApp updates."
+    "request_whatsapp_consent": "I agree to receive WhatsApp updates from Amana RentalHub NG about this property request at the number provided. Optional; email updates remain available. Reply STOP at any time to stop WhatsApp updates.",
+    "login_to_save": "Please log in to save properties"
   },
   "property_detail": {
     "load_failed": "Failed to load property details",
@@ -475,7 +526,8 @@
     "only_tenants_unlock": "Only tenants can unlock property details",
     "verify_first": "Please complete identity verification first",
     "unlock_start_failed": "Failed to start unlock payment",
-    "complete_payment": "Complete payment with provided details"
+    "complete_payment": "Complete payment with provided details",
+    "parking": "Parking"
   },
   "saved_properties": {
     "title": "Saved Properties",
@@ -499,7 +551,10 @@
     "activated": "Property is now available",
     "paused": "Property marked unavailable",
     "action_failed": "Could not update the property",
-    "unlist_confirm": "Unlist this property? It will remain in My Properties but will no longer appear in public searches or tenants’ saved lists."
+    "unlist_confirm": "Unlist this property? It will remain in My Properties but will no longer appear in public searches or tenants’ saved lists.",
+    "tour_failed": "Property video needs attention",
+    "tour_preparing": "Property video is being prepared",
+    "tour_ready": "Property video ready"
   },
   "messages": {
     "title": "Internal Messages",
@@ -593,7 +648,9 @@
       "menu_prompt": "Sure! What would you like to know about?",
       "menu_btn": "Menu",
       "dismissed": "Alright! Feel free to come back anytime.",
-      "youre_welcome": "You’re welcome! Happy to help."
+      "youre_welcome": "You’re welcome! Happy to help.",
+      "handoff_hint": "Continue with support there. Your account session is not transferred.",
+      "handoff_opened": "WhatsApp opened"
     },
     "widget": {
       "support_title": "Amana RentalHub NG Support",
@@ -657,9 +714,15 @@
       "reconnecting": "Reconnecting...",
       "send_message": "Send message",
       "start_conversation_btn": "Start conversation",
-      "lookup": "Check Tickets Status"
+      "lookup": "Check Tickets Status",
+      "assistant_first": "Guided help first. A person when you need one.",
+      "call_failed": "Could not start the support call.",
+      "call_support": "Call support",
+      "connecting_support": "Connecting…",
+      "no_agent": "No support agent is available right now. Please leave a message."
     },
-    "private_documents": "Send documents through a private support ticket."
+    "private_documents": "Send documents through a private support ticket.",
+    "attachment": "Attachment"
   },
   "about_us": {
     "hero": {
@@ -840,11 +903,455 @@
   },
   "privacy": {
     "title": "Privacy Policy",
-    "body": "Your data protection and privacy details go here."
+    "body": "Your data protection and privacy details go here.",
+    "automated": {
+      "1": "RentalHub may use rules, scores or automated services to assist identity/liveness verification, duplicate detection, fraud and risk alerts, location or property recommendations, candidate filtering, condition or evidence analysis, and prioritisation of administrative work. These tools can use account, transaction, location, behaviour, verification or case information relevant to the task.",
+      "2": "Automated output is a signal, not permission to ignore fairness or accuracy. Where a decision is made solely by automated processing and has a legal or similarly significant effect, you may ask for meaningful information about the logic involved, express your view, contest the outcome and request human review, subject to applicable law.",
+      "title": "Automated checks, rankings and recommendations"
+    },
+    "bases": {
+      "comms": {
+        "body": "We may send account, security, payment, application, booking, dispute and support notices needed to operate the service. Some account and lead flows also synchronise email and phone details to email/SMS campaign lists. Email campaigns provide an unsubscribe route. Mobile notification preferences control native push categories only; to stop SMS or WhatsApp marketing, contact us. Promotional messages must only be sent where consent or another applicable legal basis permits them.",
+        "title": "Service and safety communications"
+      },
+      "consent": "Consent",
+      "contract": "Contract and requested pre-contract steps",
+      "legal": "Legal obligation",
+      "legitimate": "Legitimate interests",
+      "title": "How and why we use personal data",
+      "vital": "Vital interests or public interest"
+    },
+    "changes": {
+      "body": "We may update this policy when features, providers, legal requirements or data practices change. The latest version will appear at this URL with a new “Last updated” date. For a material change, we may also provide an in-app, website, push or email notice appropriate to the impact. A new purpose that requires consent will not be treated as accepted merely because the policy changed.",
+      "title": "When this policy changes"
+    },
+    "children": {
+      "body": "Body",
+      "title": "Children’s privacy"
+    },
+    "contact": {
+      "call": "Call RentalHub",
+      "email": "Email RentalHub",
+      "intro": "Start with RentalHub so we can investigate and respond. Include enough information to locate your account or transaction, but avoid sending sensitive identifiers in an unsecured message.",
+      "ndpc": {
+        "body": "If you believe your complaint has not been resolved, you may lodge a complaint with the NDPC through its official website.",
+        "link": "Visit the NDPC website",
+        "title": "Nigeria Data Protection Commission (NDPC)"
+      },
+      "title": "Contact RentalHub or the regulator"
+    },
+    "cookies": {
+      "1": "1",
+      "analytics": {
+        "body": "When a Google Analytics identifier is configured, the website sends usage and device/browser events to Google to understand traffic and feature use. Mobile diagnostics and analytics can send app version, platform, session/screen, event and crash information to RentalHub’s API.",
+        "title": "Analytics"
+      },
+      "chat": {
+        "body": "The Home page can load HubSpot Conversations to provide live chat. HubSpot may set its own cookies or receive browser and chat information under its own privacy terms.",
+        "title": "Live chat"
+      },
+      "maps": {
+        "body": "Google Maps/geocoding and hosted media receive the technical requests needed to display a map, locate a place or deliver an image/document. External links are governed by the destination’s policy.",
+        "title": "Maps and external media"
+      },
+      "note": "You can block or delete browser cookies through browser controls and manage mobile permissions in your device settings. Blocking essential storage can prevent login or other core functions. Where law requires a choice before non-essential tracking, RentalHub must obtain that choice at the relevant collection point.",
+      "permissions": {
+        "body": "Camera, photo/media, microphone, notification and location access are requested only when a feature needs them. Device settings can revoke a permission, but the related upload, call, alert or location feature may then stop working.",
+        "title": "Mobile permissions"
+      },
+      "title": "Cookies, analytics, chat and permissions"
+    },
+    "data": {
+      "account": {
+        "basis": "Contract and steps requested before a contract; legitimate interests in account security and service administration; consent where required.",
+        "collect": "Name, email address, phone number, password hash, account type and role, profile photograph, preferred state/LGA, referral information, account settings, verification status and information about an agent or lawyer you nominate.",
+        "retention": "While the account is active, then deleted, redacted or anonymised following a valid deletion request, except for records that must remain for legal, transaction, fraud, audit or dispute purposes.",
+        "share": "Authorised RentalHub personnel and service providers that support authentication, communications and hosting.",
+        "source": "You, an authorised inviter or referrer, and account administrators.",
+        "title": "Account, contact and profile data",
+        "use": "Create and secure your account, authenticate you, personalise the service, connect the correct role and jurisdiction, communicate with you, provide customer support and—where permitted—send campaigns or offers. Some account and lead flows synchronise email/phone details to campaign lists."
+      },
+      "bookings": {
+        "basis": "Contract and pre-contract steps; consent for precise device location where requested; legitimate interests in safe and efficient service delivery.",
+        "collect": "Transportation pickup and destination, service type and schedule; fumigation or cleaning address, property size/rooms, timing, health or safety notes, provider assignment and booking evidence; map searches and property location.",
+        "retention": "For the booking and support lifecycle, then as needed for payment, safety, complaints, fraud, audit and legal records.",
+        "share": "The assigned transportation, cleaning or fumigation provider, relevant administrators, Google Maps services, payment processors and professional advisers where a dispute requires them.",
+        "source": "You, a booking participant, a service provider and mapping/geocoding services.",
+        "title": "Bookings, routes and location information",
+        "use": "Quote, schedule, assign, fulfil and support a booking; show relevant maps or properties; process payment and resolve service complaints."
+      },
+      "device": {
+        "basis": "Contract for essential service operation; legitimate interests in security, reliability and product improvement; consent where required for non-essential analytics or notifications.",
+        "collect": "IP address, browser/user agent, device platform, app version, route or screen, session identifier, push token, optional device identifier, notification preferences, security/audit events, analytics events, crash message, stack trace and diagnostic metadata.",
+        "retention": "Only for as long as needed for security, troubleshooting, reliability and measurement. Push tokens remain until logout/unregistration, invalidation or account deletion; essential browser authentication and CSRF cookies default to a seven-day lifetime.",
+        "share": "Expo for push delivery, Google Analytics when configured, hosting/monitoring providers and authorised technical personnel.",
+        "source": "Your browser or device, the RentalHub apps and configured analytics, crash-reporting and notification services.",
+        "title": "Device, usage, diagnostics and notifications",
+        "use": "Keep sessions working, deliver requested notifications, detect abuse, diagnose crashes, monitor reliability, measure feature use, protect accounts and improve performance."
+      },
+      "identity": {
+        "basis": "Consent where required for sensitive or biometric-related processing; contract; legal obligations; legitimate interests in fraud prevention and platform safety.",
+        "collect": "NIN, passport number, nationality, date of birth, document type, passport or live-face photograph, liveness result, identity-match result, verification status and revalidation dates.",
+        "retention": "Only while needed for identity assurance, fraud prevention, compliance, disputes and applicable legal requirements. Verification results and audit evidence may outlast an active account where justified.",
+        "share": "Prembly and other approved identity-verification processors, restricted authorised staff, and regulators or law-enforcement bodies where legally required. For a property application, the relevant landlord receives the applicant’s name, permitted contact and application details, nationality where relevant, identity-document type and verification status—not the stored NIN or passport number.",
+        "source": "You, authorised account workflows and identity-verification providers or official data sources they are permitted to query.",
+        "title": "Identity and verification data",
+        "use": "Verify identity, prevent duplicate or fraudulent accounts, protect property and payment transactions, satisfy compliance requirements and support investigations or disputes."
+      },
+      "messages": {
+        "basis": "Contract; legitimate interests in support, safety and dispute resolution; legal obligations; consent where a device permission or sensitive upload requires it.",
+        "collect": "In-app messages, delivery/read and typing status, online state, notification history, call signalling and session metadata, support tickets and replies, attachments, disputes, property reports, photographs, inspection notes, legal authorisations and evidence. During a WebRTC call, live audio/video is processed to connect the participants.",
+        "retention": "For as long as the conversation, support matter, tenancy or dispute reasonably requires, and longer where evidence, safety, audit or legal claims require preservation. Content may be redacted or access-restricted instead of immediately erased.",
+        "share": "The intended participants, authorised support/admin teams, assigned lawyers or service providers, communications infrastructure providers, courts, regulators or law enforcement when lawfully required.",
+        "source": "You and the other users, professionals, support staff or administrators participating in the communication or case.",
+        "title": "Messages, calls, support and legal evidence",
+        "use": "Deliver real-time communications, provide support, investigate complaints, manage disputes, preserve evidence, protect users and enable authorised lawyers or administrators to perform their duties."
+      },
+      "payments": {
+        "basis": "Contract; legal obligations relating to financial records; legitimate interests in reconciliation, fraud prevention and transaction security; and, where identity details are shared with a partner bank solely to open a collection account in your name, that account-opening purpose.",
+        "collect": "Transaction reference, amount, currency, status, purpose, timestamp and related property/service identifiers. For refunds, settlements and withdrawals we may also collect bank name/code, account number and account name.",
+        "retention": "For the transaction lifecycle and the period required for accounting, tax, fraud prevention, audit, chargebacks, disputes and other legal obligations.",
+        "share": "Share",
+        "source": "You, the relevant transaction workflow and Paystack or participating financial institutions.",
+        "title": "Payments, wallet and payout details",
+        "use": "Initiate and verify payments, provide subscriptions or paid access, maintain ledgers and wallets, issue refunds or payouts, reconcile transactions, prevent fraud and meet accounting requirements."
+      },
+      "properties": {
+        "basis": "Contract and pre-contract steps; legitimate interests in operating a trusted marketplace; legal obligations; consent for optional public content.",
+        "collect": "Property address and location, ownership/listing details, rent and deposits, amenities, photographs and media, applications, saved properties, views, inspections, tenancy and landlord-agent relationship records, reviews, ratings, public-display choices and an optional testimonial image.",
+        "retention": "For the listing, application or tenancy lifecycle and afterwards for support, fraud, legal, audit and limitation-period needs. Public content is removed or de-identified when it is no longer needed or following an applicable request.",
+        "share": "Share",
+        "source": "Tenants, landlords, agents, inspectors, administrators and your use of property features.",
+        "title": "Properties, rentals and applications",
+        "use": "Publish and match listings, process applications, manage tenancies and inspections, provide property access, prevent misleading listings and resolve rental issues."
+      },
+      "recruitment": {
+        "basis": "Pre-contract steps; legitimate interests in recruitment administration; legal obligations; consent where required for optional data.",
+        "collect": "Candidate profile, role applied for, CV/resume, qualifications, documents, application answers, browser fingerprint, interview recordings, recording duration, violation log, assessments, scores, reports and related payment or onboarding information.",
+        "retention": "For the recruitment process and afterwards only as needed for a future opportunity you accepted, recordkeeping, disputes or legal claims, after which it should be deleted or de-identified.",
+        "share": "Recruitment administrators, authorised interviewers, relevant hiring managers and processors that host documents or send communications.",
+        "source": "The candidate, referees or interviewers where authorised, and recruitment administrators.",
+        "title": "Recruitment and professional onboarding",
+        "use": "Assess candidates, organise interviews, make and document recruitment decisions, communicate outcomes, complete onboarding and defend or investigate recruitment decisions."
+      }
+    },
+    "data_map": {
+      "category": "Category {number}",
+      "intro": "The cards below are the detailed data map for the current RentalHub product. “Retention” describes the period or decision criteria used because one universal period would be inaccurate for very different records.",
+      "title": "What we collect, use, share and retain"
+    },
+    "effective": "Effective and last updated {date}",
+    "effective_url": "Effective and last updated {date} · rentalhub.com.ng/privacy",
+    "hero_sub": "This policy explains exactly what Amana RentalHub NG collects, where it comes from, why we use it, who may receive it, how long we keep it and the controls available to you.",
+    "hero_tagline": "Privacy, explained clearly",
+    "hero_title": "Your data. Your rights.",
+    "identity": {
+      "app_access": {
+        "body": "the relevant landlord can review the applicant’s name, permitted contact and application details, nationality where relevant, identity-document type and verification status. RentalHub does not include the stored NIN or passport number in the landlord’s application response.",
+        "title": "Property-application access:"
+      },
+      "paystack": {
+        "body": "Body",
+        "title": "Paystack checkout and bank details"
+      },
+      "phone_biometrics": {
+        "body": "Body",
+        "title": "Phone biometrics"
+      },
+      "title": "Identity, biometrics and payments",
+      "verification": {
+        "body": "Body",
+        "title": "Identity verification and face/liveness checks"
+      }
+    },
+    "labels": {
+      "basis": "Lawful basis",
+      "collect": "What we collect",
+      "retention": "How long we keep it",
+      "share": "Who may receive it",
+      "source": "Where it comes from",
+      "use": "Why we use it"
+    },
+    "language_notice": "This policy is currently published in English. It applies to the RentalHub website, mobile applications, support channels and services that link to it. A third-party website or app you open from RentalHub has its own privacy terms.",
+    "on_this_page": "On this page",
+    "print_or_save": "Print or save",
+    "recipients": {
+      "ai": {
+        "detail": "When the condition-analysis feature is used, the submitted condition photograph is sent to Anthropic’s Claude service for a non-binding analysis. RentalHub stores the resulting assessment with the condition workflow.",
+        "title": "AI-assisted condition analysis"
+      },
+      "authorities": {
+        "detail": "Auditors, insurers, professional advisers, courts, regulators, tax bodies or law-enforcement authorities may receive data where necessary to protect rights, meet a legal duty or respond to a valid request.",
+        "title": "Professional and public authorities"
+      },
+      "comms": {
+        "detail": "Configured email/SMTP or Resend services, Termii for SMS, Twilio for voice calls, Meta WhatsApp services, Google Maps and Google Analytics may process the information required to provide their feature. Support chat is provided in-house by RentalHub and stored in RentalHub’s own systems.",
+        "title": "Communications and web services"
+      },
+      "infrastructure": {
+        "detail": "Cloudinary and configured hosting/database providers store or deliver application data and uploaded media. Expo supports mobile push delivery.",
+        "title": "Cloud, media and app infrastructure"
+      },
+      "people": {
+        "detail": "Landlords, tenants, agents, lawyers, inspectors, candidates, interviewers and transportation, cleaning or fumigation providers receive only the information needed for their authorised workflow.",
+        "title": "People involved in your request"
+      },
+      "processors": {
+        "detail": "Detail",
+        "title": "Identity and payment processors"
+      },
+      "restructuring": {
+        "detail": "A genuine prospective buyer, investor or successor may receive appropriately protected information during a merger, financing, reorganisation or transfer of the platform, subject to confidentiality and applicable law.",
+        "title": "Business restructuring"
+      }
+    },
+    "retention": {
+      "1": "Whether your account, property, tenancy, application, booking, support ticket or professional relationship remains active.",
+      "2": "The amount, sensitivity and risk of the information and whether it remains necessary for security or fraud prevention.",
+      "3": "Accounting, tax, audit, court, regulatory, transaction and limitation-period obligations.",
+      "4": "An unresolved payment, chargeback, complaint, dispute, property report, legal claim or investigation.",
+      "5": "Whether the record can be safely aggregated, anonymised or redacted instead of retained in identifiable form.",
+      "deletion": {
+        "body": "Body",
+        "title": "What account deletion means"
+      },
+      "intro": "We keep data only for as long as it is reasonably needed for the purpose described in this policy, then delete, de-identify, redact or restrict it. We decide the period using:",
+      "title": "How long we keep personal data"
+    },
+    "rights": {
+      "1": "Ask whether we process your personal data and obtain access to it.",
+      "2": "Correct information that is inaccurate or complete information that is incomplete.",
+      "3": "Request deletion, anonymisation or restriction where the law allows it.",
+      "4": "Object to processing based on legitimate interests or to direct marketing.",
+      "5": "Withdraw consent at any time, without affecting processing already lawfully completed.",
+      "6": "Request a portable copy of eligible data in a commonly used format.",
+      "7": "Ask for human review of a significant decision made solely by automated means and explain your concerns.",
+      "8": "Complain to RentalHub and, if unresolved, to the Nigeria Data Protection Commission.",
+      "how": {
+        "body": "Body",
+        "note": "A right may have lawful limits—for example, another person’s privacy, an active transaction or dispute, fraud prevention, legal privilege, or a record we must retain. If we cannot fulfil a request, we will explain the applicable reason and complaint route.",
+        "title": "How to exercise a right"
+      },
+      "title": "Your privacy choices and legal rights"
+    },
+    "scope": {
+      "1": "1",
+      "privacy_email": "Privacy email",
+      "telephone": "Telephone",
+      "title": "Who we are and what this policy covers",
+      "website": "Website"
+    },
+    "security": {
+      "1": "Bcrypt password hashing and authenticated encryption plus a separate one-way lookup hash for NIN data.",
+      "2": "Secure/HttpOnly/SameSite browser-session controls in production, CSRF protection, CORS/CSP/HSTS/Helmet protections, request throttling and input sanitisation.",
+      "3": "Role, relationship and jurisdiction checks so administrators, lawyers, agents and providers access only authorised workflows.",
+      "4": "Authentication on protected uploads, file type/signature and size checks, evidence hashes and operational audit logs.",
+      "5": "OS biometric gates and device credential storage for supported mobile secrets, alongside application storage needed for sessions and preferences.",
+      "6": "Monitoring and diagnostic records used to investigate suspicious activity, errors and service failures.",
+      "intro": "RentalHub applies technical and organisational safeguards appropriate to the data and risk. The current application includes:",
+      "note": "No website, app or transmission is completely secure. Keep your password and device private, use a screen lock, and report a suspected compromise promptly. We assess personal-data incidents and notify the Nigeria Data Protection Commission and affected people when applicable law requires it.",
+      "title": "How we protect personal data"
+    },
+    "sharing": {
+      "intro": "We do not make every record visible to every role. Information is disclosed according to the feature, relationship, jurisdiction and permissions involved. Current recipient categories include:",
+      "note": "Provider names can change as the platform evolves. A provider is permitted to process only the information needed for its service and must be assessed and governed as required by applicable law. Sponsored content may record aggregate impression or click counts; opening a sponsor’s link takes you to a service with its own privacy policy.",
+      "title": "Who may receive your data"
+    },
+    "skip": "Skip to privacy policy",
+    "sources": {
+      "auto": {
+        "detail": "Browser/device details, IP address, session and security events, feature use, notification token, diagnostic information and transaction status are generated as the website or app operates.",
+        "title": "Automatically from the service"
+      },
+      "direct": {
+        "detail": "When you register, verify identity, create a listing, apply, book, pay, message, upload a file, contact support, apply for a role, change settings or exercise a right.",
+        "title": "Directly from you"
+      },
+      "note": "Please provide accurate information and do not upload another person’s data unless you are authorised to do so. If we need data for a contract or legal requirement and you do not provide it, the relevant account, verification, payment, property, support or booking feature may not be available.",
+      "providers": {
+        "detail": "Payment and bank-resolution results, identity-verification results, map/geocoding information, communication delivery status and records supplied by an authority or professional where permitted.",
+        "title": "From providers and lawful sources"
+      },
+      "title": "How information reaches RentalHub",
+      "user": {
+        "detail": "For example, an agent or lawyer invitation, a landlord reviewing an application, a service provider updating a booking, or another party supplying evidence in a dispute.",
+        "title": "From another authorised user"
+      }
+    },
+    "storage": {
+      "1": "RentalHub data is held in the application database, authenticated server file storage, configured cloud media storage and the systems of the processors identified above. Some mobile session, preference and cached information is also stored on your device. Data is not necessarily kept in one country.",
+      "2": "2",
+      "title": "Storage and international transfers"
+    },
+    "summary": {
+      "collect": {
+        "body": "This includes account, identity, property, booking, payment, communication and technical data described below.",
+        "title": "We collect what the service needs"
+      },
+      "control": {
+        "body": "You can ask for access, correction, deletion, restriction, portability, objection, consent withdrawal and human review.",
+        "title": "You remain in control"
+      },
+      "protection": {
+        "body": "We use access controls, hashing, encryption for NIN data, secure session controls, upload checks, audit trails and monitoring.",
+        "title": "Protection is layered"
+      },
+      "reason": {
+        "body": "We rely on contract, consent, legal duties or carefully balanced legitimate interests—not an unspecified blanket permission.",
+        "title": "Every use needs a reason"
+      }
+    },
+    "summary_section": {
+      "1": "We use personal data to provide property, rental, professional, support, recruitment, booking, payment and safety features—not simply because we have collected it.",
+      "2": "Some features cannot work without required data. Optional permissions, marketing and certain sensitive processing depend on your choice or another lawful basis explained at the point of collection.",
+      "3": "We disclose data to authorised participants and processors only when their role or the law requires it. Access is role- and workflow-based.",
+      "4": "The mobile biometric prompt unlocks a saved session through your phone’s operating system; RentalHub does not receive your fingerprint or Face ID template.",
+      "5": "You may exercise your rights through the available account controls or by contacting support. We may need to verify that the request is really yours.",
+      "title": "Privacy at a glance"
+    },
+    "toc": {
+      "automated": "Automated tools and recommendations",
+      "changes": "Policy changes",
+      "children": "Children",
+      "contact": "Contact and complaints",
+      "cookies": "Cookies and online services",
+      "data_map": "Data we collect and why",
+      "identity_payments": "Identity, biometrics and payments",
+      "lawful_bases": "Lawful bases and uses",
+      "retention": "How long we keep data",
+      "rights": "Your choices and rights",
+      "scope": "Who we are and scope",
+      "security": "How we protect data",
+      "sharing": "Who receives data",
+      "sources": "How we collect data",
+      "storage": "Storage and international transfers",
+      "summary": "Privacy at a glance"
+    }
   },
   "terms": {
     "title": "Terms of Service",
-    "body": "These terms govern use of the platform. Full legal text goes here."
+    "body": "These terms govern use of the platform. Full legal text goes here.",
+    "acceptable_use": {
+      "1": "Do not break the law, infringe rights, facilitate fraud, money laundering, unsafe housing or prohibited discrimination.",
+      "2": "Do not bypass platform fees, payment safeguards, verification, access controls, rate limits, app signing, or a suspension.",
+      "3": "Do not scrape, reverse engineer, probe, overload, automate abusive requests, introduce malicious code, or test security without written authorisation.",
+      "4": "Do not sell accounts, falsify reviews, impersonate RentalHub personnel, or use another person’s identity, bank account, documents or content without authority.",
+      "5": "Do not upload unlawful, deceptive, defamatory, obscene, dangerous or rights-infringing material.",
+      "title": "Acceptable use and prohibited conduct"
+    },
+    "acceptance": {
+      "1": "These Terms of Service (the “Terms”) form a binding agreement between you and Amana RentalHub NG (“Amana RentalHub NG”, “we”, “us” or “our”) when you access rentalhub.com.ng, install or use a Mobile Application, create an account, submit information, make a payment, or use a service that links to these Terms.",
+      "2": "If you do not agree, do not create an account or continue using the service. Additional terms shown before a particular payment, booking, subscription, recruitment application, professional service or promotion form part of these Terms for that transaction. If they conflict, the more specific terms apply to that transaction.",
+      "title": "Acceptance and scope"
+    },
+    "availability": {
+      "1": "We aim to keep Amana RentalHub NG reliable but do not promise uninterrupted availability. Maintenance, weak networks, provider outages, safety incidents, legal requirements or events beyond reasonable control may interrupt a feature.",
+      "2": "We may update the website or app to fix defects, improve security, meet legal requirements or change a feature. A mandatory security update may be required before continued use. Sideloaded Android installations normally require the user to approve installation of a new package; app-store behaviour is controlled by the store and device settings.",
+      "title": "Availability, updates and changes to features"
+    },
+    "changes_contact": {
+      "1": "1",
+      "2": "Questions, complaints and legal notices can be sent to support@rentalhub.com.ng or +234 803 060 1238. Do not include passwords, complete card details or unnecessary identity numbers in an ordinary email.",
+      "title": "Changes, notices and contact"
+    },
+    "communications": {
+      "1": "You may receive account, security, transaction, application, booking, support and administrative communications through the website, app, email, SMS, push notification or another channel you enable. You are responsible for keeping contact details current and reviewing important notices.",
+      "2": "Do not use messages, calls, files or evidence tools to threaten, harass, defraud, distribute malware, expose another person’s private data, or create false evidence. Messages, transaction records and submitted evidence may be preserved and made available to authorised participants, administrators, lawyers, regulators or courts where the workflow or law requires it.",
+      "3": "Typing, presence, delivery and read indicators are operational signals and may be delayed or inaccurate because of connectivity or device restrictions.",
+      "title": "Messages, calls, notifications and evidence"
+    },
+    "contact_heading": "Need help understanding a transaction?",
+    "contact_sub": "Contact RentalHub before sending sensitive identifiers or making a payment outside an approved workflow.",
+    "content": {
+      "1": "1",
+      "2": "Amana RentalHub’s software, branding, designs, databases, text and other platform materials are protected by intellectual-property law. These Terms grant only a limited, revocable, non-transferable right to use the service for its intended purpose. They do not transfer ownership or permit use of Amana RentalHub marks without written permission.",
+      "title": "Your content and Amana RentalHub NG intellectual property"
+    },
+    "disclaimers": {
+      "1": "Amana RentalHub NG provides the platform with reasonable care and skill. User-generated listings, advice and representations remain the responsibility of the person who supplied them. You should make proportionate checks before a property, payment or professional decision.",
+      "2": "2",
+      "3": "Nothing in this section limits a payment or service remedy expressly offered in the applicable workflow. Any assessment of responsibility will take account of the nature of the service, the amount paid, the parties’ conduct and applicable law.",
+      "title": "Fair disclaimers and responsibility"
+    },
+    "disputes": {
+      "1": "Please first use the relevant support, payment-recovery, appeal or dispute workflow so the record can be investigated. We may ask for transaction details and evidence and may facilitate communication, but we are not required to decide a private legal dispute unless the applicable service expressly assigns us that role.",
+      "2": "These Terms are governed by the laws of the Federal Republic of Nigeria. The parties should attempt good-faith resolution before court proceedings. Nothing prevents either party from seeking urgent relief or using a regulator, consumer-protection body, court or other remedy available under applicable law.",
+      "title": "Complaints, disputes and governing law"
+    },
+    "effective": "Effective {date}",
+    "effective_last_updated": "Effective and last updated {date} · rentalhub.com.ng/terms",
+    "eligibility": {
+      "1": "You must be at least 18 years old and legally able to enter the transaction you request. You must provide accurate, current information, keep it updated, protect your password and device, and promptly report suspected unauthorised access.",
+      "2": "You may act for another person, landlord, company or organisation only when you have authority to bind them. You are responsible for activity performed through your account unless it results from a security failure attributable to Amana RentalHub NG.",
+      "3": "Account roles and administrator permissions are limited to their assigned purpose and jurisdiction. You must not share an administrator account, misuse elevated access, or attempt to access another user’s records without authorisation.",
+      "title": "Eligibility, accounts and authority"
+    },
+    "fees": {
+      "1": "The amount, purpose, taxes (if any), and material conditions of a paid feature are shown before confirmation. Charges may include registration access, property access, rent, subscriptions, applications, inspections, bookings, professional services or other clearly identified services.",
+      "2": "Payments may be processed by Paystack, a participating bank or another approved provider. Amana RentalHub NG does not ask you to place full payment-card details in messages or support tickets. Payment success is subject to provider confirmation and may be delayed while a transaction is reconciled.",
+      "3": "3",
+      "circumvention": {
+        "definition": "Definition of circumvention: Prohibited circumvention behaviours include, but are not limited to:",
+        "example_1": "exchanging bank account details, phone numbers or external payment links within messages for the purpose of moving a transaction offline;",
+        "example_2": "invoicing users directly outside the application; or",
+        "example_3": "encouraging a user to cancel an application or booking on the app in order to pay by external cash, cheque or direct bank transfer.",
+        "offline": "Prohibition of offline transactions: Users (including landlords, agents, tenants and service providers) are strictly prohibited from soliciting, offering, negotiating or accepting payments outside of the Amana RentalHub NG platform for any property listing, booking or relationship established via Amana RentalHub NG.",
+        "penalty": "Penalty",
+        "routing": "Routing",
+        "title": "Exclusivity of In-App Payments and Anti-Circumvention"
+      },
+      "title": "Prices, payments, wallets and payouts"
+    },
+    "hero_sub": "The agreement governing RentalHub’s property, verification, payment, booking, professional, website and mobile-app services.",
+    "hero_tagline": "Clear rules. Fair treatment.",
+    "listings": {
+      "1": "Listings, applications, prices, photographs, ownership information and availability must be truthful and lawful. A user must not advertise a property without authority, conceal material defects, impersonate another person, discriminate unlawfully, or manipulate reviews or application decisions.",
+      "2": "Tenants should inspect a property, confirm the counterparty and review the applicable tenancy documents before committing funds. Landlords and agents must keep availability and charges current and must handle deposits, notices, maintenance, access and tenancy decisions in accordance with applicable law.",
+      "3": "Submitting an application does not guarantee acceptance or create a tenancy. A tenancy or professional engagement arises only through the applicable agreement and required confirmations between the relevant parties.",
+      "title": "Listings, applications and tenancy activity"
+    },
+    "marketplace": {
+      "1": "Amana RentalHub NG provides technology for property discovery, listings, applications, communications, payments, bookings, support and related workflows. Unless a screen expressly says otherwise, Amana RentalHub NG is not the landlord, tenant, property owner, estate agent, lawyer, bank, transporter, cleaner, fumigator, insurer or employer in a transaction between users.",
+      "2": "A landlord, agent, lawyer, service provider or other professional remains responsible for their representations, licences, advice, work, property and legal obligations. Verification badges and administrative review reduce risk but are not a guarantee of identity, title, professional competence, property condition, availability or future conduct.",
+      "title": "Amana RentalHub NG’s role and marketplace relationships"
+    },
+    "notice_prefix": "Please read these Terms together with the",
+    "notice_privacy": "Privacy Policy",
+    "notice_suffix": "and any price, cancellation or service condition shown before you confirm a transaction.",
+    "on_this_page": "On this page",
+    "print_or_save": "Print or save",
+    "privacy": {
+      "1": "The Amana RentalHub NG Privacy Policy explains what personal data we collect, why we use it, who receives it, retention, safeguards and your rights. You must use personal data obtained through Amana RentalHub NG only for the transaction and lawful purpose for which it was provided and must protect it from unauthorised access or disclosure.",
+      "2": "Report a suspected account compromise, privacy incident or platform vulnerability promptly. Do not publicly disclose sensitive exploit details before Amana RentalHub NG has had a reasonable opportunity to investigate and protect users.",
+      "title": "Privacy and security"
+    },
+    "refunds": {
+      "1": "Cancellation and refund eligibility depends on the service, work already performed, counterparty obligations, disclosed cancellation window and applicable law. The checkout or booking screen may provide specific conditions before payment.",
+      "2": "If a payment fails, is duplicated, is charged but not reflected, or the promised service is not supplied, use the payment-recovery or support workflow with the transaction reference. Do not initiate contradictory recovery requests or knowingly seek a chargeback after receiving the service.",
+      "3": "Nothing in these Terms removes a refund, remedy, warranty or cancellation right that cannot lawfully be excluded under the Federal Competition and Consumer Protection Act or other applicable law. Where a contractual rule conflicts with a non-excludable consumer right, the legal right prevails.",
+      "title": "Cancellations, refunds and payment disputes"
+    },
+    "services": {
+      "1": "Transportation, cleaning, fumigation, inspections, legal support, agents and other service workflows may involve independent providers. You must give accurate addresses, timing, safety information and instructions and provide safe, lawful access where required.",
+      "2": "A lawyer-client, agency, service or employment relationship is created only under the applicable engagement or appointment—not merely because a directory profile, invitation or matching tool appears on Amana RentalHub NG. Emergency, medical or time-critical services should be obtained from the appropriate public authority or qualified provider, not ordinary platform support.",
+      "title": "Bookings, agents, lawyers and other services"
+    },
+    "suspension": {
+      "1": "We may remove content, pause a transaction, restrict a feature, suspend or terminate an account where reasonably necessary to address fraud, safety, legal obligations, non-payment, serious or repeated breaches, or risk to users or the platform. Where appropriate, we will give notice, a reason and an opportunity to correct or appeal.",
+      "2": "You may stop using Amana RentalHub NG and request account deletion through available settings or support. Deletion does not cancel a completed transaction, erase another person’s lawful record, or require deletion of information that must be retained for payments, tax, fraud, evidence, disputes, legal claims or regulatory duties.",
+      "title": "Moderation, suspension and termination"
+    },
+    "third_parties": {
+      "1": "Maps, payment processors, identity providers, communications services, cloud storage, analytics, app stores and external websites operate under their own terms and privacy practices. Amana RentalHub NG is responsible for selecting and integrating providers with reasonable care, but is not responsible for an independent third party’s service outside Amana RentalHub’s control.",
+      "2": "Downloading an Android package outside an app store may require your device to allow installation from the selected source. Install only the file linked from rentalhub.com.ng, review the version and signing information, and do not install a file received from an unknown person.",
+      "title": "Third-party services and external links"
+    },
+    "verification": {
+      "1": "Amana RentalHub NG may require email, phone, identity-document, live-photo, liveness, role, ownership or professional verification. We may ask you to revalidate a credential where information expires, changes, conflicts, is incomplete, or presents a fraud or safety concern.",
+      "2": "You must submit only your own authentic information through the requested secure workflow. Pending, rejected or expired verification may limit features. A verification decision may be reviewed, corrected or appealed through the available support or appeal process.",
+      "3": "How identity and biometric-related data is handled is explained in the Privacy Policy. A device biometric prompt used to unlock the app is controlled by your phone’s operating system; Amana RentalHub NG does not receive the fingerprint or face template stored by your device.",
+      "title": "Identity checks and credential revalidation"
+    }
   },
   "list_property": {
     "hero": {
@@ -1016,7 +1523,10 @@
     },
     "toast": {
       "needs_landlord_account": "You need a landlord or agent account to list properties."
-    }
+    },
+    "share": "Share",
+    "share_copied": "Share copied",
+    "share_copy_failed": "Share copy failed"
   },
   "faq": {
     "hero_title_before": "Frequently Asked ",
@@ -1072,7 +1582,14 @@
     "share_twitter": "Twitter / X",
     "share_copy": "Copy Link",
     "toast_link_copied": "Link copied to clipboard",
-    "toast_copy_failed": "Could not copy link"
+    "toast_copy_failed": "Could not copy link",
+    "contact_call_label": "Contact call",
+    "contact_email_label": "Contact email",
+    "no_results_clear": "No results clear",
+    "no_results_desc": "No results",
+    "no_results_title": "No results",
+    "share": "Share",
+    "toast_copied": "Toast copied"
   },
   "how_it_works": {
     "hero_title_before": "How ",
@@ -1260,7 +1777,16 @@
     "contact_heading": "Questions About Pricing?",
     "contact_desc": "Our sales team is happy to help you find the perfect plan or create a custom enterprise solution for your portfolio.",
     "contact_email": "Email sales",
-    "contact_call": "Call us"
+    "contact_call": "Call us",
+    "plan_basic_feat_7": "Plan basic feat 7",
+    "plan_basic_feat_8": "Plan basic feat 8",
+    "plan_free_feat_6": "Plan free feat 6",
+    "plan_free_feat_7": "Plan free feat 7",
+    "plan_free_feat_8": "Plan free feat 8",
+    "share": "Share",
+    "share_section": "Share section",
+    "toast_copied": "Toast copied",
+    "toast_copy_failed": "Toast copy failed"
   },
   "landlord_guide": {
     "hero_title_before": "Landlord ",
@@ -1372,7 +1898,23 @@
     "contact_heading": "Need Help With Your Listing?",
     "contact_desc": "Our support team is here to help you every step of the way — from setting up your account to publishing your first listing.",
     "contact_email": "Email us",
-    "contact_call": "Call us"
+    "contact_call": "Call us",
+    "faq_1_a": "FAQ 1 a",
+    "faq_1_q": "FAQ 1 q",
+    "faq_2_a": "FAQ 2 a",
+    "faq_2_q": "FAQ 2 q",
+    "faq_3_a": "FAQ 3 a",
+    "faq_3_q": "FAQ 3 q",
+    "faq_4_a": "FAQ 4 a",
+    "faq_4_q": "FAQ 4 q",
+    "faq_5_a": "FAQ 5 a",
+    "faq_5_q": "FAQ 5 q",
+    "faq_6_a": "FAQ 6 a",
+    "faq_6_q": "FAQ 6 q",
+    "fix_label": "Fix",
+    "share": "Share",
+    "share_copied": "Share copied",
+    "share_copy_error": "Share copy"
   },
   "accept_agent_invite": {
     "title": "Activate Agent Access",
@@ -1401,7 +1943,10 @@
     "password_mismatch": "Passwords do not match",
     "success": "Agent access activated successfully",
     "error": "Failed to activate agent access",
-    "alt_logo": "Amana RentalHub NG"
+    "alt_logo": "Amana RentalHub NG",
+    "activated": "Activated",
+    "activation_failed": "Activation failed",
+    "consent_required": "Consent required"
   },
   "accept_lawyer_invite": {
     "title": "Secure Legal Access",
@@ -1489,7 +2034,21 @@
     "platform_error": "Error processing platform lawyer invite",
     "generic_error": "Error processing lawyer invite",
     "alt_logo": "Amana RentalHub NG",
-    "brand_text": "Rental Hub NG"
+    "brand_text": "Rental Hub NG",
+    "activate_lawyer": "Activate lawyer",
+    "activate_platform": "Activate platform",
+    "brand": "Brand",
+    "chamber_name_placeholder": "Chamber name",
+    "chamber_name_required": "Chamber name required",
+    "client_subtitle": "Client",
+    "consent_required": "Consent required",
+    "continue": "Continue",
+    "otp_sent_to": "OTP sent to",
+    "phone_placeholder": "Phone",
+    "platform_subtitle": "Platform",
+    "trust_text": "Trust",
+    "verify_activate": "Verify activate",
+    "verify_phone_title": "Verify phone"
   },
   "verify_email": {
     "verifying": "Verifying your email…",
@@ -1529,7 +2088,10 @@
     "failed": "Verification failed",
     "already_verified": "Your phone number ({{phone}}) is already verified.",
     "back_to_profile": "Back to Profile",
-    "saved_number_hint": "We will send a one-time code to your saved phone number. To use a different number, update it in your Profile first."
+    "saved_number_hint": "We will send a one-time code to your saved phone number. To use a different number, update it in your Profile first.",
+    "delivery_confirmed": "SMS delivered",
+    "delivery_failed": "SMS delivery failed",
+    "delivery_pending": "SMS delivery pending"
   },
   "verify_case": {
     "title": "Digital Evidence Verification",
@@ -1568,7 +2130,12 @@
     "status": "Status",
     "type_registration_fee": "Registration Fee",
     "type_general_platform_fee": "Platform Payment",
-    "fee": "N20,000"
+    "fee": "N20,000",
+    "enter_dispute_id": "Enter dispute ID",
+    "enter_email_pay": "Enter email pay",
+    "init_payment_failed": "Init payment failed",
+    "unable_to_start_payment": "Unable to start payment",
+    "verification_failed_confirm": "Verification failed confirm"
   },
   "subscribe": {
     "not_available": "Subscription unavailable",
@@ -1600,7 +2167,27 @@
     "activate_failed": "Could not activate subscription",
     "landlord_sub": "Landlord Monthly Subscription",
     "tenant_sub": "Tenant Monthly Subscription",
-    "balance_only": "Paid only from subscription credit and approved internal balances."
+    "balance_only": "Paid only from subscription credit and approved internal balances.",
+    "activate_monthly": "Activate monthly",
+    "activate_multiple": "Activate multiple",
+    "cleared_rent_balance": "Cleared rent balance",
+    "funding_sources": "Funding sources",
+    "insufficient_addon_balance": "Insufficient addon balance",
+    "insufficient_balance": "Insufficient balance",
+    "landlord_label": "Landlord",
+    "load_pricing_failed": "Load pricing failed",
+    "monthly_plan": "Monthly plan",
+    "monthly_price": "Monthly price",
+    "multiple_property_addon": "Multiple property addon",
+    "multiple_property_desc": "Multiple property",
+    "paid_from_credit": "Paid from credit",
+    "paystack_notice": "Paystack notice",
+    "pricing_controlled": "Pricing controlled",
+    "renew_multiple": "Renew multiple",
+    "rented_properties": "Rented properties",
+    "tenant_label": "Tenant",
+    "unavailable_desc": "Unavailable",
+    "unavailable_title": "Unavailable"
   },
   "verification_status": {
     "title": "Verification Status",
@@ -1643,7 +2230,25 @@
     "submit_success": "Credentials submitted securely. They are now awaiting super-admin review.",
     "submit_error": "Unable to submit credential revalidation.",
     "unavailable": "Status unavailable",
-    "refresh_status": "Could not load verification status. Pull down to try again."
+    "refresh_status": "Could not load verification status. Pull down to try again.",
+    "appeal_rejection": "Appeal rejection",
+    "credentials_submitted": "Credentials submitted",
+    "date_of_birth": "Date of birth",
+    "dob_error": "Enter the date of birth associated with the credential.",
+    "due": "Due",
+    "live_photo_instruction": "Live photo instruction",
+    "live_photo_required": "Live photo required",
+    "nationality_error": "Enter the nationality associated with the international passport.",
+    "nin_error": "Enter the complete 11-digit NIN requested by the administrator.",
+    "nin_placeholder": "NIN",
+    "page_desc": "Check whether your identity verification has been approved, is pending, or needs resubmission.",
+    "page_title": "Verification Status",
+    "passport_number_error": "Enter a valid 6–20 character international passport number.",
+    "pending_desc_revalidation": "Pending desc revalidation",
+    "refresh": "Refresh Status",
+    "revalidation_request": "Revalidation request",
+    "submit_credentials": "Submit credentials",
+    "submit_revalidation_error": "Submit revalidation"
   },
   "my_damage_reports": {
     "title": "Property Reports",
@@ -1658,7 +2263,11 @@
     "location_label": "Location: ",
     "type_label": "Type: ",
     "depth_label": "Depth: ",
-    "load_failed": "Failed to load property reports"
+    "load_failed": "Failed to load property reports",
+    "depth": "Depth",
+    "in_label": "in",
+    "location": "Location",
+    "type": "Type"
   },
   "my_disputes": {
     "title": "My Disputes",
@@ -1682,7 +2291,16 @@
     "page_of": "Page ",
     "of": " of ",
     "next": "Next",
-    "load_failed": "Failed to load disputes"
+    "load_failed": "Failed to load disputes",
+    "against": "Against",
+    "dismissed": "Dismissed",
+    "no_disputes_filter": "No disputes filter",
+    "open": "Open",
+    "opened_by": "Opened by",
+    "priority": "Priority",
+    "property": "Property",
+    "resolved": "Resolved",
+    "under_review": "Under review"
   },
   "payment_history": {
     "title": "Payment History",
@@ -1705,7 +2323,15 @@
     "load_failed": "Failed to load payment history",
     "page_opened": "Payment page opened in a new tab. Please complete the payment.",
     "retry_failed": "Failed to initialize payment retry",
-    "init_failed": "Payment initialization failed"
+    "init_failed": "Payment initialization failed",
+    "date": "Date",
+    "general_payment": "General payment",
+    "method": "Method",
+    "payer": "Payer",
+    "payment_for": "Payment for",
+    "payment_opened": "Payment opened",
+    "ref": "Ref",
+    "status": "Status"
   },
   "subscribed_properties": {
     "title": "Subscribed Properties",
@@ -1725,7 +2351,8 @@
     "bath_suffix": " bath",
     "unlocked_label": "Unlocked ",
     "view_details": "View details",
-    "load_failed": "Failed to load subscription data"
+    "load_failed": "Failed to load subscription data",
+    "unlocked": "Unlocked"
   },
   "area_page": {
     "loading": "Loading area page...",
@@ -1987,7 +2614,17 @@
     "attachment_fallback": "Attachment",
     "pending_status": "pending",
     "edit_failed": "Failed to edit",
-    "general_label": "General Support"
+    "general_label": "General Support",
+    "ask_transport": "Ask the transport team",
+    "closed": "Closed",
+    "conversation_failed": "Conversation failed",
+    "in_progress": "In Progress",
+    "load_tickets_failed": "Load tickets failed",
+    "open": "Open",
+    "pickup_lga": "Service local government",
+    "pickup_state": "Service state",
+    "resolved": "Resolved",
+    "transport_location_required": "Select the pickup state and local government."
   },
   "lawyers_directory": {
     "legal_coverage": "Case Support Coverage",
@@ -2023,7 +2660,12 @@
     "assigned_to": "Assigned to: ",
     "validation_error": "Please fill in both subject and description",
     "request_submitted": "Your request has been received. The team will review it and arrange the next step.",
-    "submit_error": "Could not submit request"
+    "submit_error": "Could not submit request",
+    "landlord_cases": "Landlord cases",
+    "landlord_to_tenant": "Landlord → tenant",
+    "resolved_matter": "Resolved matter",
+    "tenant_cases": "Tenant cases",
+    "tenant_to_landlord": "Tenant → landlord"
   },
   "fumigation_cleaning_booking": {
     "title": "Book Fumigation/Cleaning Service",
@@ -2138,7 +2780,68 @@
     "create_failed": "Failed to create booking",
     "not_eligible_title": "Cannot Book Service",
     "not_eligible_desc": "You are not eligible to book fumigation/cleaning for this property",
-    "return_dashboard": "Return to Dashboard"
+    "return_dashboard": "Return to Dashboard",
+    "addon_duration": "Addon duration",
+    "bath": "Bath",
+    "bed": "Bed",
+    "booking_created": "Booking created",
+    "booking_date": "Booking date",
+    "cannot_book_title": "Cannot book",
+    "category_cleaning": "Category cleaning",
+    "category_deep_cleaning": "Category deep cleaning",
+    "category_fumigation": "Category fumigation",
+    "category_other": "Category other",
+    "complete_required": "Complete required",
+    "complete_steps_first": "Complete steps first",
+    "condition_help": "Condition help",
+    "date": "Date",
+    "fully_booked": "Fully booked",
+    "info_accessible": "Info accessible",
+    "info_advance_booking": "Info advance booking",
+    "info_arrival_window": "Info arrival window",
+    "info_cancellation_fee": "Info cancellation fee",
+    "info_payment_required": "Info payment required",
+    "instructions_help": "Instructions help",
+    "mon_sat_hours": "Mon sat hours",
+    "num_rooms": "Num rooms",
+    "page_subtitle": "Page",
+    "page_title": "Book Fumigation/Cleaning Service",
+    "preferred_time": "Preferred time",
+    "price_calc_failed": "Price calc failed",
+    "proceed_to_payment": "Proceed to payment",
+    "property_condition": "Property condition",
+    "property_size": "Property size",
+    "return_to_dashboard": "Return to dashboard",
+    "review_payment": "Review payment",
+    "rooms": "Rooms",
+    "rooms_help": "Rooms help",
+    "safety_info": "Safety info",
+    "safety_trained": "Safety trained",
+    "select_date_time": "Select date time",
+    "service": "Service",
+    "service_summary": "Service summary",
+    "size_help": "Size help",
+    "special_instructions": "Special instructions",
+    "specific_time": "Specific time",
+    "sqm": "Sqm",
+    "step1": "Step1",
+    "step2": "Step2",
+    "step3": "Step3",
+    "step4": "Step4",
+    "step5": "Step5",
+    "step6": "Step6",
+    "time": "Time",
+    "time_0800": "Time 0800",
+    "time_0900": "Time 0900",
+    "time_1000": "Time 1000",
+    "time_1100": "Time 1100",
+    "time_1200": "Time 1200",
+    "time_1300": "Time 1300",
+    "time_1400": "Time 1400",
+    "time_1500": "Time 1500",
+    "time_1600": "Time 1600",
+    "time_1700": "Time 1700",
+    "your_property": "Your property"
   },
   "fumigation_cleaning_booking_details": {
     "title": "Booking Details",
@@ -2233,7 +2936,26 @@
     "cancelled": "Booking cancelled successfully",
     "cancel_failed": "Failed to cancel booking",
     "reschedule_soon": "Rescheduling feature coming soon",
-    "na": "N/A"
+    "na": "N/A",
+    "am": "Am",
+    "back_to_bookings": "Back to bookings",
+    "by": "By",
+    "cancel_confirm": "Cancel confirm",
+    "cancel_reason": "Cancel reason",
+    "cancelled_success": "Cancelled",
+    "completed": "Completed",
+    "confirm_cancellation": "Confirm cancellation",
+    "mon_sat_hours": "Mon sat hours",
+    "not_found": "Not found",
+    "not_found_message": "Not found",
+    "note_post_service": "Note post service",
+    "note_report_issues": "Note report issues",
+    "page_title": "Booking Details",
+    "payment": "Payment",
+    "pending": "Pending",
+    "pm": "Pm",
+    "reschedule_coming": "Reschedule coming",
+    "view_my_bookings": "View my bookings"
   },
   "fumigation_cleaning_bookings": {
     "title": "My Fumigation/Cleaning Bookings",
@@ -2391,7 +3113,49 @@
     "cleaning_service": "Cleaning Service",
     "deep_cleaning_service": "Deep Cleaning Service",
     "service_fallback": "Service",
-    "na": "N/A"
+    "na": "N/A",
+    "bank_feature_1": "Bank feature 1",
+    "bank_feature_2": "Bank feature 2",
+    "bank_feature_3": "Bank feature 3",
+    "booking_not_found": "Booking not found",
+    "booking_not_found_msg": "Booking not found msg",
+    "booking_not_found_title": "Booking not found",
+    "certified_safe": "Certified safe",
+    "click_if_not_redirected": "Click if not redirected",
+    "complete_payment_desc": "Complete payment",
+    "complete_payment_title": "Complete payment",
+    "condition": "Condition",
+    "hours_value": "Hours value",
+    "included_1": "Included 1",
+    "included_2": "Included 2",
+    "included_3": "Included 3",
+    "included_4": "Included 4",
+    "included_5": "Included 5",
+    "instructions": "Instructions",
+    "manual_coming_soon": "Manual coming soon",
+    "manual_transfer": "Manual transfer",
+    "payment_required_desc": "Payment required",
+    "payment_required_title": "Payment required",
+    "paystack_feature_1": "Paystack feature 1",
+    "paystack_feature_2": "Paystack feature 2",
+    "paystack_feature_3": "Paystack feature 3",
+    "paystack_methods": "Paystack methods",
+    "redirecting_desc": "Redirecting",
+    "redirecting_title": "Redirecting",
+    "rooms": "Rooms",
+    "safety_notice_desc": "Safety notice",
+    "service_cleaning": "Service cleaning",
+    "service_deep_cleaning": "Service deep cleaning",
+    "service_default": "Service default",
+    "service_fumigation": "Service fumigation",
+    "service_support": "Service support",
+    "size": "Size",
+    "sqm": "Sqm",
+    "term_full_payment": "Term full payment",
+    "term_refunds": "Term refunds",
+    "time": "Time",
+    "view_booking_details": "View booking details",
+    "whats_included": "Whats included"
   },
   "transportation_booking": {
     "title": "Book Transportation",
@@ -2465,7 +3229,45 @@
     "create_failed": "Failed to create booking",
     "not_eligible_title": "Cannot Book Transportation",
     "not_eligible_desc": "You are not eligible to book transportation for this property",
-    "return_dashboard": "Return to Dashboard"
+    "return_dashboard": "Return to Dashboard",
+    "bed_bath": "Bed bath",
+    "booking_date": "Booking date",
+    "cannot_book_title": "Cannot book",
+    "created_success": "Created",
+    "destination_address": "Destination address",
+    "distance_hint": "Distance",
+    "eligibility_status": "Eligibility status",
+    "estimated_distance": "Estimated distance",
+    "failed_calc_price": "Failed calc price",
+    "failed_create": "Failed create",
+    "failed_create_booking": "Failed create booking",
+    "failed_load_services": "Failed load services",
+    "fill_in": "Fill in",
+    "items_to_move": "Items to move",
+    "not_eligible_label": "Not eligible",
+    "note_24h": "Note 24h",
+    "note_cancel": "Note cancel",
+    "note_driver": "Note driver",
+    "page_subtitle": "Page",
+    "page_title": "Book Transportation",
+    "pickup_address": "Pickup address",
+    "preferred_time": "Preferred time",
+    "property_address": "Property address",
+    "provider_info": "Provider info",
+    "select_service_title": "Select service",
+    "special_placeholder": "Special",
+    "special_requirements": "Special requirements",
+    "time_0800": "Time 0800",
+    "time_0900": "Time 0900",
+    "time_1000": "Time 1000",
+    "time_1100": "Time 1100",
+    "time_1200": "Time 1200",
+    "time_1300": "Time 1300",
+    "time_1400": "Time 1400",
+    "time_1500": "Time 1500",
+    "time_1600": "Time 1600",
+    "total_price_label": "Total price",
+    "your_new_property": "Your new property"
   },
   "transportation_booking_details": {
     "title": "Booking Details",
@@ -2536,7 +3338,11 @@
     "access_denied": "Access denied",
     "load_failed": "Failed to load booking details",
     "cancelled": "Booking cancelled successfully",
-    "cancel_failed": "Failed to cancel booking"
+    "cancel_failed": "Failed to cancel booking",
+    "failed_load": "Failed load",
+    "not_found": "Not found",
+    "not_found_msg": "Not found msg",
+    "view_all_bookings": "View all bookings"
   },
   "transportation_bookings": {
     "title": "My Transportation Bookings",
@@ -2581,7 +3387,25 @@
     "load_failed": "Failed to load transportation bookings",
     "na": "N/A",
     "cancelled": "Booking cancelled successfully",
-    "cancel_failed": "Failed to cancel booking"
+    "cancel_failed": "Failed to cancel booking",
+    "actions": "Actions",
+    "booking_policies": "Booking policies",
+    "cancel_message": "Cancel",
+    "cancel_title": "Cancel",
+    "cancel_warning": "Cancel warning",
+    "filter_by_status": "Filter by status",
+    "need_reschedule": "Need reschedule",
+    "no_bookings_all": "No bookings all",
+    "no_bookings_filter": "No bookings filter",
+    "no_bookings_title": "No bookings",
+    "payment_issues_desc": "Payment issues",
+    "policy_1": "Policy 1",
+    "policy_2": "Policy 2",
+    "policy_3": "Policy 3",
+    "price_payment": "Price payment",
+    "schedule": "Schedule",
+    "service_property": "Service property",
+    "status": "Status"
   },
   "transportation_payment": {
     "title": "Complete Payment",
@@ -2663,7 +3487,41 @@
     "load_failed": "Failed to load booking details",
     "init_failed": "Failed to initialize payment",
     "manual_soon": "Manual payment option coming soon",
-    "na": "N/A"
+    "na": "N/A",
+    "at": "At",
+    "bank_feature_1": "Bank feature 1",
+    "bank_feature_2": "Bank feature 2",
+    "bank_feature_3": "Bank feature 3",
+    "booking_not_found": "Booking not found",
+    "booking_not_found_msg": "Booking not found msg",
+    "booking_not_found_title": "Booking not found",
+    "click_if_not_redirected": "Click if not redirected",
+    "complete_payment_desc": "Complete payment",
+    "complete_payment_title": "Complete payment",
+    "distance_label": "Distance",
+    "hours_value": "Hours value",
+    "included_1": "Included 1",
+    "included_2": "Included 2",
+    "included_3": "Included 3",
+    "included_4": "Included 4",
+    "included_5": "Included 5",
+    "manual_coming_soon": "Manual coming soon",
+    "manual_transfer": "Manual transfer",
+    "payment_required_desc": "Payment required",
+    "payment_required_title": "Payment required",
+    "paystack_feature_1": "Paystack feature 1",
+    "paystack_feature_2": "Paystack feature 2",
+    "paystack_feature_3": "Paystack feature 3",
+    "paystack_methods": "Paystack methods",
+    "provider": "Provider",
+    "redirecting_desc": "Redirecting",
+    "redirecting_title": "Redirecting",
+    "security_notice_desc": "Security notice",
+    "service_support": "Service support",
+    "term_full_payment": "Term full payment",
+    "term_refunds": "Term refunds",
+    "view_booking_details": "View booking details",
+    "whats_included": "Whats included"
   },
   "agent_dashboard": {
     "title": "Agent Workspace",
@@ -2726,7 +3584,23 @@
     "load_failed": "Failed to load agent dashboard",
     "migration_required": "Please select target state and provide reason",
     "migration_submitted": "Migration request submitted",
-    "migration_failed": "Failed to submit migration request"
+    "migration_failed": "Failed to submit migration request",
+    "failed_load": "Failed load",
+    "no_assignment_title": "No assignment",
+    "perm_disputes": "Perm disputes",
+    "perm_finances": "Perm finances",
+    "perm_legal": "Perm legal",
+    "perm_maintenance": "Perm maintenance",
+    "perm_manage_properties": "Perm manage properties",
+    "permissions_footer": "Permissions footer",
+    "permissions_note": "Permissions",
+    "reason_placeholder": "Reason",
+    "requests_submitted": "Requests submitted",
+    "select_state_reason": "Select state reason",
+    "select_target_state": "Select target state",
+    "state_locked": "State locked",
+    "state_migration_title": "State migration",
+    "supporting_landlord": "Supporting landlord"
   },
   "agent_earnings": {
     "title": "Your Earnings",
@@ -2761,7 +3635,13 @@
     "col_description": "Description",
     "credit_symbol": "+",
     "debit_symbol": "-",
-    "load_failed": "Failed to load earnings data"
+    "load_failed": "Failed to load earnings data",
+    "commission_dashboard": "Commission dashboard",
+    "commission_history": "Commission history",
+    "failed_load": "Failed load",
+    "no_commission_history": "No commission history",
+    "track_commissions": "Track commissions",
+    "your_earnings": "Your earnings"
   },
   "agent_withdrawal": {
     "title": "Withdrawal Requests",
@@ -2798,7 +3678,17 @@
     "status_approved": "Approved",
     "status_processing": "Processing",
     "status_completed": "Completed",
-    "status_rejected": "Rejected"
+    "status_rejected": "Rejected",
+    "consent_label": "I confirm I am requesting this withdrawal and understand the funds will be sent to my registered bank details.",
+    "consent_required": "Please confirm the withdrawal request to continue.",
+    "failed_load": "Failed load",
+    "landlord_id_placeholder": "Landlord ID",
+    "request_withdrawal": "Request withdrawal",
+    "requested": "Requested",
+    "select_landlord_label": "Select landlord",
+    "submit_request": "Submit request",
+    "subtitle": "Request payouts for your earned commissions",
+    "valid_amount": "Valid amount"
   },
   "lawyer_dashboard": {
     "title": "Lawyer Dashboard",
@@ -3257,7 +4147,9 @@
       "languages": "Language adoption",
       "users_lower": "users",
       "no_language_data": "No language data is available yet.",
-      "problem_count_sr": "{{count}} problem steps detected."
+      "problem_count_sr": "{{count}} problem steps detected.",
+      "legacy": "Legacy",
+      "mobile_apps": "Mobile apps"
     },
     "titles": {
       "tenant_1": "Your Properties",
@@ -3396,6 +4288,9 @@
       "super_fumigation_operations": "Govern national service delivery",
       "recruitment_operations": "Run the recruitment workflow",
       "super_admin_operations": "Run platform-wide operations"
+    },
+    "music": {
+      "nav_label": "Tour Music"
     }
   },
   "register": {
@@ -3735,7 +4630,39 @@
     "loading_locations": "Loading local government areas…",
     "location_error": "Could not load locations. Choose the state again to retry.",
     "service_area_control_hint": "Choose where you want to serve. Only areas opened by the recruitment team accept applications.",
-    "service_area_closed": "Applications are not open in this state yet. You can choose an open area or return later."
+    "service_area_closed": "Applications are not open in this state yet. You can choose an open area or return later.",
+    "language_choose": "Choose a language",
+    "language_level": "Choose your level",
+    "language_rule": "Select 2 to 5 languages, including Nigerian Pidgin. Give honest skill levels. Recruitment will check them.",
+    "language_search": "Search languages",
+    "no_opportunities": "No opportunities",
+    "opportunities_title": "Opportunities",
+    "opportunity_type": "Opportunity type",
+    "opportunity_volunteer": "Volunteer",
+    "optional_cv": "Optional CV",
+    "portal_intro": "Portal intro",
+    "share_on_whatsapp": "Share on WhatsApp",
+    "share_role_whatsapp_aria": "Share role WhatsApp",
+    "skills_volunteer_placeholder": "Skills volunteer",
+    "upload_documents": "Upload documents",
+    "volunteer_availability": "Volunteer availability",
+    "volunteer_confirmation": "Volunteer confirmation",
+    "volunteer_experience_welcome": "Volunteer experience welcome",
+    "volunteer_fields_required": "Volunteer fields required",
+    "volunteer_free": "Volunteer free",
+    "volunteer_motivation": "Volunteer motivation",
+    "volunteer_no_degree": "Volunteer no degree",
+    "volunteer_notice": "Volunteer notice",
+    "volunteer_open_to_all": "Volunteer open to all",
+    "volunteer_received": "Volunteer received",
+    "volunteer_selection_notice": "Volunteer selection notice",
+    "language_oral": "Speaking / understanding (or signing)",
+    "language_written": "Reading / writing",
+    "level_none": "Not yet",
+    "level_basic": "Basic — simple words and sentences",
+    "level_conversational": "Conversational — everyday discussions",
+    "level_fluent": "Fluent — detailed explanations",
+    "opportunity_employment": "Employment"
   },
   "widget": {
     "support_title": "Amana RentalHub NG Support",
@@ -3799,7 +4726,9 @@
     "reconnecting": "Reconnecting...",
     "send_message": "Send message",
     "start_conversation_btn": "Start conversation",
-    "lookup": "Check Tickets Status"
+    "lookup": "Check Tickets Status",
+    "guest_access_expired": "Secure access to this ticket has expired. Start a new request if you still need help.",
+    "secure_ticket_device_only": "For your security, guest tickets can only be reopened on the device where they were created."
   },
   "wallet_fund": {
     "title": "Fund Wallet",
@@ -3830,7 +4759,8 @@
       "withdrawal": "Withdrawal",
       "general": "General",
       "transaction": "Transaction"
-    }
+    },
+    "choose_method": "Choose how to pay"
   },
   "wallet_withdraw": {
     "title": "Withdraw Funds",
@@ -3859,7 +4789,8 @@
     "step_requested": "Requested",
     "step_reviewed": "Reviewed",
     "step_processed": "Processed",
-    "fund_link": "Need to fund wallet first? Open Fund Wallet"
+    "fund_link": "Need to fund wallet first? Open Fund Wallet",
+    "reason": "Reason"
   },
   "damage": {
     "button_label": "Property Maintenance Assessment"
@@ -3985,7 +4916,13 @@
     "year": "year",
     "month": "month",
     "apply_now": "Apply Now",
-    "view_details": "View Details"
+    "view_details": "View Details",
+    "bath_short": "Bath",
+    "bathrooms": "Bathrooms",
+    "bed_short": "Bed",
+    "bedrooms": "Bedrooms",
+    "park_short": "Park",
+    "parking": "Parking spaces"
   },
   "property_filters": {
     "title": "Filter Properties",
@@ -4012,7 +4949,9 @@
     "type_land": "Land",
     "type_shop": "Shop",
     "type_office": "Office Space",
-    "type_warehouse": "Warehouse"
+    "type_warehouse": "Warehouse",
+    "features_hint": "Only properties where the landlord confirmed these features will match.",
+    "must_have_features": "Must-have features"
   },
   "fumigation_wizard": {
     "only_tenants": "Only tenants can book fumigation/cleaning services",
@@ -4501,7 +5440,18 @@
   "map_picker": {
     "load_error": "Failed to load Google Maps.",
     "loading": "Loading map…",
-    "hint": "Click on the map to set the property location."
+    "hint": "Click on the map to set the property location.",
+    "accuracy_metres": "GPS accuracy is approximately {{metres}} metres. Confirm the pin is on the property.",
+    "accuracy_note": "Confirm the pin is on the property; GPS may be approximate.",
+    "current_location_note": "Use current location only when you are physically at the property.",
+    "geolocation_unavailable": "Current location is not available in this browser.",
+    "latitude": "Latitude",
+    "location_denied": "Location access was denied. Allow it in your browser settings, or choose the pin manually.",
+    "location_error": "Could not determine your location. Retry or choose the pin manually.",
+    "location_loading": "Finding your location…",
+    "location_timeout": "Could not get your location in time. Retry or choose the pin manually.",
+    "longitude": "Longitude",
+    "use_current_location": "Use my current location"
   },
   "dispute_qr": {
     "title": "Evidence Verification QR",
@@ -4541,7 +5491,8 @@
     "header": "Share Listing",
     "copy_success": "Property link copied",
     "copy_error": "Unable to copy property link right now",
-    "share_error": "Unable to open the share sheet right now"
+    "share_error": "Unable to open the share sheet right now",
+    "verified_in": "Verified rental home in {{state}}"
   },
   "modal": {
     "close": "Close"
@@ -4609,7 +5560,9 @@
     "captured_property_alt": "Captured property photo {{number}}",
     "remove_property_photo": "Remove photo {{number}}",
     "clear_captured_photos": "Clear captured photos",
-    "no_property_photo_captured": "No property photo captured yet"
+    "no_property_photo_captured": "No property photo captured yet",
+    "next_shot": "Shot {{number}} of {{max}}",
+    "retry_verification": "Retry verification"
   },
   "live_passport_capture": {
     "could_not_access_camera": "Could not access the camera. Please allow camera permissions and try again.",
@@ -4659,7 +5612,20 @@
     "camera_on_button": "Turn camera on",
     "stop_share": "Stop sharing",
     "share_screen": "Share screen",
-    "end_call": "End Call"
+    "end_call": "End Call",
+    "add_button": "Add",
+    "add_user": "Add participant",
+    "duration": "Call duration {{duration}}",
+    "invite_person": "Invite",
+    "inviting_person": "Inviting…",
+    "loading_people": "Looking for eligible people…",
+    "no_eligible_people": "No eligible people match your search.",
+    "people_unavailable": "Could not load eligible people.",
+    "retry_people": "Try again",
+    "room_full": "This call is full.",
+    "search_participant": "Search eligible people by name",
+    "user_id_placeholder": "User ID to add",
+    "weak_connection": "Weak connection. Turn off your camera for clearer audio."
   },
   "call_notification": {
     "call_window": "Call notification",
@@ -4681,7 +5647,9 @@
     "accept": "Accept",
     "reject": "Reject",
     "cancel": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "reaching_receiver": "Connecting to the receiver…",
+    "receiver_ringing": "Ringing…"
   },
   "online_status": {
     "online": "Online",
@@ -4758,7 +5726,14 @@
     "situation_no": "No, same place",
     "situation_moved": "Yes, I moved — start fresh",
     "situation_note": "If you start fresh, your old answers are permanently discarded and never used in analysis.",
-    "continue_existing": "Continue with my saved answers"
+    "continue_existing": "Continue with my saved answers",
+    "dup_anyway": "Record anyway",
+    "dup_cancel": "Cancel",
+    "dup_code": "Reference",
+    "dup_retick": "Tick the security box again, then press Finish to record anyway.",
+    "dup_title": "This number was already recorded recently.",
+    "welcome_back": "Welcome back — continue where you left off.",
+    "welcome_back_sub": "Your earlier answers have been saved on this device."
   },
   "marketing_agent": {
     "title": "Marketing Agent Dashboard",
@@ -4817,7 +5792,23 @@
     "gate_email_invalid": "Please enter a valid email address.",
     "gate_start": "Start the survey",
     "gate_skip": "Continue without email",
-    "gate_google_hint": "Prefer Google? Use the sign-in button above and your email will be filled in automatically."
+    "gate_google_hint": "Prefer Google? Use the sign-in button above and your email will be filled in automatically.",
+    "boundary_note": "Location note: eligibility is verified with GPS against official local-government boundaries. If you are near an area boundary, normal phone GPS error can put you just outside and lock you out — step away from the line and retry.",
+    "closed_body": "This survey is not currently open. Please check back later.",
+    "closed_title": "Survey closed",
+    "disabled_body": "The survey is not accepting responses right now. Please check back later.",
+    "disabled_title": "This survey is currently closed",
+    "door_checking": "Checking...",
+    "door_expired": "The security check expired. Please tick the box again.",
+    "door_failed": "Security check failed. Please try again.",
+    "gate_body2": "Your email is required and lets us send you the results. Use your Google account and we’ll fill it in for you.",
+    "gate_email_required": "An email address is required to continue.",
+    "gate_name": "Full name",
+    "gate_name_ph": "Your name",
+    "gate_ok": "You’re all set — choose your account type to begin.",
+    "gate_title2": "Let’s start with your email",
+    "loc_boundary": "Your device is outside the enabled survey boundary. Eligibility is checked against official local-government lines — if you are right on the boundary, normal GPS error can place you just outside. Retry from a clearer spot, or contact the survey team if you believe you qualify.",
+    "watching": "Keep this page open — we are watching your location and will let you in automatically once you are inside the survey area."
   },
   "nigeria_page": {
     "load_failed": "Could not load Nigerian property data. Please try again.",
@@ -4853,7 +5844,8 @@
     "close": "Close",
     "loading": "Loading…",
     "additional": "Additional details",
-    "withdraw_failed": "Unable to withdraw update."
+    "withdraw_failed": "Unable to withdraw update.",
+    "fix_resubmit": "Fix and resubmit"
   },
   "supportChannel": {
     "label": "Continue on WhatsApp",
@@ -4929,5 +5921,212 @@
     "name_fallback": "Zonal Lawyer",
     "profile_label": "Zonal Lawyer Profile",
     "role_pill_label": "Zonal Lawyer"
+  },
+  "app_landing": {
+    "app_store": "App Store",
+    "badge": "Nigeria",
+    "chat_on": "Chat on",
+    "chat_on_whatsapp": "Chat on WhatsApp",
+    "cta_heading": "Ready to find your next home?",
+    "cta_sub": "Join thousands of Nigerians who are already renting smarter with RentalHub.",
+    "download_on": "Download on the",
+    "feature_dispute_desc": "Legal support and dispute resolution built right into the platform.",
+    "feature_dispute_title": "Dispute Resolution",
+    "feature_reviews_desc": "Read honest reviews from people who actually live in the property.",
+    "feature_reviews_title": "Real Tenant Reviews",
+    "feature_secure_desc": "Pay rent, deposits, and service fees directly through the app — fully encrypted.",
+    "feature_secure_title": "Secure Payments",
+    "feature_states_desc": "From Lagos to Abuja, Rivers to Kano — find properties across Nigeria.",
+    "feature_states_title": "36 States Covered",
+    "feature_support_desc": "Built-in support system with real agents ready to help you at any time.",
+    "feature_support_title": "24/7 Support",
+    "feature_verified_desc": "Every property is inspected and verified before it goes live. No fake agents, no scams.",
+    "feature_verified_title": "Verified Listings",
+    "free_download": "Free to download",
+    "get_it_on": "Get it on",
+    "google_play": "Google Play",
+    "hero_confidence": "Confidence.",
+    "hero_prefix": "Rent with",
+    "hero_sub": "Find verified properties, pay securely, and settle into your next home — all from one trusted app.",
+    "how_heading": "Three steps to your next home",
+    "how_it_works": "How It Works",
+    "no_hidden_fees": "No hidden fees",
+    "sign_up_free": "Sign Up Free",
+    "stat_landlords": "Trusted Landlords",
+    "stat_properties": "Verified Properties",
+    "stat_states": "States Covered",
+    "stat_tenants": "Happy Tenants",
+    "step": "Step",
+    "step_move_in": "Move In",
+    "step_move_in_desc": "Pay securely through the app and get your keys.",
+    "step_search": "Search",
+    "step_search_desc": "Browse verified listings by location, price, and property type.",
+    "step_verify": "Verify",
+    "step_verify_desc": "Check tenant reviews, property details, and agent ratings.",
+    "testimonial_1": "I found my current apartment through RentalHub. The verification badge gave me the confidence to pay — and it was exactly as described.",
+    "testimonial_2": "As a landlord, I love that only serious tenants reach out. The platform filters out the noise and I get quality applications.",
+    "testimonial_3": "The secure payment system means I never have to worry about handing cash to agents. Everything is tracked and receipts are generated automatically.",
+    "testimonial_role_landlord_abuja": "Landlord, Abuja",
+    "testimonial_role_tenant_lagos": "Tenant, Lagos",
+    "testimonial_role_tenant_rivers": "Tenant, Rivers",
+    "testimonials_heading": "Trusted by thousands",
+    "what_people_say": "What People Say",
+    "whatsapp": "WhatsApp",
+    "why_heading": "Everything you need to rent safely",
+    "why_rentalhub": "Why RentalHub",
+    "why_sub": "We built RentalHub to solve the biggest problems Nigerians face when renting homes."
+  },
+  "dashboardUx": {
+    "above_budget": "Above budget",
+    "accept_counter": "Accept counter",
+    "accept_tenant_offer": "Accept tenant offer",
+    "action_failed": "Action failed",
+    "agent_fee": "Agent fee",
+    "agreement_fee": "Agreement fee",
+    "application_approved": "Application approved",
+    "application_rejected": "Application rejected",
+    "application_status": "Application status",
+    "approve_application": "Approve application",
+    "approving": "Approving",
+    "assigned_landlord_notice": "Assigned landlord notice",
+    "available_withdraw": "Available withdraw",
+    "browse_properties": "Browse properties",
+    "calculate": "Calculate",
+    "calculating": "Calculating",
+    "calculation_failed": "Calculation failed",
+    "calculator_unreachable": "Calculator unreachable",
+    "caution_deposit": "Caution deposit",
+    "counter_accepted": "Counter accepted",
+    "counter_rejected": "Counter rejected",
+    "counter_rent": "Counter rent",
+    "counter_sent": "Counter sent",
+    "create_savings": "Create savings",
+    "current_counter": "Current counter",
+    "current_rent": "Current rent",
+    "enter_amount_prompt": "Enter amount prompt",
+    "enter_rent": "Enter rent",
+    "fits_budget": "Fits budget",
+    "grace_requests": "Grace requests",
+    "landlord_actions": "Landlord actions",
+    "legal_fee": "Legal fee",
+    "listed_rent": "Listed rent",
+    "loading_details": "Loading details",
+    "money_day_one": "Money day one",
+    "monthly_equivalent_yearly": "Monthly equivalent yearly",
+    "monthly_income": "Monthly income",
+    "monthly_rent": "Monthly rent",
+    "months_until_due": "Months until due",
+    "months_until_due_hint": "Months until due",
+    "move_in_total": "Move in total",
+    "negotiation": "Negotiation",
+    "negotiation_history": "Negotiation history",
+    "no_counter": "No counter",
+    "no_events": "No events",
+    "no_offer": "No offer",
+    "offer_control": "Offer control",
+    "offer_sent": "Offer sent",
+    "open_negotiation": "Open negotiation",
+    "optional_note": "Optional",
+    "per_month": "Per month",
+    "per_year": "Per year",
+    "property": "Property",
+    "property_location": "Property location",
+    "refund_requests": "Refund requests",
+    "registration_prefill": "Registration prefill",
+    "reject_application": "Reject application",
+    "reject_counter": "Reject counter",
+    "rejecting": "Rejecting",
+    "rent_amount": "Rent amount",
+    "rent_calculator_heading": "Rent calculator",
+    "rent_calculator_intro": "Rent calculator intro",
+    "rent_calculator_title": "Rent calculator",
+    "rent_details": "Rent details",
+    "rent_details_subtitle": "Rent details",
+    "rent_per": "Rent per",
+    "rent_savings": "Rent savings",
+    "rent_share": "Rent share",
+    "rent_share_hint": "Rent share",
+    "saved_properties": "Saved properties",
+    "saving": "Saving",
+    "send_counter": "Send counter",
+    "send_offer": "Send offer",
+    "sending": "Sending",
+    "service_charge": "Service charge",
+    "status_agreed": "Status agreed",
+    "subscription": "Subscription",
+    "tenant_offer_accepted": "Tenant offer accepted",
+    "tenant_proposed": "Tenant proposed",
+    "upfront_months": "Upfront months",
+    "upfront_summary": "Upfront summary",
+    "usual_fees": "Usual fees",
+    "withdrawal_notice": "Withdrawal notice",
+    "yearly_due_hint": "Yearly due"
+  },
+  "legalCases": {
+    "assistance": "Assistance",
+    "assistance_intro": "Assistance intro",
+    "assistance_title": "Assistance",
+    "coverage_active": "Coverage active",
+    "coverage_active_desc": "Coverage active",
+    "coverage_enquiry": "Coverage enquiry",
+    "coverage_required": "Coverage required",
+    "coverage_required_desc": "Coverage required",
+    "empty": "Empty",
+    "error": "Error",
+    "intro": "Intro",
+    "privacy": "Privacy",
+    "recent": "Recent",
+    "request": "Request",
+    "resolved": "Resolved",
+    "retry": "Retry",
+    "title": "Title"
+  },
+  "live_property_clip": {
+    "clear_clips": "Clear recorded clips",
+    "clip_help": "Record up to {{max}} short clips. They are slowed down and added to your automatic tour video.",
+    "clip_number": "Clip {{number}}",
+    "clips_captured": "{{count}}/{{max}} clips recorded",
+    "max_clips_reached": "You can record up to {{max}} property clips.",
+    "no_clips": "No clips yet. Clips are optional but make the tour video move.",
+    "open_camera": "Open clip camera",
+    "open_camera_first": "Open the camera before recording.",
+    "property_clips": "Property Clips (optional)",
+    "record": "Record clip",
+    "record_failed": "Could not record the clip. Please try again.",
+    "recorder_unsupported": "Clip recording is not supported on this browser. Use the app or a newer browser.",
+    "recording": "Recording",
+    "remove_clip": "Remove clip {{number}}",
+    "stop": "Stop",
+    "too_short": "That clip was too short. Hold the record button for a moment."
+  },
+  "mfa_challenge": {
+    "body": "Enter the 6-digit code from your authenticator app (e.g. Google Authenticator) to unlock this screen.",
+    "cancel": "Not now",
+    "retry": "That code was not accepted. Codes change every 30 seconds, so try the next one.",
+    "subtitle": "This screen is protected by two-factor authentication.",
+    "title": "Two-factor check",
+    "unlock": "Unlock"
+  },
+  "qr": {
+    "app_store": "App Store",
+    "back_to_home": "Back to Home",
+    "footer": "rentalhub.com.ng — Nigeria",
+    "google_play": "Google Play",
+    "or_visit": "Or visit:",
+    "point_camera": "Point your phone camera at the QR code below",
+    "print_page": "Print this page",
+    "scan_to_download": "Scan to Download",
+    "step1": "Open your phone camera or QR scanner app",
+    "step2": "Point it at the QR code above",
+    "step3": "Tap the link that appears to download the app"
+  },
+  "registrationDraft": {
+    "password_length_bytes": "Password length bytes",
+    "password_placeholder": "Password",
+    "password_rule": "Password rule"
+  },
+  "wallet": {
+    "receipt": "Receipt",
+    "view_receipt": "View receipt"
   }
 }
