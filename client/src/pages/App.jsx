@@ -1,9 +1,9 @@
-const PropertyProtection = React.lazy(() => import('./PropertyProtection'));
-import WhatsAppSupport from './admin/WhatsAppSupport';
-import BackgroundJobs from './admin/BackgroundJobs';
-const SupportLanguages = React.lazy(() => import('./admin/SupportLanguages'));
-import AdminConduct from './admin/AdminConduct';
 import React, { Suspense, useEffect, useRef, useState } from 'react';
+const PropertyProtection = React.lazy(() => import('./PropertyProtection'));
+const WhatsAppSupport = React.lazy(() => import('./admin/WhatsAppSupport'));
+const BackgroundJobs = React.lazy(() => import('./admin/BackgroundJobs'));
+const SupportLanguages = React.lazy(() => import('./admin/SupportLanguages'));
+const AdminConduct = React.lazy(() => import('./admin/AdminConduct'));
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from 'react-query';
 import { ToastContainer } from 'react-toastify';
@@ -24,15 +24,15 @@ import { getDashboardPathForUser, normalizeUserRole } from '../utils/roleDashboa
 
 import Header from '../components/common/Header';
 import Footer from '../components/common/Footer';
-import TourManager from '../components/tour/TourManager';
-import LiveRatingFlyIn from '../components/ratings/LiveRatingFlyIn';
-import PlatformRatingPrompt from '../components/ratings/PlatformRatingPrompt';
+const TourManager = React.lazy(() => import('../components/tour/TourManager'));
+const LiveRatingFlyIn = React.lazy(() => import('../components/ratings/LiveRatingFlyIn'));
+const PlatformRatingPrompt = React.lazy(() => import('../components/ratings/PlatformRatingPrompt'));
 
 
 import Home from './Home';
-import Login from './Login';
-import CustomerGoogleSignIn from './CustomerGoogleSignIn';
-import Register from './Register';
+const Login = React.lazy(() => import('./Login'));
+const CustomerGoogleSignIn = React.lazy(() => import('./CustomerGoogleSignIn'));
+const Register = React.lazy(() => import('./Register'));
 import NotFound from './NotFound';
 
 const AssistedRegistration = React.lazy(() => import('./admin/AssistedRegistration'));
@@ -830,8 +830,10 @@ function Layout({ children }) {
 
       <main className={location.pathname === '/' ? 'flex-grow' : 'flex-grow animate-fadeIn'}>{children}</main>
 
-      <LiveRatingFlyIn disabled={isDashboardShell || isLegalPage} />
-      <PlatformRatingPrompt disabled={isDashboardShell || isLegalPage} />
+      <Suspense fallback={null}>
+        <LiveRatingFlyIn disabled={isDashboardShell || isLegalPage} />
+        <PlatformRatingPrompt disabled={isDashboardShell || isLegalPage} />
+      </Suspense>
 
 
       {showPublicHeaderFooter && <div className="app-public-footer"><Footer /></div>}
@@ -1143,7 +1145,7 @@ function App() {
               </Suspense>
             </Layout>
 
-            <TourManager />
+            <Suspense fallback={null}><TourManager /></Suspense>
 
             <MfaCodeModal />
 
