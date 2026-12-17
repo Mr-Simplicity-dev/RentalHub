@@ -1,18 +1,52 @@
 import {getReviewStatusLabel} from '../../utils/verificationStatus';
 import { createPortal } from 'react-dom';
 import React, { useEffect, useMemo, useState } from "react";
-import { FaDownload, FaSearch, FaUserPlus } from "react-icons/fa";
+import { FaChevronLeft, FaChevronRight, FaDownload, FaEllipsisH, FaSearch, FaSlidersH, FaUserPlus } from "react-icons/fa";
 import api from "../../services/api";
 import { toast } from "react-toastify";
 import OnlineStatusBadge from "../calls/OnlineStatusBadge";
-import PaginationControls from "./PaginationControls";
 
 const ROLE_TABS = [
   { id: "all", label: "All Users" },
-  { id: "tenant", label: "Tenants" },
-  { id: "landlord", label: "Landlords" },
+  { id: "admin", label: "Admins" },
+  { id: "manager", label: "Managers" },
   { id: "agent", label: "Agents" },
+  { id: "viewer", label: "Viewers" },
 ];
+
+// Mockup role groups mapped onto real RentalHub user types.
+const roleGroup = (u) => {
+  const t = String(u?.user_type || "").toLowerCase();
+  if (t.includes("admin")) return "admin";
+  if (t === "agent" || t === "marketing_agent") return "agent";
+  if (t === "tenant") return "viewer";
+  return "manager"; // landlord, lawyer and other staff/manager types
+};
+const ROLE_LABEL = { admin: "Admin", manager: "Manager", agent: "Agent", viewer: "Viewer" };
+const ROLE_PILL = {
+  admin: "bg-blue-50 text-blue-700",
+  manager: "bg-teal-50 text-teal-700",
+  agent: "bg-sky-50 text-sky-700",
+  viewer: "bg-slate-100 text-slate-600",
+};
+const AVATAR_BG = ["bg-teal-600","bg-orange-500","bg-sky-600","bg-emerald-600","bg-rose-500","bg-indigo-500","bg-amber-600","bg-cyan-700"];
+const userStatus = (u) => (!u.is_active ? "suspended" : u.approval_status === "pending" ? "invited" : "active");
+const STATUS_META = {
+  active: { label: "Active", cls: "bg-emerald-50 text-emerald-700", dot: "bg-emerald-500" },
+  invited: { label: "Invited", cls: "bg-amber-50 text-amber-700", dot: "bg-amber-500" },
+  suspended: { label: "Suspended", cls: "bg-slate-100 text-slate-600", dot: "bg-slate-400" },
+};
+const fmtDate = (v) => (v ? new Date(v).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }) : "—");
+const timeAgo = (v) => {
+  if (!v) return "Never";
+  const mins = Math.floor((Date.now() - new Date(v).getTime()) / 60000);
+  if (mins < 2) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return days < 30 ? `${days}d ago` : fmtDate(v);
+};
 
 const csvCell = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
 
@@ -51,11 +85,14 @@ const UsersTab = ({
   });
   const [accountActionError, setAccountActionError] = useState("");
   const [accountActionBusy, setAccountActionBusy] = useState(false);
-  const [roleTab, setRoleTab] = useState(() => { const t = new URLSearchParams(window.location.search).get("user_type"); return ["tenant","landlord","agent"].includes(t) ? t : "all"; });
+  const [roleTab, setRoleTab] = useState(() => { const t = new URLSearchParams(window.location.search).get("user_type"); return ({tenant:"viewer",landlord:"manager",agent:"agent",admin:"admin",viewer:"viewer",manager:"manager"})[t] || "all"; });
   const [statusFilter, setStatusFilter] = useState("all");
   const [verifiedFilter, setVerifiedFilter] = useState("all");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(8);
+  const [searchText, setSearchText] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState(null);
 
   const notifyUser = async (user) => {
     if (sendingNotification) return;
@@ -156,31 +193,29 @@ const UsersTab = ({
   // The parent passes the full loaded list; tabs, filters, export and
   // pagination below all work on that real data (admins stay excluded,
   // as before — they are managed under Admin Management).
-  const baseUsers = useMemo(
-    () => (users || []).filter((u) => ["tenant", "landlord", "agent"].includes(u.user_type)),
-    [users]
-  );
+  const baseUsers = useMemo(() => users || [], [users]);
 
   const roleCounts = useMemo(() => {
-    const counts = { all: baseUsers.length, tenant: 0, landlord: 0, agent: 0 };
-    baseUsers.forEach((u) => { counts[u.user_type] += 1; });
+    const counts = { all: baseUsers.length, admin: 0, manager: 0, agent: 0, viewer: 0 };
+    baseUsers.forEach((u) => { counts[roleGroup(u)] += 1; });
     return counts;
   }, [baseUsers]);
 
   const filteredUsers = useMemo(
     () =>
       baseUsers.filter((u) => {
-        if (roleTab !== "all" && u.user_type !== roleTab) return false;
-        if (statusFilter === "active" && !u.is_active) return false;
-        if (statusFilter === "inactive" && u.is_active) return false;
+        if (roleTab !== "all" && roleGroup(u) !== roleTab) return false;
+        if (statusFilter !== "all" && userStatus(u) !== statusFilter) return false;
         if (verifiedFilter === "verified" && !u.identity_verified) return false;
         if (verifiedFilter === "pending" && u.identity_verified) return false;
+        const q = searchText.trim().toLowerCase();
+        if (q && !`${u.full_name || ""} ${u.email || ""} ${u.phone || ""} ${u.id}`.toLowerCase().includes(q)) return false;
         return true;
       }),
-    [baseUsers, roleTab, statusFilter, verifiedFilter]
+    [baseUsers, roleTab, statusFilter, verifiedFilter, searchText]
   );
 
-  const filtersActive = roleTab !== "all" || statusFilter !== "all" || verifiedFilter !== "all";
+  const filtersActive = roleTab !== "all" || statusFilter !== "all" || verifiedFilter !== "all" || searchText.trim() !== "";
 
   const totalPages = Math.max(Math.ceil(filteredUsers.length / pageSize), 1);
   const currentPage = Math.min(page, totalPages);
@@ -189,12 +224,14 @@ const UsersTab = ({
 
   useEffect(() => {
     setPage(1);
-  }, [roleTab, statusFilter, verifiedFilter, pageSize, users]);
+  }, [roleTab, statusFilter, verifiedFilter, pageSize, users, searchText]);
 
   const clearFilters = () => {
     setRoleTab("all");
     setStatusFilter("all");
     setVerifiedFilter("all");
+    setSearchText("");
+    if (setUserLookup) setUserLookup("");
   };
 
   const exportUsersCsv = () => {
@@ -309,98 +346,74 @@ const UsersTab = ({
   return (
     <div className="space-y-4 animate-fadeIn">
 
-      {/* HEADER — title + Export + Add User (no hero) */}
+      {/* HEADER — mockup: title/subtitle left, Export + Add User right */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Users</h2>
-          <p className="mt-1 text-sm text-gray-600">
-            {filtersActive
-              ? `Showing ${filteredUsers.length} of ${baseUsers.length} loaded users`
-              : `${baseUsers.length} loaded user${baseUsers.length === 1 ? "" : "s"} — tenants, landlords and agents`}
-          </p>
+          <h2 className="text-[28px] font-bold leading-tight text-[#0a2540]">Users</h2>
+          <p className="mt-0.5 text-sm text-slate-500">Manage team members and their access across RentalHub.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={exportUsersCsv}
-            disabled={!filteredUsers.length}
-            className="btn btn-secondary max-sm:min-h-11"
-            title={filteredUsers.length ? "Download the filtered users as CSV" : "No users to export"}
-          >
-            <FaDownload className="mr-2" aria-hidden="true" />
-            Export
+          <button type="button" onClick={exportUsersCsv} disabled={!filteredUsers.length}
+            className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
+            title={filteredUsers.length ? "Download the filtered users as CSV" : "No users to export"}>
+            <FaDownload className="mr-2 text-slate-500" aria-hidden="true" /> Export
           </button>
-          <a
-            href="/admin/assisted-registration"
-            className="btn bg-blue-600 text-white shadow-md hover:bg-blue-700 focus:ring-blue-500 max-sm:min-h-11"
-          >
-            <FaUserPlus className="mr-2" aria-hidden="true" />
-            Add User
+          <a href="/admin/assisted-registration"
+            className="inline-flex min-h-10 items-center rounded-lg bg-[#0a2a5e] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#071f47]">
+            <FaUserPlus className="mr-2" aria-hidden="true" /> Add User
           </a>
         </div>
       </div>
 
-      {/* ROLE TABS */}
-      <div className="flex flex-wrap gap-1 border-b border-soft" role="tablist" aria-label="Filter users by role">
+      {/* SEARCH + ROLE/STATUS FILTERS + SHOWING */}
+      <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); if (searchUsers) void searchUsers(); }}>
+        <span className="relative min-w-0 flex-1 basis-64">
+          <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <input type="search" value={searchText} aria-label="Search users"
+            onChange={(event) => { setSearchText(event.target.value); if (setUserLookup) setUserLookup(event.target.value); }}
+            placeholder="Search by name, email, or ID..." className="input w-full rounded-lg pl-9" />
+        </span>
+        <select value={roleTab} onChange={(event) => setRoleTab(event.target.value)} aria-label="All Roles" className="input w-auto rounded-lg">
+          <option value="all">All Roles</option>
+          <option value="admin">Admins</option>
+          <option value="manager">Managers</option>
+          <option value="agent">Agents</option>
+          <option value="viewer">Viewers</option>
+        </select>
+        <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="All Status" className="input w-auto rounded-lg">
+          <option value="all">All Status</option>
+          <option value="active">Active</option>
+          <option value="invited">Invited</option>
+          <option value="suspended">Suspended</option>
+        </select>
+        <button type="button" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}
+          className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-3.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+          <FaSlidersH className="mr-2 text-slate-500" aria-hidden="true" /> Filters
+        </button>
+        <span className="ml-auto text-sm text-slate-500">
+          Showing {filteredUsers.length ? `${pageStart + 1}–${pageStart + visibleUsers.length}` : "0"} of {filteredUsers.length} users
+        </span>
+      </form>
+      {showFilters && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+          <label className="flex items-center gap-2 text-sm font-medium text-slate-700">Identity
+            <select value={verifiedFilter} onChange={(event) => setVerifiedFilter(event.target.value)} className="input w-auto rounded-lg">
+              <option value="all">All</option><option value="verified">Verified</option><option value="pending">Pending</option>
+            </select>
+          </label>
+          {filtersActive && <button type="button" onClick={clearFilters} className="btn btn-secondary">Clear filters</button>}
+        </div>
+      )}
+
+      {/* ROLE TABS — mockup pill bar */}
+      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm" role="tablist" aria-label="Filter users by role">
         {ROLE_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={roleTab === tab.id}
-            onClick={() => setRoleTab(tab.id)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium transition max-sm:min-h-11 ${
-              roleTab === tab.id
-                ? "border-blue-600 text-blue-700"
-                : "border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-900"
-            }`}
-          >
+          <button key={tab.id} type="button" role="tab" aria-selected={roleTab === tab.id} onClick={() => setRoleTab(tab.id)}
+            className={`inline-flex min-h-9 items-center rounded-lg px-3.5 text-sm font-semibold transition ${roleTab === tab.id ? "bg-[#0a2a5e] text-white shadow-sm" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}>
             {tab.label}
-            <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${
-              roleTab === tab.id ? "bg-blue-100 text-blue-700" : "bg-gray-100 text-gray-600"
-            }`}>
-              {roleCounts[tab.id]}
-            </span>
+            <span className={`ml-2 rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none ${roleTab === tab.id ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"}`}>{roleCounts[tab.id]}</span>
           </button>
         ))}
-      </div>
-
-      {/* SEARCH + FILTERS */}
-      <div className="flex flex-wrap items-end gap-2 rounded-xl2 border border-soft bg-white p-3 shadow-card">
-        {searchUsers && (
-          <form className="flex min-w-0 flex-1 basis-72 flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); void searchUsers(); }}>
-            <label className="min-w-0 flex-1 basis-56 text-sm font-medium text-gray-700">
-              Find a user
-              <span className="relative mt-1 block">
-                <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
-                <input type="search" value={userLookup} onChange={(event) => setUserLookup(event.target.value)}
-                  placeholder="Name, email, phone or account ID" className="input w-full pl-9" />
-              </span>
-            </label>
-            <button className="btn bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500 max-sm:min-h-11" type="submit">Search</button>
-          </form>
-        )}
-        <label className="text-sm font-medium text-gray-700">
-          Status
-          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="input mt-1 w-auto">
-            <option value="all">All statuses</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-        </label>
-        <label className="text-sm font-medium text-gray-700">
-          Identity
-          <select value={verifiedFilter} onChange={(event) => setVerifiedFilter(event.target.value)} className="input mt-1 w-auto">
-            <option value="all">All</option>
-            <option value="verified">Verified</option>
-            <option value="pending">Pending</option>
-          </select>
-        </label>
-        {filtersActive && (
-          <button type="button" onClick={clearFilters} className="btn btn-secondary max-sm:min-h-11">
-            Clear filters
-          </button>
-        )}
       </div>
 
       {/* BULK ACTION BAR */}
@@ -441,267 +454,106 @@ const UsersTab = ({
         </div>
       )}
 
-      {/* TABLE */}
-
-      <div className="rounded-xl2 border border-soft bg-white shadow-card transition hover:shadow-cardHover overflow-x-auto">
-
-        <table className="min-w-full text-sm">
-
-          <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-600">
-
-            <tr>
-
-              <th className="p-3 w-10">
-                <input
-                  type="checkbox"
-                  aria-label="Select all users on this page"
-                  checked={visibleUsers.length > 0 && visibleUsers.every((u) => selectedUsers.includes(u.id))}
-                  onChange={(e) => toggleAll(e.target.checked)}
-                />
-              </th>
-
-              <th className="p-3 text-left">Name</th>
-              <th className="p-3 text-left">Email</th>
-              <th className="p-3 text-left">Role</th>
-              <th className="p-3 text-left">Online</th>
-              <th className="p-3 text-left">Active</th>
-              <th className="p-3 text-left">Verified</th>
-              <th className="p-3 text-left">Verified By</th>
-              <th className="p-3 text-left">Work Count</th>
-
-              <th className="p-3 text-center w-56">
-                Actions
-              </th>
-
+      {/* TABLE — mockup columns */}
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+        <table className="min-w-[920px] w-full text-sm">
+          <thead>
+            <tr className="border-b border-slate-200 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <th className="px-4 py-3">User</th>
+              <th className="px-4 py-3">Role</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Properties</th>
+              <th className="px-4 py-3">Joined</th>
+              <th className="px-4 py-3">Last Active</th>
+              <th className="px-4 py-3 text-right">Actions</th>
             </tr>
-
           </thead>
-
           <tbody>
-
             {visibleUsers.length === 0 && (
-              <tr>
-                <td
-                  colSpan="10"
-                  className="text-center py-10 text-gray-500"
-                >
-                  {baseUsers.length === 0 ? (
-                    "No users found"
-                  ) : (
-                    <>
-                      <span className="block">No users match the current tab and filters.</span>
-                      <button type="button" onClick={clearFilters} className="mt-2 font-medium text-blue-700 hover:underline max-sm:min-h-11">
-                        Clear filters
-                      </button>
-                    </>
-                  )}
-                </td>
-              </tr>
+              <tr><td colSpan="7" className="py-10 text-center text-slate-500">
+                {baseUsers.length === 0 ? "No users found" : (<>
+                  <span className="block">No users match the current tab and filters.</span>
+                  <button type="button" onClick={clearFilters} className="mt-2 font-semibold text-[#0a2a5e] hover:underline">Clear filters</button>
+                </>)}
+              </td></tr>
             )}
-
-            {visibleUsers.map((u) => (
-
-              <tr
-                key={u.id}
-                className="border-t border-soft hover:bg-gray-50 transition"
-              >
-
-                <td className="p-3">
-                  <input
-                    type="checkbox"
-                    disabled={u.user_type === "super_admin"}
-                    checked={selectedUsers.includes(u.id)}
-                    onChange={() => toggleUser(u.id)}
-                  />
-                </td>
-
-                <td className="p-3">
-                  <span className="flex items-center gap-2.5">
-                    <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
-                      {String(u.full_name || "?").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?"}
+            {visibleUsers.map((u) => {
+              const group = roleGroup(u);
+              const status = STATUS_META[userStatus(u)];
+              const initials = String(u.full_name || "?").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?";
+              const isAdminType = group === "admin";
+              return (
+              <tr key={u.id} className="border-b border-slate-100 transition last:border-0 hover:bg-slate-50/70">
+                <td className="px-4 py-3">
+                  <span className="flex items-center gap-3">
+                    <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${AVATAR_BG[Number(u.id || 0) % AVATAR_BG.length]}`}>{initials}</span>
+                    <span className="min-w-0">
+                      <button type="button" onClick={() => setSelectedUserForModal(u)} className="block max-w-[220px] truncate text-left font-semibold text-slate-900 hover:underline">{u.full_name}</button>
+                      <span className="block max-w-[220px] truncate text-xs text-slate-500">{u.email}</span>
                     </span>
-                    <span>
-                      <span className="block font-medium text-gray-900">{u.full_name}</span>
-                      <span className="block text-xs text-gray-500">#{u.id}</span>
-                    </span>
+                    <OnlineStatusBadge userId={u.id} />
                   </span>
                 </td>
-
-                                <td className="p-3">
-                  <button
-                    onClick={() => setSelectedUserForModal(u)}
-                    className="text-blue-600 hover:text-blue-800 hover:underline transition text-left max-sm:min-h-11 max-sm:min-w-11"
-                  >
-                    {u.email}
+                <td className="px-4 py-3">
+                  <span title={String(u.user_type || "").replace(/_/g, " ")} className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${ROLE_PILL[group]}`}>
+                    <span className="h-1.5 w-1.5 rounded-full bg-current" />{ROLE_LABEL[group]}
+                  </span>
+                </td>
+                <td className="px-4 py-3">
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${status.cls}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />{status.label}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-slate-700">
+                  {u.user_type === "super_admin" ? `All (${u.total_properties_count ?? 0})` : group === "viewer" ? "—" : (u.properties_count ?? 0)}
+                </td>
+                <td className="px-4 py-3 whitespace-nowrap text-slate-600">{fmtDate(u.created_at)}</td>
+                <td className="px-4 py-3 whitespace-nowrap text-slate-600">{timeAgo(u.last_active_at)}</td>
+                <td className="relative px-4 py-3 text-right">
+                  <button type="button" aria-label={`Actions for ${u.full_name}`} aria-expanded={openMenuId === u.id}
+                    onClick={() => setOpenMenuId(openMenuId === u.id ? null : u.id)}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800">
+                    <FaEllipsisH aria-hidden="true" />
                   </button>
-                </td>
-
-                <td className="p-3">
-                  <span className={`rounded-full px-2 py-1 text-xs font-medium capitalize ${
-                    u.user_type === "landlord"
-                      ? "bg-blue-100 text-blue-700"
-                      : u.user_type === "agent"
-                      ? "bg-amber-100 text-amber-800"
-                      : "bg-gray-100 text-gray-700"
-                  }`}>
-                    {u.user_type}
-                  </span>
-                </td>
-
-                <td className="p-3">
-                  <OnlineStatusBadge userId={u.id} />
-                </td>
-
-                <td className="p-3">
-
-                  <span
-                    className={`px-2 py-1 text-xs rounded-full
-                      ${
-                        u.is_active
-                          ? "bg-green-100 text-green-700"
-                          : "bg-gray-200 text-gray-600"
-                      }`}
-                  >
-                    {u.is_active ? "Active" : "Inactive"}
-                  </span>
-
-                </td>
-
-                <td className="p-3">
-
-                  <span
-                    className={`px-2 py-1 text-xs rounded-full
-                      ${
-                        u.identity_verified
-                          ? "bg-green-100 text-green-700"
-                          : "bg-yellow-100 text-yellow-700"
-                      }`}
-                  >
-                    {u.identity_verified ? "Verified" : "Pending"}
-                  </span>
-
-                </td>
-
-                <td className="p-3 text-gray-600">
-                  {u.identity_verified_by_name || "-"}
-                </td>
-
-                <td className="p-3">
-                  {u.credentials_verified_count ?? 0}
-                </td>
-
-                {/* ACTIONS */}
-
-                <td className="p-3">
-
-                  <div className="flex justify-center flex-wrap gap-2">
-
-                    {!u.identity_verified &&
-                      u.user_type !== "super_admin" && (
-                        <button
-                          onClick={() => openAccountAction(u, "verify")}
-                          className="rounded-lg bg-green-600 px-2 py-1 text-xs text-white transition-colors hover:bg-green-700 max-sm:min-h-11 max-sm:min-w-11"
-                        >
-                          Verify
-                        </button>
-                      )}
-
-                    {!["admin", "super_admin"].includes(
-                      u.user_type
-                    ) && (
-                      <button
-                        onClick={() => openAccountAction(u, "promote")}
-                        className="rounded-lg bg-blue-600 px-2 py-1 text-xs text-white transition-colors hover:bg-blue-700 max-sm:min-h-11 max-sm:min-w-11"
-                      >
-                        Promote
-                      </button>
-                    )}
-
-                    {u.user_type !== "super_admin" && u.is_active && (
-                      <button
-                        onClick={() => openAccountAction(u, "ban")}
-                        className="rounded-lg bg-red-600 px-2 py-1 text-xs text-white transition-colors hover:bg-red-700 max-sm:min-h-11 max-sm:min-w-11"
-                      >
-                        Ban
-                      </button>
-                    )}
-
-                    {!u.is_active && u.user_type !== "super_admin" && (
-                      <button
-                        onClick={() => openAccountAction(u, "unban")}
-                        className="rounded-lg bg-blue-600 px-2 py-1 text-xs text-white transition-colors hover:bg-blue-700 max-sm:min-h-11 max-sm:min-w-11"
-                      >
-                        Unban
-                      </button>
-                    )}
-
-                    {u.user_type !== "super_admin" && (
-                      <button
-                        onClick={() => openAccountAction(u, "delete")}
-                        className="rounded-lg bg-gray-700 px-2 py-1 text-xs text-white transition-colors hover:bg-gray-800 max-sm:min-h-11 max-sm:min-w-11"
-                      >
-                        Delete
-                      </button>
-                    )}
-
-                  </div>
-
-                  {Array.isArray(u.account_operations) && u.account_operations.length > 0 && (
-                    <div className="mt-2 space-y-1 text-xs text-gray-500">
-                      {u.account_operations.slice(0, 2).map((operation) => (
-                        <p
-                          key={operation.id}
-                          className="max-w-[180px] truncate"
-                          title={operation.note || operation.event_type}
-                        >
-                          {String(operation.event_type || "").replace(/_/g, " ")} by{" "}
-                          {operation.actor_name || "Super admin"}
-                        </p>
+                  {openMenuId === u.id && (
+                    <div className="absolute right-4 top-12 z-20 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-left shadow-lg">
+                      {[
+                        ["View details", () => setSelectedUserForModal(u)],
+                        ...(!u.identity_verified && !isAdminType ? [["Verify identity", () => openAccountAction(u, "verify")]] : []),
+                        ...(!isAdminType ? [["Promote to admin", () => openAccountAction(u, "promote")]] : []),
+                        ...(u.user_type !== "super_admin" && u.is_active ? [["Ban user", () => openAccountAction(u, "ban")]] : []),
+                        ...(u.user_type !== "super_admin" && !u.is_active ? [["Unban user", () => openAccountAction(u, "unban")]] : []),
+                        ...(u.user_type !== "super_admin" ? [["Delete user", () => openAccountAction(u, "delete")]] : []),
+                      ].map(([label, fn]) => (
+                        <button key={label} type="button" onClick={() => { setOpenMenuId(null); fn(); }}
+                          className={`block w-full px-4 py-2 text-sm transition hover:bg-slate-50 ${label.startsWith("Delete") || label.startsWith("Ban") ? "text-red-600" : "text-slate-700"}`}>{label}</button>
                       ))}
                     </div>
                   )}
-
                 </td>
-
               </tr>
-
-            ))}
-
+              );
+            })}
           </tbody>
-
         </table>
+      </div>
 
-            </div>
-
-      {/* PAGINATION */}
+      {/* PAGINATION — mockup footer */}
       {filteredUsers.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm text-gray-600">
-            Rows per page
-            <select
-              value={pageSize}
-              onChange={(event) => setPageSize(Number(event.target.value))}
-              className="input w-auto py-1.5"
-              aria-label="Rows per page"
-            >
-              {[10, 25, 50].map((size) => (
-                <option key={size} value={size}>{size}</option>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-slate-500">{pageStart + 1}–{pageStart + visibleUsers.length} of {filteredUsers.length} users</p>
+          <div className="flex items-center gap-1">
+            <button type="button" aria-label="Previous page" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 disabled:opacity-40"><FaChevronLeft /></button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1)
+              .filter((n) => n === 1 || n === totalPages || Math.abs(n - currentPage) <= 1)
+              .reduce((acc, n, i, arr) => { if (i && n - arr[i - 1] > 1) acc.push("…"); acc.push(n); return acc; }, [])
+              .map((n, i) => n === "…" ? <span key={`gap-${i}`} className="px-1 text-slate-400">…</span> : (
+                <button key={n} type="button" onClick={() => setPage(n)} aria-current={n === currentPage ? "page" : undefined}
+                  className={`h-9 min-w-9 rounded-lg px-2 text-sm font-semibold shadow-sm transition ${n === currentPage ? "bg-[#0a2a5e] text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>{n}</button>
               ))}
-            </select>
-          </label>
-          <div className="min-w-0 flex-1">
-            {totalPages > 1 ? (
-              <PaginationControls
-                currentPage={currentPage}
-                totalPages={totalPages}
-                onPageChange={setPage}
-                summary={`Showing ${pageStart + 1}–${pageStart + visibleUsers.length} of ${filteredUsers.length} users`}
-              />
-            ) : (
-              <p className="text-sm text-gray-600">
-                Showing {filteredUsers.length} of {filteredUsers.length} users
-              </p>
-            )}
+            <button type="button" aria-label="Next page" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 disabled:opacity-40"><FaChevronRight /></button>
           </div>
         </div>
       )}
