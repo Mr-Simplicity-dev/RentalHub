@@ -1171,8 +1171,8 @@ function SuperAdminDashboardContent() {
     // Data & System / Research & Governance), two lines first, More unveils all.
     ...shortcutCategories.flatMap((cat) => cat.items.map((item) => ({
       label: item.label,
-      value: "Open →",
-      detail: `${cat.label} — ${item.detail}`,
+      value: cat.label,
+      detail: item.detail,
       onClick: () => loadTab(item.name),
     }))),
   ];
