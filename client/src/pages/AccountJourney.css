@@ -25,8 +25,14 @@
 }
 
 .account-entry-intro {
-  min-height: 34rem;
-  padding: clamp(1.5rem, 5vw, 4rem);
+  min-height: 0;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  padding-bottom: clamp(5rem, 10vh, 7rem);
+}
+@media (max-height: 820px) {
+  .account-entry-intro { gap: .65rem; padding-top: 1rem; }
+  .account-entry-intro h1 { font-size: 1.9rem; line-height: 1.15; }
+  .account-entry-intro p { font-size: 1rem; }
 }
 
 .account-entry-intro h1::before,
