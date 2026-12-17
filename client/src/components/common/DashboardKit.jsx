@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import api from '../../services/api';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { registerDashboardSearchItems } from './dashboardSearchIndex';
 import {
   FaBalanceScale, FaBroadcastTower, FaBroom, FaBuilding, FaCalculator,
   FaCalendarAlt, FaChartLine, FaCheckCircle, FaClipboardCheck,
@@ -438,6 +439,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
   const [visibleCards, setVisibleCards] = useState(8);
   const [visibleGrid, setVisibleGrid] = useState(8);
   const [detailItem, setDetailItem] = useState(null);
+  const navigate = useNavigate();
   const allActions = actions.filter(Boolean);
   const buttons = (heroActions?.filter(Boolean).length ? heroActions.filter(Boolean) : allActions.slice(0, 4)).slice(0, 4);
   // Actions not shown as hero buttons keep their place in the service grid.
@@ -500,6 +502,38 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
   }, [activity]);
   const effectiveActivity = activity !== undefined ? activity : fetchedActivity;
   const hasActivity = activity !== undefined ? Boolean(activity) : Boolean(effectiveActivity?.items?.length);
+  // Index every card/action/section of THIS dashboard for the header
+  // search (including cards hidden behind "More"), so typing a card
+  // label finds it and clicking the result opens its details.
+  useEffect(() => {
+    if (activeValue != null && activeValue !== 'overview') return undefined;
+    const openItem = (item) => () => {
+      if (item?.onClick) item.onClick();
+      else if (item?.to) navigate(item.to);
+      else setDetailItem(item);
+    };
+    const toEntry = (item, type) => item && (item.label || item.title) ? {
+      type,
+      id: `${type}-${String(item.label || item.title).toLowerCase()}`,
+      title: item.label || item.title,
+      subtitle: [item.value, item.detail || item.description].filter((v) => v != null && v !== '').join(' · ') || 'Open details',
+      detail: [item.detail, item.description, item.details?.title].filter(Boolean).join(' '),
+      open: openItem(item),
+    } : null;
+    const entries = [
+      ...allCards.map((item) => toEntry(item, 'card')),
+      ...grid.map((item) => toEntry(item, 'card')),
+      ...buttons.map((item) => toEntry(item, 'card')),
+      ...statsRight.map((stat) => toEntry({ ...stat, details: { title: stat.label, empty: 'No records yet.' } }, 'card')),
+      balance ? toEntry({ label: balance.label, value: balance.value, detail: balance.detail }, 'card') : null,
+      alert && !alertDismissed ? toEntry({ label: alert.title || 'Alert', detail: alert.body || alert.message, to: alert.to, onClick: alert.onClick, scrollTo: alert.scrollTo, details: alert.details }, 'section') : null,
+      promo ? toEntry({ label: promo.title, detail: promo.body, to: promo.cta?.to, onClick: promo.cta?.onClick, scrollTo: promo.cta?.scrollTo }, 'section') : null,
+      chart?.title ? toEntry({ label: chart.title, detail: chart.subtitle, details: { title: chart.title, rows: (chart.data || []).map((d) => ({ title: d.label, meta: String(d.value ?? '') })) } }, 'section') : null,
+      effectiveActivity?.title ? toEntry({ label: effectiveActivity.title, detail: 'Recent activity in this dashboard', to: effectiveActivity.viewAll?.to, onClick: effectiveActivity.viewAll?.onClick, scrollTo: effectiveActivity.viewAll?.scrollTo, details: effectiveActivity.viewAll?.details || { title: effectiveActivity.title, rows: (effectiveActivity.items || []).map((i) => ({ title: i.title, subtitle: i.detail || '' })) } }, 'section') : null,
+      servicesTitle ? toEntry({ label: servicesTitle, detail: 'Services in this dashboard', details: { title: servicesTitle, rows: grid.map((g) => ({ title: g.label, subtitle: g.detail || g.description || '' })) } }, 'section') : null,
+    ].filter(Boolean);
+    return registerDashboardSearchItems(entries);
+  });
   const isActive = (item) =>
     activeValue != null &&
     (item.value === activeValue ||
