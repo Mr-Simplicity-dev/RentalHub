@@ -4,26 +4,7 @@ import { NotificationDayGroups, NotificationSearchField, useNotificationSearch }
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  FaBell,
-  FaChevronDown,
-  FaClipboardCheck,
-  FaCopy,
-  FaCheck,
-  FaEnvelope,
-  FaFileAlt,
-  FaHome,
-  FaIdCard,
-  FaMoneyBillWave,
-  FaPhone,
-  FaPlus,
-  FaShareAlt,
-  FaSignOutAlt,
-  FaSyncAlt,
-  FaTimes,
-  FaUserCircle,
-  FaWallet,
-} from 'react-icons/fa';
+import { FaBell, FaChevronDown, FaClipboardCheck, FaCopy, FaCheck, FaEnvelope, FaFileAlt, FaHome, FaIdCard, FaMoneyBillWave, FaPhone, FaShareAlt, FaSignOutAlt, FaTimes, FaUserCircle, FaWallet } from "react-icons/fa";
 import { toast } from 'react-toastify';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import api from '../../services/api';
@@ -423,7 +404,7 @@ const MarketingAgentDashboard = () => {
                 aria-label={t('header.user_menu', 'Account menu')}
               >
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-900 text-sm font-semibold text-white sm:h-9 sm:w-9">
-                  {user?.full_name?.charAt(0)?.toUpperCase() || <FaUserCircle />}
+                  <FaUserCircle aria-hidden="true" />
                 </span>
                 <span className="hidden min-w-0 sm:block">
                   <span className="block max-w-[160px] truncate text-sm font-semibold text-gray-900">
@@ -523,43 +504,9 @@ const MarketingAgentDashboard = () => {
           scope={territoryLabel || ""}
           actions={[{ label: 'Survey', onClick: () => navigate('/survey?agent=1') }, { label: 'Properties', to: '/properties' }, { label: 'Messages', to: '/messages' }, { label: 'Profile', to: '/profile' }]}
           alert={{ message: 'Conduct a field survey and grow your commissions', onClick: () => navigate('/survey?agent=1') }}
-          services={[{ label: 'Dashboard', to: '/marketing-agent/dashboard' }, { label: 'Staff Identity', to: '/my-staff-identity' }, { label: 'Properties', to: '/properties' }, { label: 'Messages', to: '/messages' }]}
-          promo={{ title: 'Earn as you grow RentalHub', body: 'Share your invite link, conduct surveys and track commissions.', cta: 'Conduct survey', onClick: () => navigate('/survey?agent=1') }}
+          services={[{ label: 'Dashboard', to: '/marketing-agent/dashboard' }, { label: 'Staff Identity', to: '/my-staff-identity' }, { label: 'Refresh', onClick: () => loadDashboard(true) }]}
+          balance={{ label: 'Commission Wallet', value: formatNaira(commissions.wallet_balance), detail: `${commissions.qualified_count || 0} qualified`, testId: 'marketing-wallet-balance' }}
         />
-                {/* Welcome & Primary CTA */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">
-              {t('marketing_agent.title', 'Marketing Agent Dashboard')}
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              {t(
-                'marketing_agent.subtitle',
-                'Welcome, {{name}}. Conduct field surveys, share your invite link, and track your commissions.',
-                { name: user?.full_name || 'Agent' }
-              )}
-              {territoryLabel ? ` • ${territoryLabel}` : ''}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => loadDashboard(true)}
-              disabled={refreshing}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
-            >
-              <FaSyncAlt className={refreshing ? 'animate-spin' : ''} /> Refresh
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/survey?agent=1')}
-              className="marketing-agent-conduct-button inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
-            >
-              <FaPlus /> {t('marketing_agent.conduct', 'Conduct Survey')}
-            </button>
-          </div>
-        </div>
-
         {error && (
           <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {error}
@@ -585,12 +532,6 @@ const MarketingAgentDashboard = () => {
                       {commissions.qualified_count || 0} qualified
                     </span>
                   </div>
-                  <p
-                    data-testid="marketing-wallet-balance"
-                    className="mt-3 text-3xl font-extrabold tracking-tight"
-                  >
-                    {formatNaira(commissions.wallet_balance)}
-                  </p>
                   <div className="mt-3 flex flex-wrap gap-4 text-xs text-emerald-100">
                     <span>
                       Total Earned:{' '}

@@ -2,7 +2,7 @@ import DashboardKit from '../../components/common/DashboardKit';
 import CustomerSupportTicketReport from '../../components/admin/CustomerSupportTicketReport';
 import PropertyProtectionEntry from '../../components/common/PropertyProtectionEntry';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { FaSyncAlt } from 'react-icons/fa';
+
 import { Link, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuth } from '../../hooks/useAuth';
@@ -27,13 +27,6 @@ const ZonalSupportAdminDashboard = () => {
     return ['overview', 'tickets', 'escalations', 'voice', 'lawyers'].includes(tab) ? tab : 'overview';
   }, [location.search]);
 
-  const workspaceTabs = [
-    { key: 'overview', label: 'Overview', to: '/admin/zonal-support-dashboard?tab=overview' },
-    { key: 'tickets', label: 'Support Tickets', to: '/admin/zonal-support-dashboard?tab=tickets' },
-    { key: 'escalations', label: 'Escalations', to: '/admin/zonal-support-dashboard?tab=escalations' },
-    { key: 'voice', label: 'Voice Desk', to: '/admin/zonal-support-dashboard?tab=voice' },
-    { key: 'lawyers', label: 'Lawyer Directory', to: '/admin/zonal-support-dashboard?tab=lawyers' },
-  ];
 
   // Socket listener for real-time ticket list updates
   useEffect(() => {
@@ -102,55 +95,18 @@ const ZonalSupportAdminDashboard = () => {
     <div className="min-h-screen bg-gradient-to-br from-admin-50 via-white to-admin-100/40 p-4 sm:p-6">
       <div className="mx-auto max-w-7xl space-y-6">
 <DashboardKit
+          activeValue={activeTab}
           title="Zonal Support"
           scope={user?.assigned_zone || 'Your zone'}
           actions={[{ label: 'Overview', to: '/admin/zonal-support-dashboard?tab=overview' }, { label: 'Tickets', to: '/admin/zonal-support-dashboard?tab=tickets' }, { label: 'Escalations', to: '/admin/zonal-support-dashboard?tab=escalations' }, { label: 'Voice Desk', to: '/admin/zonal-support-dashboard?tab=voice' }]}
           alert={{ message: 'Review escalations across your zone', to: '/admin/zonal-support-dashboard?tab=escalations' }}
-          services={[{ label: 'Lawyers', to: '/admin/zonal-support-dashboard?tab=lawyers' }]}
-          promo={{ title: 'One desk for the whole zone', body: 'Tickets, escalations and voice support across your zone.', cta: 'Open tickets', to: '/admin/zonal-support-dashboard?tab=tickets' }}
+          services={[{ label: 'Lawyers', to: '/admin/zonal-support-dashboard?tab=lawyers' }, { label: 'Refresh', onClick: loadDashboard }]}
         />
-                <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-gray-900">Customer Support</h1>
-          <p className="mt-1 text-sm font-semibold text-gray-700">Zonal Support</p>
-          <p className="mt-1 text-gray-600">
-            Manage support tickets and answer live calls for the{' '}
-            <span className="font-semibold text-admin-700">{user?.assigned_zone || 'your zone'}</span> zone.
-          </p>
-          <div className="mt-4">
-            <button onClick={loadDashboard} className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"><FaSyncAlt /> Refresh</button>
-          </div>
-        </div>
       <PropertyProtectionEntry />
-
-        <nav className="flex gap-2 overflow-x-auto rounded-xl border border-gray-200 bg-white p-2 shadow-sm">
-          {workspaceTabs.map((tab) => (
-            <Link
-              key={tab.key}
-              to={tab.to}
-              className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-                activeTab === tab.key
-                  ? 'bg-admin-600 text-white'
-                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-              }`}
-            >
-              {tab.label}
-            </Link>
-          ))}
-        </nav>
 
         {activeTab === 'overview' && (
         <>
         <CustomerSupportTicketReport />
-        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-          <div className="mt-5 grid gap-3 md:grid-cols-2">
-            <Link to="/admin/zonal-support-dashboard?tab=tickets" className="rounded-lg border border-gray-200 p-4 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-              Open support inbox
-            </Link>
-            <Link to="/admin/zonal-support-dashboard?tab=voice" className="rounded-lg border border-gray-200 p-4 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-              Go available for live calls
-            </Link>
-          </div>
-        </div>
         </>
         )}
 

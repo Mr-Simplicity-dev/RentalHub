@@ -2,27 +2,12 @@ import DashboardKit from '../../components/common/DashboardKit';
 import TransportWorkspace from '../../components/admin/TransportWorkspace';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import {
-  FaCalendarAlt,
-  FaChartLine,
-  FaCheckCircle,
-  FaClipboardList,
-  FaExclamationTriangle,
-  FaMoneyBillWave,
-  FaSprayCan,
-  FaSyncAlt,
-  FaUsers,
-} from 'react-icons/fa';
+import { FaCalendarAlt, FaChartLine, FaCheckCircle, FaClipboardList, FaExclamationTriangle, FaMoneyBillWave, FaSprayCan, FaUsers } from "react-icons/fa";
 import { toast } from 'react-toastify';
 import api from '../../services/api';
 import FumigationCleaningAdmin from '../../components/fumigation/FumigationCleaningAdmin';
 import DepartmentSupportEscalations from '../../components/admin/DepartmentSupportEscalations';
 
-const tabs = [
-  { label: 'Overview', value: 'overview' },
-  { label: 'Operations', value: 'operations' },
-  { label: 'Escalations', value: 'escalations' },
-];
 
 const formatCurrency = (value) =>
   new Intl.NumberFormat('en-NG', {
@@ -112,52 +97,14 @@ const SuperFumigationAdminDashboard = () => {
   return (
     <div className="space-y-6">
 <DashboardKit
+          activeValue={activeTab}
           title="Super Fumigation"
           scope="National"
-          actions={[{ label: 'Overview', onClick: () => setActiveTab('overview') }, { label: 'Operations', onClick: () => setActiveTab('operations') }, { label: 'Escalations', onClick: () => setActiveTab('escalations') }, { label: 'Refresh', onClick: () => loadData(true) }]}
+          actions={[{ label: 'Overview', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'Operations', value: 'operations', onClick: () => setActiveTab('operations') }, { label: 'Escalations', value: 'escalations', onClick: () => setActiveTab('escalations') }, { label: 'Refresh', onClick: () => loadData(true) }]}
           alert={{ message: 'Review fumigation support escalations', onClick: () => setActiveTab('escalations') }}
-          services={[{ label: 'Bookings', onClick: () => setActiveTab('operations') }, { label: 'Providers', onClick: () => setActiveTab('overview') }, { label: 'Coverage', onClick: () => setActiveTab('overview') }, { label: 'Cleaning', onClick: () => setActiveTab('operations') }]}
-          promo={{ title: 'National fumigation command', body: 'Bookings, providers and escalations across all states and LGAs.', cta: 'Open operations', onClick: () => setActiveTab('operations') }}
+          services={[]}
         />
               <TransportWorkspace service="fumigation" />
-      <section className="staff-hero">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-emerald-100">National command</p>
-            <h1 className="mt-2 text-2xl font-bold">Super Fumigation Dashboard</h1>
-            <p className="mt-1 max-w-3xl text-sm text-emerald-50">
-              Oversee fumigation and cleaning operations across all states and LGAs — manage bookings,
-              providers and support escalations from one national console.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => loadData(true)}
-            disabled={refreshing}
-            className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-emerald-800 shadow-sm disabled:opacity-60"
-          >
-            <FaSyncAlt className={refreshing ? 'animate-spin' : ''} />
-            {refreshing ? 'Refreshing...' : 'Refresh'}
-          </button>
-        </div>
-
-        <div className="mt-6 flex flex-wrap gap-2">
-          {tabs.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              onClick={() => setActiveTab(item.value)}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
-                activeTab === item.value
-                  ? 'bg-white text-emerald-800 shadow-sm'
-                  : 'bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/20'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      </section>
 
       {activeTab === 'overview' && (
         <div className="space-y-6">

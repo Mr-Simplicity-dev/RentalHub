@@ -415,14 +415,6 @@ const SuperFinancialAdminDashboard = () => {
 
     return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-100/40 p-6">
-<DashboardKit
-          title="Super Financial Admin"
-          scope="National"
-          actions={[{ label: 'Overview', scrollTo: 'super-financial-overview' }, { label: 'Transactions', scrollTo: 'super-financial-transactions' }, { label: 'Withdrawals', scrollTo: 'super-financial-pending-withdrawals' }, { label: 'Frozen Funds', scrollTo: 'super-financial-frozen-funds' }]}
-          alert={{ message: 'Review pending admin commission withdrawals', to: '/admin/super-financial-dashboard?panel=pending-withdrawals' }}
-          services={[{ label: 'State Performance', scrollTo: 'super-financial-state-performance' }, { label: 'Escalations', scrollTo: 'super-financial-support-escalations' }, { label: 'History', scrollTo: 'super-financial-withdrawals' }, { label: 'Calculator Fees', scrollTo: 'super-financial-calculator-fees' }]}
-          promo={{ title: 'National finance at a glance', body: 'Transactions, withdrawals and state performance in one console.', cta: 'Pending withdrawals', to: '/admin/super-financial-dashboard?panel=pending-withdrawals' }}
-        />
               {withdrawTwoFactor && (
         <TwoFactorStep
           method={withdrawTwoFactor.method}
@@ -456,12 +448,17 @@ const SuperFinancialAdminDashboard = () => {
       )}
       <div className="mx-auto max-w-7xl">
         <div className="space-y-6">
+<DashboardKit
+          title="Super Financial Admin"
+          scope="National"
+          actions={[{ label: 'Overview', scrollTo: 'super-financial-overview' }, { label: 'Transactions', scrollTo: 'super-financial-transactions' }, { label: 'Withdrawals', scrollTo: 'super-financial-pending-withdrawals' }, { label: 'Frozen Funds', scrollTo: 'super-financial-frozen-funds' }]}
+          alert={{ message: 'Review pending admin commission withdrawals', to: '/admin/super-financial-dashboard?panel=pending-withdrawals' }}
+          services={[{ label: 'State Performance', scrollTo: 'super-financial-state-performance' }, { label: 'Escalations', scrollTo: 'super-financial-support-escalations' }, { label: 'History', scrollTo: 'super-financial-withdrawals' }, { label: 'Calculator Fees', scrollTo: 'super-financial-calculator-fees' }]}
+        />
       {/* Keep this executive access banner copy and actions intact per product requirement. */}
       <section id="super-financial-overview" className="rounded-xl bg-white p-6 shadow">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Super Financial Admin Dashboard</h1>
-            <p className="mt-1 text-sm text-gray-600">Nationwide financial oversight across all states and all payout lanes.</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button
                 type="button"

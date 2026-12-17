@@ -135,24 +135,9 @@ const SeoDashboard = () => {
           scope="National"
           actions={[{ label: 'Regenerate', onClick: handleRegenerate }, { label: 'Sitemap', onClick: handleViewSitemap }, { label: 'Ping Google', onClick: handlePingGoogle }, { label: 'Rankings', onClick: handleRankingCheck }]}
           alert={{ message: 'Check keyword rankings and indexing health', onClick: handleRankingCheck }}
-          services={[{ label: 'Regenerate Pages', onClick: handleRegenerate }, { label: 'View Sitemap', onClick: handleViewSitemap }, { label: 'Ping Google', onClick: handlePingGoogle }, { label: 'Ranking Check', onClick: handleRankingCheck }]}
-          promo={{ title: 'Be found across Nigeria', body: 'SEO pages, sitemap and search health in one console.', cta: 'Ping Google', onClick: handlePingGoogle }}
+          services={[]}
         />
-              <div className="staff-title flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-gray-900">{t('seo_dashboard.title')}</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          {refreshing && <span role="status" className="text-xs text-slate-600 motion-safe:animate-pulse">{t('seo_dashboard.syncing')}</span>}
-          <button onClick={handleRegenerate} disabled={refreshing} className="btn btn-secondary gap-2">
-            <FaSyncAlt className={refreshing ? 'animate-spin' : ''} /> {t('seo_dashboard.regenerate')}
-          </button>
-          <button onClick={handleViewSitemap} disabled={refreshing} className="btn btn-secondary gap-2">
-            <FaSearch /> {t('seo_dashboard.view_sitemap')}
-          </button>
-          <button onClick={handlePingGoogle} className="btn btn-primary gap-2">
-            <FaExternalLinkAlt /> Submit sitemap to Google
-          </button>
-        </div>
-      </div>
+          {refreshing && <p role="status" className="mb-3 text-xs text-slate-600 motion-safe:animate-pulse">{t('seo_dashboard.syncing')}</p>}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {statCards.map((card) => (

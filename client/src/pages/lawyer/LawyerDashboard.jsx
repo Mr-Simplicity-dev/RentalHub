@@ -566,95 +566,12 @@ const LawyerDashboardContent = ({
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
 <DashboardKit
           title={dashboardTitle}
-          scope={rolePillLabel || ""}
+          scope={[rolePillLabel, lawyerProfile?.assigned_state, lawyerProfile?.assigned_city].filter(Boolean).join(' • ')}
           actions={[{ label: quickActions[0]?.label || 'Reviews', to: quickActions[0]?.to || '/verify-case' }, { label: quickActions[1]?.label || 'Evidence', to: quickActions[1]?.to || '/verify-case' }, { label: quickActions[2]?.label || 'Messages', to: quickActions[2]?.to || '/messages' }, { label: quickActions[3]?.label || 'Support', to: quickActions[3]?.to || '/assistance' }]}
           alert={{ message: 'Review the evidence verification queue', to: '/verify-case' }}
           services={[{ label: 'Verify Case', to: '/verify-case' }, { label: 'Messages', to: '/messages' }, { label: 'Legal Support', to: '/assistance' }, { label: 'Assigned Reviews', to: '/property-protection?view=assigned' }]}
-          promo={{ title: 'Legal work, organised', body: 'Cases, evidence and client messages in one workspace.', cta: 'Verify a case', to: '/verify-case' }}
         />
-                {showSuperLawyerPanel ? (
-          <motion.section
-            variants={fadeUp}
-            initial="initial"
-            animate="animate"
-            className="relative mb-6 overflow-hidden rounded-[28px] bg-gradient-to-r from-slate-900 via-slate-800 to-blue-900 p-8 text-white shadow-2xl"
-          >
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.18),transparent_40%)]" />
-            <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-              <div className="max-w-3xl">
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-blue-200">
-                  {t('lawyer_dashboard.super_desk')}
-                </p>
-                <h1 className="mt-2 text-3xl font-bold md:text-4xl">
-                  {t('lawyer_dashboard.super_title')}
-                </h1>
-                <p className="mt-3 text-sm leading-6 text-slate-200">
-                  {t('lawyer_dashboard.super_description')}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-3">
-                <Link
-                  to="/verify-case"
-                  className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 transition hover:bg-slate-100"
-                >
-                  {t('lawyer_dashboard.review_evidence_queue')}
-                </Link>
-                <Link
-                  to="/messages"
-                  className="rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
-                >
-                  {t('lawyer_dashboard.open_escalations')}
-                </Link>
-              </div>
-            </div>
-          </motion.section>
-        ) : null}
-
-        <motion.section
-          variants={fadeUp}
-          initial="initial"
-          animate="animate"
-          className="mb-6 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm"
-        >
-          <div className={`bg-gradient-to-r ${roleTheme.pill} px-6 py-6 text-white`}>
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-              <div className="max-w-3xl">
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/70">
-                  {roleTheme.label} {t('lawyer_dashboard.workspace')}
-                </p>
-                <h2 className="mt-2 text-3xl font-bold">{dashboardTitle}</h2>
-                <p className="mt-3 text-sm leading-6 text-white/80">{dashboardSubtitle}</p>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold">
-                  {rolePillLabel}
-                </span>
-                <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold">
-                  {t('lawyer_dashboard.assigned_jurisdiction')}: {lawyerProfile?.assigned_state || t('lawyer_dashboard.not_configured')}{lawyerProfile?.assigned_city ? `, ${lawyerProfile.assigned_city}` : ''}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid gap-3 px-6 py-5 md:grid-cols-3">
-            {quickActions.map((action) => (
-              <motion.div key={action.to} whileHover={{ y: -2 }} transition={{ duration: 0.18 }}>
-                <Link
-                  to={action.to}
-                  data-tour-id={action.to === '/verify-case' ? 'lawyer-evidence-verification' : undefined}
-                  className="block rounded-2xl border border-slate-200 bg-slate-50 p-4 transition hover:border-slate-300 hover:bg-white hover:shadow-sm"
-                >
-                  <p className="text-sm font-semibold text-slate-900">{action.label}</p>
-                  <p className="mt-1 text-sm text-slate-600">{action.description}</p>
-                </Link>
-              </motion.div>
-            ))}
-          </div>
-        </motion.section>
-
-        <motion.div
+                        <motion.div
           variants={staggerList}
           initial="initial"
           animate="animate"

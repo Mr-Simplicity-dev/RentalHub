@@ -11,23 +11,12 @@ import {
   formatDateTime,
   LoadingState,
   MetricCard,
-  PageHeader,
   SectionCard,
-  SectionTabs,
   StatusPill,
 } from '../../components/admin/TransportationAdminUi';
 import DepartmentSupportEscalations from '../../components/admin/DepartmentSupportEscalations';
 import TransportationFleetTracker from '../../components/admin/TransportationFleetTracker';
 
-const tabs = [
-  { label: 'Overview', value: 'overview' },
-  { label: 'National Fleet Tracking', value: 'tracking' },
-  { label: 'State admins', value: 'state-admins' },
-  { label: 'Alerts', value: 'alerts' },
-  { label: 'Escalations', value: 'support-escalations' },
-  { label: 'System health', value: 'health' },
-  { label: 'Metrics', value: 'metrics' },
-];
 
 const defaultAssignmentForm = {
   state_admin_id: '',
@@ -205,43 +194,15 @@ export default function TransportationSuperAdminDashboard() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-100/40 p-6">
       <div className="mx-auto max-w-7xl">
 <DashboardKit
+          activeValue={activeTab}
           title="Transportation Super Admin"
           scope="National"
-          actions={[{ label: 'Overview', onClick: () => setActiveTab('overview') }, { label: 'National Tracking', onClick: () => setActiveTab('tracking') }, { label: 'Alerts', onClick: () => setActiveTab('alerts') }, { label: 'Metrics', onClick: () => setActiveTab('metrics') }]}
+          actions={[{ label: 'Overview', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'National Tracking', value: 'tracking', onClick: () => setActiveTab('tracking') }, { label: 'Alerts', value: 'alerts', onClick: () => setActiveTab('alerts') }, { label: 'Metrics', value: 'metrics', onClick: () => setActiveTab('metrics') }]}
           alert={{ message: 'Review national transportation alerts', onClick: () => setActiveTab('alerts') }}
-          services={[{ label: 'State Admins', onClick: () => setActiveTab('state-admins') }, { label: 'Escalations', onClick: () => setActiveTab('support-escalations') }, { label: 'System Health', onClick: () => setActiveTab('health') }]}
-          promo={{ title: 'Move Nigeria, safely', body: 'Bookings, fleet tracking and services in one workspace.', cta: 'Open bookings', onClick: () => setActiveTab('alerts') }}
+          services={[{ label: 'State Admins', value: 'state-admins', onClick: () => setActiveTab('state-admins') }, { label: 'Escalations', value: 'support-escalations', onClick: () => setActiveTab('support-escalations') }, { label: 'System Health', value: 'health', onClick: () => setActiveTab('health') }, { label: 'Geopolitical Zones', to: '/admin/transportation/zonal' }, { label: 'Refresh', onClick: () => loadPage(true) }]}
         />
                 <div className="space-y-6">
-      <PageHeader
-        eyebrow="Transportation Super Admin"
-        title="National Logistics Command"
-        description="Oversee tenant move logistics across Nigeria, assign state transportation jurisdictions, and track system health, unresolved alerts, and performance metrics from one command layer."
-        actions={
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => navigate('/admin/transportation/zonal')}
-              className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 transition"
-            >
-              6 Geopolitical Zones &rarr;
-            </button>
-            <span className="rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/20">
-              Oversight: {dashboard?.oversight_config?.oversight_level || 'national'}
-            </span>
-            <button
-              type="button"
-              onClick={() => loadPage(true)}
-              className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-900 shadow-sm hover:bg-slate-100"
-            >
-              {refreshing ? 'Refreshing...' : 'Refresh data'}
-            </button>
-          </div>
-        }
-      />
       <TransportWorkspace />
-
-      <SectionTabs tabs={tabs} active={activeTab} onChange={setActiveTab} />
 
       {activeTab === 'overview' ? (
         <div className="super-trans-overview-section space-y-6">

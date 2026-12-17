@@ -708,30 +708,13 @@ const SuperSupportAdminDashboard = () => {
       <div className="mx-auto max-w-7xl">
         <div className="space-y-6">
 <DashboardKit
+          activeValue={activeTab}
           title="National Support"
           scope="Nigeria"
-          actions={[{ label: 'Overview', onClick: () => setActiveTab('overview') }, { label: 'Queue', onClick: () => setActiveTab('queue') }, { label: 'Tickets', onClick: () => setActiveTab('tickets') }, { label: 'Escalations', onClick: () => setActiveTab('escalations') }]}
+          actions={[{ label: 'Overview', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'Queue', value: 'queue', onClick: () => setActiveTab('queue') }, { label: 'Tickets', value: 'tickets', onClick: () => setActiveTab('tickets') }, { label: 'Escalations', value: 'escalations', onClick: () => setActiveTab('escalations') }]}
           alert={{ message: 'Review support escalations and alerts', onClick: () => setActiveTab('escalations') }}
-          services={[{ label: 'Property Requests', onClick: () => setActiveTab('property_requests') }, { label: 'Alerts', onClick: () => setActiveTab('alerts') }, { label: 'Reports', onClick: () => setActiveTab('reports') }, { label: 'Voice Desk', onClick: () => setActiveTab('voice') }, { label: 'Admin Pool', onClick: () => setActiveTab('pool') }, { label: 'Audit Logs', onClick: () => setActiveTab('audit') }, { label: 'Activity', onClick: () => setActiveTab('activity') }, { label: 'Lawyers', onClick: () => setActiveTab('lawyers') }]}
-          promo={{ title: 'One national support desk', body: 'Queue approvals, ticket resolution and alert monitoring.', cta: 'Open tickets', onClick: () => setActiveTab('tickets') }}
+          services={[{ label: 'Property Requests', value: 'property_requests', onClick: () => setActiveTab('property_requests') }, { label: 'Alerts', value: 'alerts', onClick: () => setActiveTab('alerts') }, { label: 'Reports', value: 'reports', onClick: () => setActiveTab('reports') }, { label: 'Voice Desk', value: 'voice', onClick: () => setActiveTab('voice') }, { label: 'Admin Pool', value: 'pool', onClick: () => setActiveTab('pool') }, { label: 'Audit Logs', value: 'audit', onClick: () => setActiveTab('audit') }, { label: 'Activity', value: 'activity', onClick: () => setActiveTab('activity') }, { label: 'Lawyers', value: 'lawyers', onClick: () => setActiveTab('lawyers') }, { label: 'Voice Ops', value: 'voice_ops', onClick: () => setActiveTab('voice_ops') }, { label: 'Refresh', onClick: () => loadDashboardData() }]}
         />
-              <div className="mb-8 text-center">
-        <h1 className="text-3xl font-bold text-gray-900">Customer Support</h1>
-          <p className="mt-1 text-sm font-semibold text-gray-700">National Support</p>
-        <p className="mt-1 text-gray-600">
-          Operational overview for queue approvals, ticket resolution, and system alert monitoring.
-        </p>
-        <div className="mt-4 flex items-center gap-3">
-          <button
-            onClick={() => loadDashboardData()}
-            disabled={refreshing}
-            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-          >
-            <FaSyncAlt size={14} className={refreshing ? 'animate-spin' : ''} /> {refreshing ? 'Refreshing...' : 'Refresh'}
-          </button>
-          {refreshing && <span className="text-xs text-slate-400 animate-pulse">Syncing data...</span>}
-        </div>
-      </div>
       <PropertyProtectionEntry />
 
       {/* Commission Withdrawal Banner */}
@@ -773,38 +756,6 @@ const SuperSupportAdminDashboard = () => {
           </div>
         </div>
       </div>
-
-      {/* Tab Navigation Bar */}
-      <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
-        {[
-          { key: 'overview', label: 'Governance & Overview' },
-          { key: 'queue', label: 'Migration Queue' },
-          { key: 'property_requests', label: 'Property Requests' },
-          { key: 'tickets', label: 'Support Tickets' },
-          { key: 'escalations', label: 'Escalations' },
-          { key: 'alerts', label: 'Alerts' },
-          { key: 'audit', label: 'Audit Logs' },
-          { key: 'reports', label: 'Reports' },
-          { key: 'activity', label: 'Activity Feed' },
-          { key: 'pool', label: 'Admin Pool' },
-          { key: 'voice', label: 'Voice Desk' },
-          { key: 'voice_ops', label: 'Voice Ops' },
-          { key: 'lawyers', label: 'Lawyer Directory' },
-        ].map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
-            className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === tab.key
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
       {/* Always-mounted governance panel (hidden when not on overview tab) */}
       <div className={activeTab === 'overview' ? '' : 'hidden'}>
         <SupportGovernancePanel />
@@ -850,33 +801,6 @@ const SuperSupportAdminDashboard = () => {
                 <p className="text-xs font-medium text-slate-500">System Health</p>
                 <p className="mt-2 text-xl font-semibold text-slate-900">{dashboardData?.overview?.systemHealth || 'N/A'}</p>
               </div>
-            </div>
-
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                onClick={() => setActiveTab('queue')}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
-                Open Migration Queue
-              </button>
-              <button
-                onClick={() => setActiveTab('property_requests')}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
-                Open Property Requests
-              </button>
-              <button
-                onClick={() => setActiveTab('tickets')}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
-                Open Support Tickets
-              </button>
-              <button
-                onClick={() => setActiveTab('alerts')}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
-                Open System Alerts
-              </button>
             </div>
           </div>
         </div>

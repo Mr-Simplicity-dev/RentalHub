@@ -14,8 +14,7 @@ const StateFumigationAdminDashboard = () => {
           scope={user?.assigned_zone || user?.assigned_state || ''}
           actions={[{ label: 'Bookings', scrollTo: 'state-fumigation-workspace' }, { label: 'Providers', scrollTo: 'state-fumigation-workspace' }, { label: 'Cleaning', scrollTo: 'state-fumigation-workspace' }, { label: 'Coverage', scrollTo: 'state-fumigation-workspace' }]}
           alert={{ message: 'Review fumigation and cleaning bookings in your scope', scrollTo: 'state-fumigation-workspace' }}
-          services={[{ label: 'Fumigation', scrollTo: 'state-fumigation-workspace' }, { label: 'Cleaning', scrollTo: 'state-fumigation-workspace' }, { label: 'Providers', scrollTo: 'state-fumigation-workspace' }, { label: 'Reports', scrollTo: 'state-fumigation-workspace' }]}
-          promo={{ title: 'Clean homes, trusted providers', body: 'Oversee fumigation and cleaning bookings across your assigned area.', cta: 'Open workspace', scrollTo: 'state-fumigation-workspace' }}
+          services={[]}
         />
               <TransportWorkspace service="fumigation" />
       <div id="state-fumigation-workspace">

@@ -6,26 +6,15 @@ import { useAuth } from '../../hooks/useAuth';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
 import {
-  PageHeader,
   MetricCard,
   SectionCard,
-  SectionTabs,
   StatusPill,
   formatCurrency,
   formatDateTime
 } from '../../components/admin/TransportationAdminUi';
 import TransportationFleetTracker from '../../components/admin/TransportationFleetTracker';
 import CommissionWithdrawalBanner from '../../components/admin/CommissionWithdrawalBanner';
-import {
-  FaGlobeAfrica,
-  FaMapMarkedAlt,
-  FaTruck,
-  FaSyncAlt,
-  FaExclamationTriangle,
-  FaCheckCircle,
-  FaMoneyBillWave,
-  FaRoute
-} from 'react-icons/fa';
+import { FaGlobeAfrica, FaMapMarkedAlt } from "react-icons/fa";
 
 const ALL_GEOPOLITICAL_ZONES = [
   'North Central',
@@ -45,13 +34,6 @@ const ZONE_DESCRIPTIONS = {
   'South West': 'South-Western Maritime, Industrial & Urban Hub'
 };
 
-const tabs = [
-  { label: 'Zonal Overview', value: 'overview' },
-  { label: 'Live Zonal Fleet Radar', value: 'tracking' },
-  { label: 'Member States Activity', value: 'states' },
-  { label: 'Zonal Bookings', value: 'bookings' },
-  { label: 'Zonal Incidents', value: 'incidents' }
-];
 
 const TransportationAdminZonalDashboard = () => {
   const { user } = useAuth();
@@ -164,32 +146,14 @@ const TransportationAdminZonalDashboard = () => {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-cyan-100/40 p-4 md:p-6">
       <div className="mx-auto max-w-7xl space-y-6">
 <DashboardKit
+          activeValue={activeTab}
           title="Zonal Transportation"
           scope={user?.assigned_zone || ""}
-          actions={[{ label: 'Overview', onClick: () => handleTabChange('overview') }, { label: 'Fleet Radar', onClick: () => handleTabChange('tracking') }, { label: 'Bookings', onClick: () => handleTabChange('bookings') }, { label: 'Incidents', onClick: () => handleTabChange('incidents') }]}
+          actions={[{ label: 'Overview', value: 'overview', onClick: () => handleTabChange('overview') }, { label: 'Fleet Radar', value: 'tracking', onClick: () => handleTabChange('tracking') }, { label: 'Bookings', value: 'bookings', onClick: () => handleTabChange('bookings') }, { label: 'Incidents', value: 'incidents', onClick: () => handleTabChange('incidents') }]}
           alert={{ message: 'Review zonal transportation incidents', onClick: () => handleTabChange('incidents') }}
-          services={[{ label: 'Member States', onClick: () => handleTabChange('states') }, { label: 'Live Tracking', onClick: () => handleTabChange('tracking') }, { label: 'Zonal Bookings', onClick: () => handleTabChange('bookings') }, { label: 'Overview', onClick: () => handleTabChange('overview') }]}
-          promo={{ title: 'Your zone on the move', body: 'Fleet, bookings and incidents across member states.', cta: 'Open bookings', onClick: () => handleTabChange('bookings') }}
+          services={[{ label: 'Member States', value: 'states', onClick: () => handleTabChange('states') }, { label: 'Live Tracking', value: 'tracking', onClick: () => handleTabChange('tracking') }, { label: 'Zonal Bookings', value: 'bookings', onClick: () => handleTabChange('bookings') }, { label: 'Overview', value: 'overview', onClick: () => handleTabChange('overview') }, { label: 'Sync Fleet', onClick: () => loadZonalOverview(false) }]}
         />
                 {/* Page Header */}
-        <PageHeader
-          eyebrow="Zonal Transportation Logistics"
-          title={`${selectedZone} Geopolitical Zone`}
-          description={ZONE_DESCRIPTIONS[selectedZone] || 'Regional logistics management and live vehicle tracking across member states.'}
-          actions={
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => loadZonalOverview(false)}
-                disabled={refreshing}
-                className="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 text-white px-4 py-2 text-sm font-semibold backdrop-blur-md transition-colors cursor-pointer border border-white/20"
-              >
-                <FaSyncAlt className={refreshing ? 'animate-spin' : ''} size={12} />
-                <span>{refreshing ? 'Updating...' : 'Sync Fleet'}</span>
-              </button>
-            </div>
-          }
-        />
       <TransportWorkspace />
 
         {/* Commission Banner */}
@@ -225,7 +189,6 @@ const TransportationAdminZonalDashboard = () => {
         </div>
 
         {/* Navigation Tabs */}
-        <SectionTabs tabs={tabs} active={activeTab} onChange={handleTabChange} />
 
         {/* TAB 1: OVERVIEW */}
         {activeTab === 'overview' && (

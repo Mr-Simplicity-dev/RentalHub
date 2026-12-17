@@ -3,12 +3,10 @@ import VolunteerRecruitmentControls from '../../components/admin/VolunteerRecrui
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { FaToggleOn, FaToggleOff, FaSyncAlt } from 'react-icons/fa';
+
 import api from '../../services/api';
 import {
-  PageHeader,
   MetricCard,
-  SectionTabs,
   LoadingState,
   ErrorState,
   formatCurrency,
@@ -22,14 +20,6 @@ import {
   RecruitmentInterviewTab,
 } from '../../components/admin/RecruitmentTabs';
 
-const TABS = [
-  { label: 'Overview', value: 'overview' },
-  { label: 'Cycles', value: 'cycles' },
-  { label: 'Roles & Fees', value: 'roles' },
-  { label: 'Locations', value: 'locations' },
-  { label: 'Applicants', value: 'applicants' },
-  { label: 'Interviews', value: 'interviews' },
-];
 
 export default function RecruitmentAdminDashboard() {
   const location = useLocation();
@@ -143,46 +133,14 @@ export default function RecruitmentAdminDashboard() {
       <div className="mx-auto max-w-7xl">
         <div className="space-y-6">
 <DashboardKit
+          activeValue={activeTab}
           title="Recruitment Admin"
           scope="National"
-          actions={[{ label: 'Overview', onClick: () => setActiveTab('overview') }, { label: 'Cycles', onClick: () => setActiveTab('cycles') }, { label: 'Applicants', onClick: () => setActiveTab('applicants') }, { label: 'Interviews', onClick: () => setActiveTab('interviews') }]}
+          actions={[{ label: 'Overview', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'Cycles', value: 'cycles', onClick: () => setActiveTab('cycles') }, { label: 'Applicants', value: 'applicants', onClick: () => setActiveTab('applicants') }, { label: 'Interviews', value: 'interviews', onClick: () => setActiveTab('interviews') }]}
           alert={{ message: 'Review applicants waiting for processing', onClick: () => setActiveTab('applicants') }}
-          services={[{ label: 'Roles & Fees', onClick: () => setActiveTab('roles') }, { label: 'Locations', onClick: () => setActiveTab('locations') }, { label: 'Code of Conduct', to: '/admin/code-of-conduct' }, { label: 'Refresh', onClick: () => loadCore(true) }]}
-          promo={{ title: 'Grow the RentalHub team', body: 'Cycles, applicants and interviews from one recruitment console.', cta: 'View applicants', onClick: () => setActiveTab('applicants') }}
+          services={[{ label: 'Roles & Fees', value: 'roles', onClick: () => setActiveTab('roles') }, { label: 'Locations', value: 'locations', onClick: () => setActiveTab('locations') }, { label: 'Code of Conduct', to: '/admin/code-of-conduct' }, { label: 'Refresh', onClick: () => loadCore(true) }, { label: status.is_active ? 'Close Recruitment' : 'Open Recruitment', onClick: toggleRecruitment }]}
         />
-                  <Link to="/admin/code-of-conduct" className="inline-block rounded border p-3">Review admin Code of Conduct submissions</Link>
           <VolunteerRecruitmentControls status={status} analytics={analytics} onUpdated={loadCore} disabled={loading} />
-          {/* ── Page Header ────────────────────────────── */}
-          <PageHeader
-            eyebrow="Recruitment Control"
-            title="Career Module Admin Console"
-            description="Manage recruitment cycles, role-based fees, location activation, applicant processing, document exports, and interview scheduling."
-            actions={
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={toggleRecruitment}
-                  className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold shadow-sm transition-all ${
-                    status.is_active
-                      ? 'bg-emerald-400 text-slate-950 hover:bg-emerald-300'
-                      : 'bg-slate-100 text-slate-900 hover:bg-white'
-                  }`}
-                >
-                  {status.is_active ? <FaToggleOn /> : <FaToggleOff />}
-                  {status.is_active ? 'Recruitment Open' : 'Recruitment Closed'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => loadCore(true)}
-                  disabled={refreshing}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 px-5 py-3 text-sm font-bold text-white shadow-sm ring-1 ring-white/20 hover:bg-white/20 transition-all disabled:opacity-50"
-                >
-                  <FaSyncAlt className={refreshing ? 'animate-spin' : ''} />
-                  {refreshing ? 'Refreshing...' : 'Refresh'}
-                </button>
-              </div>
-            }
-          />
 
           {/* ── Metric Cards ───────────────────────────── */}
           <div className="recruitment-admin-overview-section grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -208,9 +166,6 @@ export default function RecruitmentAdminDashboard() {
               tone="amber"
             />
           </div>
-
-          {/* ── Tab Navigation ─────────────────────────── */}
-          <SectionTabs tabs={TABS} active={activeTab} onChange={setActiveTab} />
 
           {/* ── Tab Content ────────────────────────────── */}
           {activeTab === 'overview' && (

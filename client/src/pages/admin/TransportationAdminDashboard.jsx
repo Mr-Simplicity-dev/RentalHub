@@ -11,22 +11,12 @@ import {
   formatDateTime,
   LoadingState,
   MetricCard,
-  PageHeader,
   SectionCard,
-  SectionTabs,
   StatusPill,
 } from '../../components/admin/TransportationAdminUi';
 import CommissionWithdrawalBanner from '../../components/admin/CommissionWithdrawalBanner';
 import TransportationFleetTracker from '../../components/admin/TransportationFleetTracker';
 
-const tabs = [
-  { label: 'Overview', value: 'overview' },
-  { label: 'Live Fleet Tracking', value: 'tracking' },
-  { label: 'Bookings', value: 'bookings' },
-  { label: 'Services', value: 'services' },
-  { label: 'Alerts', value: 'alerts' },
-  { label: 'Analytics', value: 'analytics' },
-];
 
 const defaultServiceForm = {
   service_name: '',
@@ -295,35 +285,19 @@ const TransportationAdminDashboard = () => {
       <div className="mx-auto max-w-7xl">
         <div className="space-y-6">
 <DashboardKit
+          activeValue={activeTab}
           title="Transportation Admin"
           scope="Assigned area"
-          actions={[{ label: 'Overview', onClick: () => setActiveTab('overview') }, { label: 'Live Tracking', onClick: () => setActiveTab('tracking') }, { label: 'Bookings', onClick: () => setActiveTab('bookings') }, { label: 'Services', onClick: () => setActiveTab('services') }]}
+          actions={[{ label: 'Overview', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'Live Tracking', value: 'tracking', onClick: () => setActiveTab('tracking') }, { label: 'Bookings', value: 'bookings', onClick: () => setActiveTab('bookings') }, { label: 'Services', value: 'services', onClick: () => setActiveTab('services') }]}
           alert={{ message: 'Review transportation alerts', onClick: () => setActiveTab('alerts') }}
-          services={[{ label: 'Alerts', onClick: () => setActiveTab('alerts') }, { label: 'Analytics', onClick: () => setActiveTab('analytics') }]}
-          promo={{ title: 'Move Nigeria, safely', body: 'Bookings, fleet tracking and services in one workspace.', cta: 'Open bookings', onClick: () => setActiveTab('bookings') }}
+          services={[{ label: 'Alerts', value: 'alerts', onClick: () => setActiveTab('alerts') }, { label: 'Analytics', value: 'analytics', onClick: () => setActiveTab('analytics') }, { label: 'Refresh', onClick: () => loadPage(true) }]}
         />
-              <PageHeader
-        eyebrow="Transportation Admin"
-        title="Tenant Move Logistics Console"
-        description="Monitor tenant relocation bookings, provider performance, service pricing, and alert resolution without changing the transportation business logic already in place."
-        actions={
-          <button
-            type="button"
-            onClick={() => loadPage(true)}
-            className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-900 shadow-sm ring-1 ring-white/20 hover:bg-slate-100"
-          >
-            {refreshing ? 'Refreshing...' : 'Refresh data'}
-          </button>
-        }
-      />
       <TransportWorkspace />
 
       {/* Commission Withdrawal Banner */}
       <div className="mb-6">
         <CommissionWithdrawalBanner />
       </div>
-
-      <SectionTabs tabs={tabs} active={activeTab} onChange={setActiveTab} />
 
       {activeTab === 'overview' ? (
         <div className="space-y-6">

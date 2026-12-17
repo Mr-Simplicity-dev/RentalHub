@@ -1,6 +1,6 @@
 import DashboardKit from '../../components/common/DashboardKit';
 import React, { useState, useEffect, useCallback } from 'react';
-import { FaDollarSign, FaChartLine, FaSyncAlt, FaDownload } from 'react-icons/fa';
+import { FaSyncAlt, FaDownload } from "react-icons/fa";
 import api from '../../services/api';
 import { toast } from 'react-toastify';
 import { useAuth } from '../../hooks/useAuth';
@@ -58,39 +58,14 @@ const ZonalFinancialAdminDashboard = () => {
           scope={user?.assigned_zone ? `${user.assigned_zone} Zone` : ""}
           actions={[{ label: 'Overview', scrollTo: 'zonal-finance-zone-overview' }, { label: 'Withdraw', onClick: () => setShowWithdrawDialog(true) }, { label: 'History', scrollTo: 'zonal-finance-withdrawals' }, { label: 'Refresh', onClick: load }]}
           alert={{ message: 'Review pending withdrawal requests', scrollTo: 'zonal-finance-withdrawals' }}
-          services={[{ label: 'State Breakdown', scrollTo: 'zonal-finance-zone-overview' }, { label: 'Withdrawals', scrollTo: 'zonal-finance-withdrawals' }, { label: 'Request Withdrawal', onClick: () => setShowWithdrawDialog(true) }, { label: 'Refresh Data', onClick: load }]}
-          promo={{ title: 'Zone finance at a glance', body: 'Monitor finance activity across your zone and manage withdrawals.', cta: 'Withdraw', onClick: () => setShowWithdrawDialog(true) }}
+          services={[]}
+          balance={{ label: 'Withdrawable Balance', value: formatCurrency(withdrawable.withdrawable_amount) }}
         />
-                <div className="rounded-lg bg-white p-6 shadow">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Zonal Financial Admin Dashboard</h1>
-              <p className="mt-1 text-sm text-gray-600">
-                Monitor finance activity across your zone and manage your commission withdrawals.
-              </p>
-              <div className="mt-3 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-                {user?.assigned_zone || 'Unassigned Zone'} Zone
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowWithdrawDialog(true)}
-              className="zonal-finance-withdrawal-action rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
-            >
-              Request Withdrawal
-            </button>
-          </div>
-        </div>
-
         {loading ? (
           <div className="rounded-lg bg-white p-8 text-center text-sm text-gray-500">Loading finance data…</div>
         ) : (
           <>
             <div id="zonal-finance-personal" className="fin-admin-payments-section grid grid-cols-1 gap-4 md:grid-cols-3">
-              <div className="rounded-lg bg-white p-5 shadow">
-                <p className="text-sm font-medium text-gray-600">Withdrawable Balance</p>
-                <p className="mt-2 text-2xl font-bold text-gray-900">{formatCurrency(withdrawable.withdrawable_amount)}</p>
-              </div>
               <div className="rounded-lg bg-white p-5 shadow">
                 <p className="text-sm font-medium text-gray-600">Total Earned</p>
                 <p className="mt-2 text-2xl font-bold text-gray-900">{formatCurrency(withdrawable.total_earned)}</p>

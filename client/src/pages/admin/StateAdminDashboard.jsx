@@ -6,20 +6,7 @@ import {
   LineChart, Line, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
-import {
-  FaDollarSign,
-  FaUsers,
-  FaHome,
-  FaChartLine,
-  FaWallet,
-  FaChartBar,
-  FaChartPie,
-  FaMapMarkerAlt,
-  FaUserPlus,
-  FaDownload,
-  FaSyncAlt,
-  FaShieldAlt
-} from 'react-icons/fa';
+import { FaUsers, FaHome, FaChartBar, FaChartPie, FaUserPlus, FaDownload, FaSyncAlt, FaShieldAlt } from "react-icons/fa";
 import { toast } from 'react-toastify';
 import api from '../../services/api';
 import Button from '../../components/common/Button';
@@ -277,86 +264,18 @@ const StateAdminDashboard = ({ initialTab = 'overview' }) => {
       <div className="mx-auto max-w-7xl">
         <div className="space-y-6">
 <DashboardKit
+          activeValue={activeTab}
           title="State Admin"
-          scope={adminInfo.assigned_state || ""}
-          actions={[{ label: 'Overview', onClick: () => setActiveTab('overview') }, { label: 'Users', onClick: () => setActiveTab('users') }, { label: 'Transactions', onClick: () => setActiveTab('transactions') }, { label: 'Withdrawals', onClick: () => setActiveTab('withdrawals') }]}
+          scope={[adminInfo.assigned_state, adminInfo.assigned_city, `Commission Rate: ${(adminInfo.admin_commission_rate * 100).toFixed(1)}%`].filter(Boolean).join(' • ')}
+          balance={{ label: 'Wallet Balance', value: formatCurrency(adminInfo.admin_wallet_balance || 0) }}
+          actions={[{ label: 'Overview', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'Users', value: 'users', onClick: () => setActiveTab('users') }, { label: 'Transactions', value: 'transactions', onClick: () => setActiveTab('transactions') }, { label: 'Withdrawals', value: 'withdrawals', onClick: () => setActiveTab('withdrawals') }]}
           alert={{ message: 'Review pending withdrawals and LGA coverage', onClick: () => setActiveTab('withdrawals') }}
-          services={[{ label: 'Oversight', onClick: () => setActiveTab('oversight') }, { label: 'Property Requests', onClick: () => setActiveTab('property_requests') }, { label: 'Commissions', onClick: () => setActiveTab('commissions') }, { label: 'Property Approvals', to: '/admin/properties?review=pending' }]}
-          promo={{ title: 'Your state, in view', body: 'Users, finance and local government oversight for your state.', cta: 'Open oversight', onClick: () => setActiveTab('oversight') }}
+          services={[{ label: 'Oversight', value: 'oversight', onClick: () => setActiveTab('oversight') }, { label: 'Property Requests', value: 'property_requests', onClick: () => setActiveTab('property_requests') }, { label: 'Commissions', value: 'commissions', onClick: () => setActiveTab('commissions') }, { label: 'Property Approvals', to: '/admin/properties?review=pending' }, { label: 'Calculator Fees', value: 'calculator-fees', onClick: () => setActiveTab('calculator-fees') }]}
         />
-              {/* Header */}
-      <div className="state-admin-overview-section bg-white rounded-lg shadow p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">State Admin Dashboard</h1>
-            <div className="flex items-center mt-2 text-gray-600">
-              <FaMapMarkerAlt className="h-4 w-4 mr-2" />
-              <span>{adminInfo.assigned_state}{adminInfo.assigned_city ? `, ${adminInfo.assigned_city}` : ''}</span>
-              <span className="mx-2">•</span>
-              <span>Commission Rate: {(adminInfo.admin_commission_rate * 100).toFixed(1)}%</span>
-            </div>
-            <p className="mt-2 text-sm text-state-700">
-              Super Admin can create admin details centrally, while this dashboard monitors local government admin coverage in your state.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveTab('transactions')}
-                className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 max-sm:min-h-11 max-sm:min-w-11"
-              >
-                View Transactions
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('users')}
-                className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 max-sm:min-h-11 max-sm:min-w-11"
-              >
-                Manage Users
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('withdrawals')}
-                className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 max-sm:min-h-11 max-sm:min-w-11"
-              >
-                Withdrawal History
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('oversight')}
-                className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 max-sm:min-h-11 max-sm:min-w-11"
-              >
-                Local Govt Oversight
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('property_requests')}
-                className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 max-sm:min-h-11 max-sm:min-w-11"
-              >
-                Property Requests
-              </button>
-              <Link to="/admin/properties?review=pending" className="btn btn-secondary">Property Approvals</Link>
-            </div>
-            <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-medium text-emerald-800">
-                  Withdrawal Access: Enabled. This role can request commission withdrawals within the approved weekly withdrawable limit.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('withdrawals')}
-                  className="rounded-md border border-emerald-300 bg-white px-3 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 max-sm:min-h-11 max-sm:min-w-11"
-                >
-                  Open Withdrawal History
-                </button>
-              </div>
-            </div>
-          </div>
-          <div className="hidden shrink-0 sm:flex sm:items-center">
-            <div className="bg-state-50 p-3 rounded-lg">
-              <FaMapMarkerAlt className="h-6 w-6 text-state-600" />
-            </div>
-          </div>
-        </div>
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+        <p className="text-xs font-medium text-emerald-800">
+          Withdrawal Access: Enabled. This role can request commission withdrawals within the approved weekly withdrawable limit.
+        </p>
       </div>
 <PropertyProtectionEntry />
 
@@ -408,44 +327,6 @@ const StateAdminDashboard = ({ initialTab = 'overview' }) => {
 
       {/* Stats Cards */}
       <div className="state-admin-finance-section grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white rounded-lg shadow p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Wallet Balance</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {formatCurrency(adminInfo.admin_wallet_balance || 0)}
-              </p>
-            </div>
-            <div className="bg-green-50 p-3 rounded-lg">
-              <FaWallet className="h-6 w-6 text-green-600" />
-            </div>
-          </div>
-          <div className="mt-4">
-            <p className="text-sm text-gray-600">
-              {formatCurrency(summary.weekly_withdrawable || 0)} withdrawable this week
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-lg shadow p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Pending Commission</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {formatCurrency(summary.total_pending_commission || 0)}
-              </p>
-            </div>
-            <div className="bg-state-50 p-3 rounded-lg">
-              <FaDollarSign className="h-6 w-6 text-state-600" />
-            </div>
-          </div>
-          <div className="mt-4">
-            <div className="flex items-center text-sm text-green-600">
-              <FaChartLine className="h-4 w-4 mr-1" />
-              <span>Earned this month</span>
-            </div>
-          </div>
-        </div>
 
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center justify-between">
@@ -558,33 +439,6 @@ const StateAdminDashboard = ({ initialTab = 'overview' }) => {
 
       {/* Tabs */}
       <div className="state-admin-tools-section bg-white rounded-lg shadow">
-        <div className="border-b border-gray-200">
-          <nav className="flex -mb-px">
-            {['overview', 'commissions', 'transactions', 'users', 'withdrawals', 'calculator-fees'].map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`py-4 px-6 text-sm font-medium border-b-2 ${
-                  activeTab === tab
-                    ? 'border-state-500 text-state-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                {tab.charAt(0).toUpperCase() + tab.slice(1)}
-              </button>
-            ))}
-            <button
-              onClick={() => setActiveTab('oversight')}
-              className={`py-4 px-6 text-sm font-medium border-b-2 ${
-                activeTab === 'oversight'
-                  ? 'border-state-500 text-state-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
-            >
-              Local Govt Oversight
-            </button>
-          </nav>
-        </div>
 
         <div className="p-6">
           {activeTab === 'overview' && (

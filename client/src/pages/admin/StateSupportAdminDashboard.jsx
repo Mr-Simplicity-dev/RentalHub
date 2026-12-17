@@ -60,16 +60,6 @@ const StateSupportAdminDashboard = () => {
     return ['overview', 'queue', 'property_requests', 'tenancy', 'tickets', 'escalations', 'voice', 'lawyers'].includes(tab) ? tab : 'overview';
   }, [location.search]);
 
-  const workspaceTabs = [
-    { key: 'overview', label: 'Overview', to: '/admin/state-support-dashboard?tab=overview' },
-    { key: 'queue', label: 'Migration Queue', to: '/admin/state-support-dashboard?tab=queue' },
-    { key: 'property_requests', label: 'Property Requests', to: '/admin/state-support-dashboard?tab=property_requests' },
-    { key: 'tenancy', label: 'Tenancy Actions', to: '/admin/state-support-dashboard?tab=tenancy' },
-    { key: 'tickets', label: 'Support Tickets', to: '/admin/state-support-dashboard?tab=tickets' },
-    { key: 'escalations', label: 'Escalations', to: '/admin/state-support-dashboard?tab=escalations' },
-    { key: 'voice', label: 'Voice Desk', to: '/admin/state-support-dashboard?tab=voice' },
-    { key: 'lawyers', label: 'Lawyer Directory', to: '/admin/state-support-dashboard?tab=lawyers' },
-  ];
 
   const loadTickets = useCallback(async () => {
     setTicketsLoading(true);
@@ -220,63 +210,20 @@ const StateSupportAdminDashboard = () => {
         <div className="space-y-6">
       <section className="state-support-stats-section">
 <DashboardKit
+          activeValue={activeTab}
           title="State Support"
           scope={user?.assigned_state || 'Your state'}
           actions={[{ label: 'Overview', to: '/admin/state-support-dashboard?tab=overview' }, { label: 'Migration Queue', to: '/admin/state-support-dashboard?tab=queue' }, { label: 'Property Requests', to: '/admin/state-support-dashboard?tab=property_requests' }, { label: 'Tickets', to: '/admin/state-support-dashboard?tab=tickets' }]}
           alert={{ message: 'Open the support inbox for your state', to: '/admin/state-support-dashboard?tab=tickets' }}
-          services={[{ label: 'Tenancy', to: '/admin/state-support-dashboard?tab=tenancy' }, { label: 'Escalations', to: '/admin/state-support-dashboard?tab=escalations' }, { label: 'Voice Desk', to: '/admin/state-support-dashboard?tab=voice' }, { label: 'Lawyers', to: '/admin/state-support-dashboard?tab=lawyers' }]}
-          promo={{ title: 'Support for every LGA in your state', body: 'Queue, property requests, tenancy and tickets in one desk.', cta: 'Open tickets', to: '/admin/state-support-dashboard?tab=tickets' }}
+          services={[{ label: 'Tenancy', to: '/admin/state-support-dashboard?tab=tenancy' }, { label: 'Escalations', to: '/admin/state-support-dashboard?tab=escalations' }, { label: 'Voice Desk', to: '/admin/state-support-dashboard?tab=voice' }, { label: 'Lawyers', to: '/admin/state-support-dashboard?tab=lawyers' }, { label: 'Refresh', onClick: loadQueue }, { label: 'Incoming Reviews', onClick: () => setStage('incoming') }]}
         />
-                <div className="mb-8 text-center">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Customer Support</h1>
-          <p className="mt-1 text-sm font-semibold text-gray-700">State Support</p>
-            <p className="mt-1 text-gray-600">
-              Outgoing and incoming migration decisions for {user?.assigned_state || 'your assigned state'}.
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+            <p className="text-xs font-medium text-amber-800">
+              Withdrawal Access: Review Only. This role handles migration/support decisions and withdrawal tickets, not personal commission withdrawal requests.
             </p>
-            <div className="mt-4">
-              <button
-                type="button"
-                onClick={loadQueue}
-                className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
-              >
-                Refresh Workspace
-              </button>
-            </div>
-            <div className="mx-auto mt-4 max-w-4xl rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-left">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-medium text-amber-800">
-                  Withdrawal Access: Review Only. This role handles migration/support decisions and withdrawal tickets, not personal commission withdrawal requests.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setStage('incoming')}
-                  className="rounded-md border border-amber-300 bg-white px-3 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100"
-                >
-                  Open Incoming Reviews
-                </button>
-              </div>
-            </div>
           </div>
-        </div>
       <PropertyProtectionEntry />
       </section>
-
-      <nav className="flex gap-2 overflow-x-auto rounded-xl border border-gray-200 bg-white p-2 shadow-sm">
-        {workspaceTabs.map((tab) => (
-          <Link
-            key={tab.key}
-            to={tab.to}
-            className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-              activeTab === tab.key
-                ? 'bg-blue-600 text-white'
-                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-            }`}
-          >
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
 
       {activeTab === 'overview' && (stats.incomingPending > 0 || stats.outgoingPending > 0) && (
         <section className="rounded-xl border-l-4 border-red-500 bg-red-50 p-4">
@@ -321,20 +268,6 @@ const StateSupportAdminDashboard = () => {
             {/* Commission Withdrawal Banner */}
       <div className="mb-6">
         <CommissionWithdrawalBanner />
-      </div>
-      <div className="grid gap-3 md:grid-cols-4">
-        <Link to="/admin/state-support-dashboard?tab=queue" className="rounded-lg border border-gray-200 bg-white p-4 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">
-          Review migration queue
-        </Link>
-        <Link to="/admin/state-support-dashboard?tab=property_requests" className="rounded-lg border border-gray-200 bg-white p-4 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">
-          Review property requests
-        </Link>
-        <Link to="/admin/state-support-dashboard?tab=tenancy" className="rounded-lg border border-gray-200 bg-white p-4 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">
-          Handle tenancy actions
-        </Link>
-        <Link to="/admin/state-support-dashboard?tab=tickets" className="rounded-lg border border-gray-200 bg-white p-4 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">
-          Open support inbox
-        </Link>
       </div>
       </>
       )}

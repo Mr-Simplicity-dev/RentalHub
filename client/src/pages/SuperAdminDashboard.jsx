@@ -1,7 +1,8 @@
 import CallSoundSettings from '../components/calls/CallSoundSettings';
 import PropertyProtectionEntry from '../components/common/PropertyProtectionEntry';
+import DashboardKit, { dashboardIconFor } from '../components/common/DashboardKit';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { FaEye, FaEyeSlash, FaSearch, FaStar } from "react-icons/fa";
+import { FaEye, FaEyeSlash, FaSearch } from "react-icons/fa";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../services/api";
@@ -1207,119 +1208,93 @@ function SuperAdminDashboardContent() {
           loadFraud={loadFraud}
         />
 
-        <section aria-label="National admin quick actions" className="mb-4 rounded-3xl bg-emerald-50 p-4 text-slate-900">
-          <div className="flex flex-wrap items-center justify-between gap-2"><strong>National Admin</strong><span>Nigeria</span></div>
-          <div className="mt-4 grid grid-cols-4 gap-3 text-center">
-            {[["Approvals","pending_approvals"],["Properties","properties"],["Users","users"],["Reports","reports"]].map(([label,value]) => (
-              <button key={value} type="button" onClick={() => setTab(value)} className="min-h-11"><span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 font-bold text-white">{label[0]}</span><span className="mt-1 block text-xs font-semibold">{label}</span></button>
-            ))}
-          </div>
-          <div className="mt-4 flex items-center justify-between rounded-2xl bg-amber-100 px-4 py-3"><span className="font-semibold">Review pending approvals and verifications</span><button type="button" onClick={() => setTab("pending_approvals")} className="min-h-11 rounded-full bg-emerald-600 px-5 font-bold text-white">GO</button></div>
-          <div className="mt-4 grid grid-cols-4 gap-2 rounded-3xl bg-white p-4 text-center">
-            {[["Verifications","verifications"],["Analytics","analytics"],["Broadcasts","broadcast"],["More","overview"]].map(([label,value]) => (
-              <button key={value} type="button" onClick={() => setTab(value)} className="min-h-11 rounded-xl bg-slate-50 px-2 py-3 text-xs font-semibold">{label}</button>
-            ))}
-          </div>
-        </section>
-        <section className="super-admin-hero-section staff-hero">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <DashboardKit
+          title="National Admin"
+          scope="Nigeria • Role: Super Admin • Live Moderation Enabled"
+          activeValue={tab}
+          actions={[
+            { label: 'Approvals', value: 'pending_approvals', onClick: () => loadTab('pending_approvals') },
+            { label: 'Properties', value: 'properties', onClick: () => loadTab('properties') },
+            { label: 'Users', value: 'users', onClick: () => loadTab('users') },
+            { label: 'Reports', value: 'reports', onClick: () => loadTab('reports') },
+          ]}
+          alert={{ message: 'Review pending approvals and verifications', onClick: () => loadTab('pending_approvals') }}
+          services={[
+            { label: 'Verifications', value: 'verifications', onClick: () => loadTab('verifications') },
+            { label: 'Analytics', value: 'analytics', onClick: () => loadTab('analytics') },
+            { label: 'Broadcasts', value: 'broadcast', onClick: () => loadTab('broadcast') },
+            { label: 'Service Ratings', value: 'platform_ratings', onClick: () => loadTab('platform_ratings') },
+          ]}
+        >
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-blue-200">Platform Control</p>
-              <h1 className="mt-2 text-2xl font-semibold md:text-3xl">National Admin Control Center</h1>
-              <p className="mt-2 max-w-2xl text-sm text-slate-200">
-                Find approvals, reports, staff tools and platform settings.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2 text-xs">
-                <span className="rounded-full border border-blue-300/40 bg-blue-400/20 px-3 py-1 font-medium">Role: Super Admin</span>
-                <span className="rounded-full border border-emerald-300/40 bg-emerald-400/20 px-3 py-1 font-medium">Live Moderation Enabled</span>
-              </div>
-            </div>
-
-            <div className="staff-hero-tools flex flex-wrap items-center gap-2 md:justify-end">
-              <div className="w-full text-start md:text-end">
-                <p className="text-[11px] uppercase tracking-[0.16em] text-blue-200">Withdrawable Earnings</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isWithdrawableVisible) {
-                      setIsWithdrawableVisible(false);
-                      toast.info('Withdrawable earnings locked');
-                    } else {
-                      openCommissionPasswordDialog(
-                        commissionPasswordStatus.has_commission_password
-                          ? 'verify'
-                          : 'setup'
-                      );
-                    }
-                  }}
-                  className="mt-1 inline-flex items-center justify-end gap-2 text-lg font-semibold text-white hover:text-blue-200"
-                  title={isWithdrawableVisible ? 'Lock earnings' : 'Unlock earnings'}
-                  aria-label={isWithdrawableVisible ? 'Lock withdrawable earnings' : 'Unlock withdrawable earnings'}
-                >
-                  <span>
-                    {isWithdrawableVisible ? formatCurrency(withdrawableSnapshot.withdrawable_amount) : '*****'}
-                  </span>
-                  {isWithdrawableVisible ? (
-                    <FaEyeSlash className="h-4 w-4" />
-                  ) : (
-                    <FaEye className="h-4 w-4" />
-                  )}
-                </button>
-                <div className="mt-1 flex flex-wrap gap-2 text-xs text-blue-100 md:justify-end">
-                  {commissionPasswordStatus.has_commission_password ? (
-                    <>
-                      <button
-                        type="button"
-                        className="underline hover:text-white"
-                        onClick={() => openCommissionPasswordDialog('change')}
-                      >
-                        Change password
-                      </button>
-                      <span aria-hidden="true">|</span>
-                      <button
-                        type="button"
-                        className="underline hover:text-white"
-                        onClick={() => openCommissionPasswordDialog('reset')}
-                      >
-                        Forgot?
-                      </button>
-                    </>
-                  ) : (
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-800">Withdrawable Earnings</p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (isWithdrawableVisible) {
+                    setIsWithdrawableVisible(false);
+                    toast.info('Withdrawable earnings locked');
+                  } else {
+                    openCommissionPasswordDialog(
+                      commissionPasswordStatus.has_commission_password
+                        ? 'verify'
+                        : 'setup'
+                    );
+                  }
+                }}
+                className="mt-0.5 inline-flex min-h-11 items-center gap-2 rounded-lg text-2xl font-extrabold text-blue-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                title={isWithdrawableVisible ? 'Lock earnings' : 'Unlock earnings'}
+                aria-label={isWithdrawableVisible ? 'Lock withdrawable earnings' : 'Unlock withdrawable earnings'}
+              >
+                <span>
+                  {isWithdrawableVisible ? formatCurrency(withdrawableSnapshot.withdrawable_amount) : '*****'}
+                </span>
+                {isWithdrawableVisible ? (
+                  <FaEyeSlash className="h-4 w-4 text-blue-700" />
+                ) : (
+                  <FaEye className="h-4 w-4 text-blue-700" />
+                )}
+              </button>
+              <div className="flex flex-wrap gap-2 text-xs font-medium text-blue-800">
+                {commissionPasswordStatus.has_commission_password ? (
+                  <>
                     <button
                       type="button"
-                      className="underline hover:text-white"
-                      onClick={() => openCommissionPasswordDialog('setup')}
+                      className="underline hover:text-blue-950"
+                      onClick={() => openCommissionPasswordDialog('change')}
                     >
-                      Set commission password
+                      Change password
                     </button>
-                  )}
-                </div>
+                    <span aria-hidden="true">|</span>
+                    <button
+                      type="button"
+                      className="underline hover:text-blue-950"
+                      onClick={() => openCommissionPasswordDialog('reset')}
+                    >
+                      Forgot?
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="underline hover:text-blue-950"
+                    onClick={() => openCommissionPasswordDialog('setup')}
+                  >
+                    Set commission password
+                  </button>
+                )}
               </div>
-              <button
-                type="button"
-                onClick={() => setShowPersonalWithdrawDialog(true)}
-                className="rounded-md bg-white px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-slate-100"
-              >
-                Request Personal Withdrawal
-              </button>
-              <button
-                type="button"
-                onClick={() => loadTab('analytics')}
-                className="super-admin-analytics-section staff-primary"
-              >
-                Open Analytics
-              </button>
-              <button
-                type="button"
-                onClick={() => loadTab('platform_ratings')}
-                className="staff-outline"
-              >
-                <FaStar className="text-xs" />
-                Service Ratings
-              </button>
             </div>
+            <button
+              type="button"
+              onClick={() => setShowPersonalWithdrawDialog(true)}
+              className="min-h-11 rounded-full bg-blue-600 px-5 text-sm font-bold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-800"
+            >
+              Request Personal Withdrawal
+            </button>
           </div>
-        </section>
+        </DashboardKit>
 
         {/* Quick-navigation search */}
         <div className="staff-search relative"
@@ -1385,20 +1360,6 @@ function SuperAdminDashboardContent() {
         {tab === "overview" && (
           <section className="super-admin-platform-section mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <VoiceSupportOverview />
-          <div className="mb-4 flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-                Quick Navigation
-              </p>
-              <h2 className="mt-0.5 text-base font-semibold text-slate-900">
-                Active: {tabLabels[tab] || String(tab || '').replace(/_/g, ' ')}
-              </h2>
-            </div>
-            <span className="hidden rounded-full bg-slate-100 px-3 py-1 text-[11px] font-medium text-slate-500 sm:inline-block">
-              {tabs.length} sections
-            </span>
-          </div>
-
           <PropertyProtectionEntry />
           <section className="my-4 rounded-xl border border-slate-200 bg-slate-50 p-4" aria-label="Operations tools">
             <h3 className="mb-3 text-sm font-semibold text-slate-700">Operations tools</h3>
@@ -1435,7 +1396,8 @@ function SuperAdminDashboardContent() {
                           key={item.name}
                           type="button"
                           onClick={() => loadTab(item.name)}
-                          className={`group relative flex flex-col justify-center rounded-xl border-2 p-3 text-left transition-all duration-150 ${
+                          title={item.detail}
+                          className={`group relative flex min-h-11 flex-col justify-center rounded-xl border-2 p-3 text-left transition-all duration-150 ${
                             isActive
                               ? `${c.activeBorder} ${c.activeBg} ${c.activeText} shadow-sm ring-1 ring-inset ${c.activeBorder.replace('border-', 'ring-')}`
                               : `border-slate-200 bg-white text-slate-700 ${c.hover}`
@@ -1444,12 +1406,10 @@ function SuperAdminDashboardContent() {
                           {isActive && (
                             <span className={`absolute right-2 top-2 h-2 w-2 rounded-full ${c.dot} ring-2 ring-white`} />
                           )}
-                          <span className={`text-sm font-semibold leading-tight ${isActive ? '' : 'group-hover:' + c.text}`}>
-                            {item.label}
-                          </span>
-                          <span className={`mt-1 block text-[11px] leading-snug ${isActive ? 'opacity-80' : 'text-slate-400 group-hover:text-slate-500'}`}>
-                            {item.detail}
-                          </span>
+                          {(() => { const SectionIcon = dashboardIconFor(item.label); return <SectionIcon aria-hidden="true" className={`mb-1 text-lg ${c.text}`} />; })()}
+                            <span className={`text-sm font-semibold leading-tight ${isActive ? '' : 'group-hover:' + c.text}`}>
+                              {item.label}
+                            </span>
                         </button>
                       );
                     })}

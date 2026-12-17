@@ -6,15 +6,7 @@ import { useAuth } from '../../hooks/useAuth';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
 import { approvalService } from '../../services/approvalService';
-import {
-  FaUsers,
-  FaHome,
-  FaFileAlt,
-  FaCheckCircle,
-  FaEnvelope,
-  FaUserShield,
-  FaChartLine,
-} from 'react-icons/fa';
+import { FaUsers, FaHome, FaFileAlt, FaCheckCircle } from "react-icons/fa";
 import CommissionWithdrawalBanner from '../../components/admin/CommissionWithdrawalBanner';
 import PropertyRequestWorkflowPanel from '../../components/admin/PropertyRequestWorkflowPanel';
 import TenancyWorkflowPanel from '../../components/admin/TenancyWorkflowPanel';
@@ -110,17 +102,8 @@ const AdminDashboard = () => {
           scope={scope.assignedZone || scope.assignedState || user?.assigned_state || ''}
           actions={[{ label: 'Users', to: '/admin/users' }, { label: 'Properties', to: '/admin/properties' }, { label: 'Applications', to: '/admin/applications' }, { label: 'Verifications', to: '/admin/verifications' }]}
           alert={{ message: 'Review pending identity verifications', to: '/admin/verifications' }}
-          services={[{ label: 'Property Approvals', to: '/admin/properties?review=pending' }, { label: 'Lawyer Invites', to: '/admin/lawyer-invites' }, { label: 'Agents', to: '/admin/agents' }, { label: 'Compliance', to: '/admin/compliance' }]}
-          promo={{ title: 'Keep your jurisdiction moving', body: 'Approvals, properties and applications for your area, in one workspace.', cta: 'Open properties', to: '/admin/properties' }}
+          services={[{ label: 'Property Approvals', to: '/admin/properties?review=pending' }, { label: 'Property Requests', to: '?tab=property_requests' }, { label: 'Lawyer Invites', to: '/admin/lawyer-invites' }, { label: 'Agents', to: '/admin/agents' }, { label: 'Compliance', to: '/admin/compliance' }]}
         />
-                <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-gray-900">
-            {dashboardTitle}
-          </h1>
-          <p className="mt-1 text-gray-600">
-            Welcome, {user?.full_name || 'Administrator'}
-          </p>
-        </div>
       <PropertyProtectionEntry />
 
         {Number(stats.pendingVerifications || 0) > 0 && (
@@ -266,34 +249,6 @@ const AdminDashboard = () => {
           </div>
         )}
 
-        {!isZonalAdmin && (
-        <div className="admin-reports-section grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-7">
-          <QuickCard title="Manage Users" href="/admin/users" />
-          <QuickCard
-            title="Verify NIN/Passport"
-            href="/admin/verifications"
-            badge={Number(stats.pendingVerifications || 0) > 0 ? `${stats.pendingVerifications} pending` : ''}
-          />
-          <QuickCard title="View Properties" href="/admin/properties" />
-          <QuickCard title="Property Approvals" href="/admin/properties?review=pending" />
-          <QuickCard title="View Applications" href="/admin/applications" />
-          <QuickCard
-            title="Lawyer Invites"
-            href="/admin/lawyer-invites"
-            icon={<FaEnvelope className="text-sky-500" />}
-          />
-          <QuickCard
-            title="Agent Management"
-            href="/admin/agents"
-            icon={<FaUserShield className="text-blue-500" />}
-          />
-          <QuickCard
-            title="Compliance"
-            href="/admin/compliance"
-            icon={<FaChartLine className="text-emerald-500" />}
-          />
-        </div>
-        )}
           </>
         )}
       </div>
@@ -313,17 +268,5 @@ const StatCard = ({ title, value, icon, className = '' }) => (
   </div>
 );
 
-const QuickCard = ({ title, href, icon = null, badge = '', className = '' }) => (
-  <Link to={href} className={`card block text-center ${className}`.trim()}>
-    {badge && (
-      <div className="mb-2 inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800">
-        {badge}
-      </div>
-    )}
-    {icon && <div className="mb-2 flex justify-center text-2xl">{icon}</div>}
-    <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
-    <p className="mt-1 text-sm text-gray-600">Open</p>
-  </Link>
-);
 
 export default AdminDashboard;

@@ -2,7 +2,7 @@ import DashboardKit from '../../components/common/DashboardKit';
 import '../StaffWorkspace.css';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FaClipboardList, FaHome, FaShieldAlt, FaUserTie, FaCoins, FaExchangeAlt, FaBuilding, FaGavel, FaMoneyBillWave, FaCommentDots } from 'react-icons/fa';
+import { FaClipboardList, FaHome, FaShieldAlt, FaExchangeAlt, FaBuilding } from "react-icons/fa";
 import { toast } from 'react-toastify';
 import api from '../../services/api';
 import { useTranslation } from 'react-i18next';
@@ -34,21 +34,6 @@ const StatCard = ({ icon, label, value, dataTourId }) => (
   </div>
 );
 
-const QuickActionLink = ({ to, icon, label, description, dataTourId }) => (
-  <Link
-    to={to}
-    className="group flex items-start gap-4 rounded-xl border border-gray-100 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-100 hover:shadow-md"
-    data-tour-id={dataTourId}
-  >
-    <div className="rounded-lg bg-blue-50 p-2.5 text-blue-600 transition group-hover:bg-blue-100">
-      {icon}
-    </div>
-    <div className="min-w-0 flex-1">
-      <p className="font-medium text-gray-900">{label}</p>
-      <p className="mt-0.5 text-xs text-gray-500">{description}</p>
-    </div>
-  </Link>
-);
 
 const AgentDashboard = () => {
   const { t } = useTranslation();
@@ -123,31 +108,11 @@ const AgentDashboard = () => {
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8">
 <DashboardKit
           title="Agent Workspace"
-          scope={profile?.assigned_state || ""}
+          scope={[profile?.full_name, profile?.assigned_state].filter(Boolean).join(' • ')}
           actions={[{ label: 'Properties', to: '/my-properties' }, { label: 'Add Property', to: '/add-property' }, { label: 'Earnings', to: '/agent/earnings' }, { label: 'Messages', to: '/messages' }]}
           alert={{ message: 'Review your assigned properties and messages', to: '/my-properties' }}
           services={[{ label: 'Withdrawals', to: '/agent/withdrawals' }, { label: 'Inspections', to: '/property-protection?view=assigned' }, { label: 'Staff Identity', to: '/my-staff-identity' }, { label: 'Messages', to: '/messages' }]}
-          promo={{ title: 'Grow your landlord portfolio', body: 'Managed properties, earnings and withdrawals in one workspace.', cta: 'Add property', to: '/add-property' }}
         />
-                    <div className="agent-profile-section relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-blue-700 to-blue-700 p-6 text-white shadow-lg sm:p-8">
-          <div className="absolute right-0 top-0 h-32 w-32 translate-x-8 -translate-y-8 rounded-full bg-white/5" />
-          <div className="absolute bottom-0 left-1/3 h-24 w-24 translate-y-4 rounded-full bg-white/5" />
-          <div className="relative flex items-start justify-between gap-4">
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium uppercase tracking-widest text-blue-200">{t('agent_dashboard.agent_workspace')}</p>
-              <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
-                Welcome, {profile?.full_name || 'Agent'}
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm text-blue-100">
-                {t('agent_dashboard.dashboard_description')}
-              </p>
-            </div>
-            <div className="hidden shrink-0 rounded-xl bg-white/10 p-3 backdrop-blur sm:block">
-              <FaUserTie className="text-2xl" />
-            </div>
-          </div>
-        </div>
-
         {!assignment ? (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-800">
             <div className="flex items-start gap-3">
@@ -273,34 +238,6 @@ const AgentDashboard = () => {
                 </div>
               </div>
 
-              <div>
-                <div className="agent-earnings-section rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-                  <div className="flex items-center gap-3">
-                    <div className="rounded-lg bg-blue-50 p-2.5 text-blue-600">
-                      <FaClipboardList className="text-lg" />
-                    </div>
-                    <div>
-                      <h2 className="text-lg font-semibold text-gray-900">{t('agent_dashboard.quick_actions')}</h2>
-                      <p className="text-sm text-gray-500">{t('agent_dashboard.use_tools')}</p>
-                    </div>
-                  </div>
-
-                  <div className="mt-5 space-y-3">
-                    <Link to="/my-properties" className="btn btn-primary flex w-full items-center justify-center gap-2" data-tour-id="action-manage-properties">
-                      <FaHome /> {t('agent_dashboard.manage_properties')}
-                    </Link>
-                    <Link to="/add-property" className="btn flex w-full items-center justify-center gap-2 border-gray-200 bg-white text-gray-700 hover:bg-gray-50" data-tour-id="action-add-property">
-                      <FaBuilding /> {t('agent_dashboard.add_property')}
-                    </Link>
-                    <Link to="/agent/earnings" className="btn flex w-full items-center justify-center gap-2 border-gray-200 bg-white text-gray-700 hover:bg-gray-50" data-tour-id="action-earnings">
-                      <FaCoins /> {t('agent_dashboard.view_earnings')}
-                    </Link>
-                    <Link to="/agent/withdrawals" className="btn flex w-full items-center justify-center gap-2 border-gray-200 bg-white text-gray-700 hover:bg-gray-50" data-tour-id="action-withdrawal">
-                      <FaMoneyBillWave /> {t('agent_dashboard.request_withdrawal')}
-                    </Link>
-                  </div>
-                </div>
-              </div>
             </div>
 
             <div className="agent-permissions-section rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
@@ -325,23 +262,6 @@ const AgentDashboard = () => {
               <p className="mt-4 text-sm leading-relaxed text-gray-500">
                 {t('agent_dashboard.permissions_footer')}
               </p>
-            </div>
-
-            <div className="agent-task-areas-section rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-              <h2 className="text-lg font-semibold text-gray-900">{t('agent_dashboard.task_areas')}</h2>
-              <p className="mt-1 text-sm text-gray-500">
-                {t('agent_dashboard.task_areas_desc')}
-              </p>
-
-              <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <QuickActionLink to="/property-protection?view=assigned" icon={<FaHome />} label="Assigned protection inspections" description="Assigned inspections, evidence and reports" />
-                <QuickActionLink to="/my-properties" icon={<FaHome />} label={t('agent_dashboard.managed_properties')} description={t('agent_dashboard.managed_properties_desc')} />
-                <QuickActionLink to="/add-property" icon={<FaBuilding />} label={t('agent_dashboard.maintenance_assessments')} description={t('agent_dashboard.maintenance_assessments_desc')} />
-                <QuickActionLink to="/messages" icon={<FaCommentDots />} label={t('agent_dashboard.dispute_evidence')} description={t('agent_dashboard.dispute_evidence_desc')} dataTourId="action-dispute-evidence" />
-                <QuickActionLink to="/messages" icon={<FaGavel />} label={t('agent_dashboard.legal_messages')} description={t('agent_dashboard.legal_messages_desc')} dataTourId="action-legal-messages" />
-                <QuickActionLink to="/agent/earnings" icon={<FaCoins />} label={t('agent_dashboard.commission_ledger')} description={t('agent_dashboard.commission_ledger_desc')} dataTourId="action-commission-ledger" />
-                <QuickActionLink to="/agent/withdrawals" icon={<FaMoneyBillWave />} label={t('agent_dashboard.withdrawals')} description={t('agent_dashboard.withdrawals_desc')} dataTourId="action-withdrawals" />
-              </div>
             </div>
 
             <div className="space-y-2">

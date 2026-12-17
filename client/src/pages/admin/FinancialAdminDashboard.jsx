@@ -5,17 +5,7 @@ import {
   LineChart, Line, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
-import {
-  FaDollarSign,
-  FaUsers,
-  FaCreditCard,
-  FaChartLine,
-  FaExclamationTriangle,
-  FaShieldAlt,
-  FaChartBar,
-  FaChartPie,
-  FaDownload
-} from 'react-icons/fa';
+import { FaDollarSign, FaUsers, FaCreditCard, FaChartLine, FaExclamationTriangle, FaChartBar, FaChartPie, FaDownload } from "react-icons/fa";
 import api from '../../services/api';
 import { toast } from 'react-toastify';
 import Button from '../../components/common/Button';
@@ -241,6 +231,22 @@ const FinancialAdminDashboard = () => {
     }
   };
 
+  const downloadCommissionStatement = async () => {
+    try {
+      const res = await api.get('/payments/commission-statement.pdf', { responseType: 'blob' });
+      const url = URL.createObjectURL(res.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'commission-statement.pdf';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to download statement');
+    }
+  };
+
   const openFreezeDialog = () => {
     setFreezeInputs({ user_id: '', amount: '', reason: '' });
     setShowFreezeDialog(true);
@@ -311,41 +317,15 @@ const FinancialAdminDashboard = () => {
       <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-emerald-100/40 p-6">
         <div className="mx-auto max-w-6xl space-y-6">
 <DashboardKit
+          activeValue={activeTab}
           title="LGA Financial Admin"
           scope={profile.assigned_city ? `${profile.assigned_city} LGA` : profile.assigned_state || ""}
           actions={[{ label: 'Overview', scrollTo: 'lga-finance-overview' }, { label: 'Withdraw', onClick: () => setShowPersonalWithdrawDialog(true) }, { label: 'History', scrollTo: 'lga-finance-withdrawals' }, { label: 'Refresh', onClick: fetchLgaFinanceData }]}
           alert={{ message: 'Review pending withdrawal requests', scrollTo: 'lga-finance-withdrawals' }}
-          services={[{ label: 'Balance', scrollTo: 'lga-finance-overview' }, { label: 'Withdrawals', scrollTo: 'lga-finance-withdrawals' }, { label: 'Calculator Fees', scrollTo: 'lga-finance-calculator-fees' }, { label: 'Request Withdrawal', onClick: () => setShowPersonalWithdrawDialog(true) }]}
-          promo={{ title: 'LGA finance at a glance', body: 'Monitor your assigned LGA finance activity and commission withdrawals.', cta: 'Withdraw', onClick: () => setShowPersonalWithdrawDialog(true) }}
+          services={[{ label: 'Calculator Fees', scrollTo: 'lga-finance-calculator-fees' }]}
+          balance={{ label: 'Withdrawable Balance', value: formatCurrency(withdrawableSnapshot.withdrawable_amount || 0) }}
         />
-                  <div className="rounded-lg bg-white p-6 shadow">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900">LGA Financial Admin Dashboard</h1>
-                <p className="mt-1 text-sm text-gray-600">
-                  Monitor your assigned LGA finance activity and manage your commission withdrawals.
-                </p>
-                <div className="mt-3 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-                  {profile.assigned_state || 'Unassigned State'}{profile.assigned_city ? `, ${profile.assigned_city} LGA` : ''}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowPersonalWithdrawDialog(true)}
-                className="lga-finance-withdrawal-action rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
-              >
-                Request Withdrawal
-              </button>
-            </div>
-          </div>
-
           <div id="lga-finance-overview" className="fin-admin-payments-section grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="rounded-lg bg-white p-5 shadow">
-              <p className="text-sm font-medium text-gray-600">Withdrawable Balance</p>
-              <p className="mt-2 text-2xl font-bold text-gray-900">
-                {formatCurrency(withdrawableSnapshot.withdrawable_amount || 0)}
-              </p>
-            </div>
             <div className="rounded-lg bg-white p-5 shadow">
               <p className="text-sm font-medium text-gray-600">Total Earned</p>
               <p className="mt-2 text-2xl font-bold text-gray-900">
@@ -444,98 +424,17 @@ const FinancialAdminDashboard = () => {
       <div className="mx-auto max-w-7xl">
         <div className="space-y-6">
 <DashboardKit
+          activeValue={activeTab}
           title="Financial Admin"
           scope="National"
-          actions={[{ label: 'Overview', onClick: () => setActiveTab('overview') }, { label: 'Transactions', onClick: () => setActiveTab('transactions') }, { label: 'Withdrawals', onClick: () => setActiveTab('withdrawals') }, { label: 'Frozen Funds', onClick: () => setActiveTab('frozen-funds') }]}
+          actions={[{ label: 'Overview', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'Transactions', value: 'transactions', onClick: () => setActiveTab('transactions') }, { label: 'Withdrawals', value: 'withdrawals', onClick: () => setActiveTab('withdrawals') }, { label: 'Frozen Funds', value: 'frozen-funds', onClick: () => setActiveTab('frozen-funds') }]}
           alert={{ message: 'Review withdrawals and frozen funds', onClick: () => setActiveTab('withdrawals') }}
-          services={[{ label: 'State Admins', onClick: () => setActiveTab('state-admins') }, { label: 'Escalations', onClick: () => setActiveTab('support-escalations') }, { label: 'Calculator Fees', onClick: () => setActiveTab('calculator-fees') }, { label: 'Audit Trail', onClick: () => setActiveTab('audit-trail') }]}
-          promo={{ title: 'Finance, under control', body: 'Transactions, withdrawals and frozen funds in one console.', cta: 'View transactions', onClick: () => setActiveTab('transactions') }}
+          services={[{ label: 'State Admins', value: 'state-admins', onClick: () => setActiveTab('state-admins') }, { label: 'Escalations', value: 'support-escalations', onClick: () => setActiveTab('support-escalations') }, { label: 'Calculator Fees', value: 'calculator-fees', onClick: () => setActiveTab('calculator-fees') }, { label: 'Audit Trail', value: 'audit-trail', onClick: () => setActiveTab('audit-trail') }, { label: 'Freeze Funds', onClick: openFreezeDialog }, { label: 'Request Withdrawal', onClick: () => setShowPersonalWithdrawDialog(true) }, { label: 'Commission Statement', onClick: downloadCommissionStatement }]}
         />
-                {/* Header */}
-        <div className="fin-admin-header-section bg-white rounded-lg shadow p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Financial Admin Dashboard</h1>
-              <p className="text-gray-600">Monitor all financial transactions and manage funds</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('transactions')}
-                  className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
-                  View Transactions
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('frozen-funds')}
-                  className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
-                  View Frozen Funds
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('withdrawals')}
-                  className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
-                  View Withdrawal History
-                </button>
-                <button
-                  type="button"
-                  onClick={openFreezeDialog}
-                  className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700"
-                >
-                  Freeze Funds
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowPersonalWithdrawDialog(true)}
-                  className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
-                >
-                  Request Personal Withdrawal
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      const res = await api.get('/payments/commission-statement.pdf', { responseType: 'blob' });
-                      const url = URL.createObjectURL(res.data);
-                      const link = document.createElement('a');
-                      link.href = url;
-                      link.download = 'commission-statement.pdf';
-                      document.body.appendChild(link);
-                      link.click();
-                      document.body.removeChild(link);
-                      URL.revokeObjectURL(url);
-                    } catch (error) {
-                      toast.error(error.response?.data?.message || 'Failed to download statement');
-                    }
-                  }}
-                  className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
-                  Commission Statement
-                </button>
-              </div>
-              <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-medium text-emerald-800">
-                    Withdrawal Access: Enabled. You can request your personal commission withdrawal from this dashboard.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('withdrawals')}
-                    className="rounded-md border border-emerald-300 bg-white px-3 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
-                  >
-                    Open Withdrawal History
-                  </button>
-                </div>
-              </div>
-            </div>
-            <div className="hidden shrink-0 sm:flex sm:items-center">
-              <div className="bg-blue-50 p-3 rounded-lg">
-                <FaShieldAlt className="h-6 w-6 text-blue-600" />
-              </div>
-            </div>
-          </div>
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+          <p className="text-xs font-medium text-emerald-800">
+            Withdrawal Access: Enabled. You can request your personal commission withdrawal from this dashboard.
+          </p>
         </div>
 
         {/* Stats Cards */}
@@ -627,23 +526,6 @@ const FinancialAdminDashboard = () => {
 
         {/* Tabs */}
         <div className="fin-admin-reports-section bg-white rounded-lg shadow">
-          <div className="border-b border-gray-200">
-            <nav className="flex -mb-px">
-              {['overview', 'transactions', 'state-admins', 'frozen-funds', 'withdrawals', 'support-escalations', 'audit-trail', 'calculator-fees'].map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`py-4 px-6 text-sm font-medium border-b-2 ${
-                    activeTab === tab
-                      ? 'border-blue-500 text-blue-600'
-                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                  }`}
-                >
-                  {tab.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}
-                </button>
-              ))}
-            </nav>
-          </div>
 
           <div className="p-6">
             {activeTab === 'overview' && (
