@@ -57,8 +57,6 @@ import {
  *   does not repeat the alert/actions.
  * activeValue: current tab value; matching action/service is highlighted.
  */
-const scrollToId = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
 // Card clicks open details in a modal — never scroll the page. Items with
 // a route (to) go to that details page and items with onClick keep their
 // own handler; scrollTo items and plain stat cards open this modal, which
@@ -126,11 +124,6 @@ const DetailModal = ({ item, onClose }) => {
             <div className="overflow-x-auto [&_table]:min-w-full" dangerouslySetInnerHTML={{ __html: html }} />
           ) : (
             <p className="py-8 text-center text-sm text-slate-500">{item.details?.empty || 'No records yet.'}</p>
-          )}
-          {item.scrollTo && (
-            <div className="mt-4 flex justify-end border-t border-slate-100 pt-4">
-              <button type="button" onClick={() => { onClose(); scrollToId(item.scrollTo); }} className="inline-flex min-h-11 items-center rounded-full border border-blue-900/20 bg-white px-5 text-sm font-extrabold text-blue-950 transition hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900">Open full section</button>
-            </div>
           )}
         </div>
       </div>
@@ -225,7 +218,7 @@ const Cta = ({ item, children, className }) => {
   return item?.to ? (
     <Link to={item.to} className={className} data-testid={item.testId}>{children}</Link>
   ) : (
-    <button type="button" data-testid={item?.testId} onClick={item?.onClick || (() => openDetail?.({ ...item, label: item?.label || children }))} className={className}>{children}</button>
+    <button type="button" data-testid={item?.testId} onClick={item?.onClick || (() => openDetail?.({ ...item, label: item?.label || item?.title || children }))} className={className}>{children}</button>
   );
 };
 
@@ -408,7 +401,7 @@ const ActivityPanel = ({ activity }) => {
     <div className="tour-recent-activity rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-base font-extrabold text-blue-950">{activity.title || 'Recent Activity'}</h3>
-        {activity.viewAll && (activity.viewAll.to || activity.viewAll.onClick || activity.viewAll.scrollTo) && (
+        {activity.viewAll && (activity.viewAll.to || activity.viewAll.onClick || activity.viewAll.scrollTo || activity.viewAll.details) && (
           <Cta item={activity.viewAll} className="inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-bold text-blue-700 transition hover:text-blue-950 hover:underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900">
             {activity.viewAll.label || 'View all'}
           </Cta>
@@ -611,7 +604,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
               <span className="mt-0.5 block text-sm leading-snug text-blue-950/80">{alert.body || alert.message}</span>
             ) : null}
           </span>
-          {(alert.to || alert.onClick || alert.scrollTo) && (
+          {(alert.to || alert.onClick || alert.scrollTo || alert.details) && (
             <Cta item={alert} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#0a2a5e] px-5 font-extrabold tracking-wide text-white transition hover:bg-[#06265c] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900">
               GO <span aria-hidden="true">→</span>
             </Cta>
@@ -633,7 +626,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
         <>
           <div className="mb-3 mt-6 flex items-center justify-between gap-3">
             <h3 className="text-lg font-extrabold text-blue-950">{servicesTitle}</h3>
-            {servicesViewAll && (servicesViewAll.to || servicesViewAll.onClick || servicesViewAll.scrollTo) && (
+            {servicesViewAll && (servicesViewAll.to || servicesViewAll.onClick || servicesViewAll.scrollTo || servicesViewAll.details) && (
               <Cta item={servicesViewAll} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-sm font-bold text-blue-800 transition hover:text-blue-950 hover:underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900">
                 {servicesViewAll.label || 'View All'} <span aria-hidden="true">→</span>
               </Cta>
@@ -658,7 +651,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
             <p className="font-bold text-amber-300">{promo.title}</p>
             {promo.body ? <p className="mt-0.5 text-sm text-blue-100">{promo.body}</p> : null}
           </div>
-          {(promo.to || promo.onClick || promo.scrollTo) && (
+          {(promo.to || promo.onClick || promo.scrollTo || promo.details) && (
             <Cta item={promo} className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-amber-400 px-5 text-sm font-bold text-blue-950 transition hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200">
               {promo.cta || 'Open'}
             </Cta>
