@@ -135,11 +135,11 @@ const SeoDashboard = () => {
             { label: 'Keywords Tracked', value: fmtCount(rankings.latestByKeyword?.length), detail: 'latest ranking checks' },
           ]}
           statCards={[
-            ...statCards.map((card) => ({ label: card.label, value: fmtCount(card.value), detail: 'SEO pages', icon: card.icon, onClick: handleViewSitemap })),
-            { label: 'Total SEO Pages', value: fmtCount(summary.totalSeoPages), detail: 'indexable pages', onClick: handleViewSitemap },
-            { label: 'States With Pages', value: fmtCount(summary.statesWithPages), detail: 'states with properties', onClick: handleViewSitemap },
-            { label: 'States Without Properties', value: fmtCount(summary.statesWithNoProperties), detail: 'no listings yet', onClick: handleViewSitemap },
-            { label: 'Keywords Tracked', value: fmtCount(rankings.latestByKeyword?.length), detail: 'latest ranking checks', onClick: handleRankingCheck },
+            ...statCards.map((card) => ({ label: card.label, value: fmtCount(card.value), detail: 'SEO pages', icon: card.icon, details: { title: card.label, empty: 'No state breakdown yet.', rows: stateBreakdown.map((s) => ({ id: s.state_name, title: s.state_name, subtitle: `${fmtCount(s.property_count ?? s.properties ?? 0)} properties`, meta: `${fmtCount(s.page_count ?? s.pages ?? 0)} pages` })) } })),
+            { label: 'Total SEO Pages', value: fmtCount(summary.totalSeoPages), detail: 'indexable pages', details: { title: 'Total SEO Pages', empty: 'No SEO pages yet.', rows: barData.map((b) => ({ id: b.label, title: b.label, meta: fmtCount(b.value) })) } },
+            { label: 'States With Pages', value: fmtCount(summary.statesWithPages), detail: 'states with properties', details: { title: 'States With Pages', empty: 'No states with pages yet.', rows: stateBreakdown.filter((s) => Number(s.property_count ?? s.properties ?? 0) > 0).map((s) => ({ id: s.state_name, title: s.state_name, meta: `${fmtCount(s.property_count ?? s.properties ?? 0)} properties` })) } },
+            { label: 'States Without Properties', value: fmtCount(summary.statesWithNoProperties), detail: 'no listings yet', details: { title: 'States Without Properties', empty: 'Every state has properties.', rows: stateBreakdown.filter((s) => Number(s.property_count ?? s.properties ?? 0) === 0).map((s) => ({ id: s.state_name, title: s.state_name })) } },
+            { label: 'Keywords Tracked', value: fmtCount(rankings.latestByKeyword?.length), detail: 'latest ranking checks', details: { title: 'Keywords Tracked', empty: 'No keywords tracked yet.', rows: (rankings.latestByKeyword || []).map((r) => ({ id: r.keyword, title: r.keyword, subtitle: r.found ? `Position #${r.position}` : 'Not found in returned results', meta: r.checkedAt ? new Date(r.checkedAt).toLocaleDateString('en-GB') : '' })) } },
             ...shortcutCards([
               { label: 'Regenerate Sitemap', description: 'Rebuild the sitemap', badge: summary.sitemapUrls, onClick: handleRegenerate },
               { label: 'Ping Google', description: 'Submit sitemap to Search Console', onClick: handlePingGoogle },
@@ -153,11 +153,11 @@ const SeoDashboard = () => {
               detail: r.found ? `Position #${r.position}` : 'Not found in returned results',
               date: r.checkedAt,
             })),
-            { label: 'View all', onClick: handleRankingCheck },
+            { label: 'View all', details: { title: 'Ranking history', empty: 'No ranking checks yet.', rows: byDateDesc(rankings.history, (r) => r.checkedAt).map((r) => ({ id: `${r.keyword}-${r.checkedAt}`, title: r.keyword || 'Keyword check', subtitle: r.found ? `Position #${r.position}` : 'Not found in returned results', meta: r.checkedAt ? new Date(r.checkedAt).toLocaleDateString('en-GB') : '' })) } },
           )}
           scope="National"
           actions={[{ label: 'Regenerate', detail: summary.sitemapUrls ? `${summary.sitemapUrls} sitemap URLs` : 'Rebuild sitemap', onClick: handleRegenerate }, { label: 'Sitemap', detail: summary.totalSeoPages ? `${summary.totalSeoPages} SEO pages` : 'View sitemap', onClick: handleViewSitemap }, { label: 'Ping Google', detail: 'Submit sitemap', onClick: handlePingGoogle }, { label: 'Rankings', detail: rankings.latestByKeyword?.length ? `${rankings.latestByKeyword.length} keywords tracked` : 'Keyword positions', badge: rankings.latestByKeyword?.length || undefined, onClick: handleRankingCheck }]}
-          alert={{ title: 'Check indexing health', body: 'Review keyword rankings and indexing health for your SEO pages.', onClick: handleRankingCheck }}
+          alert={{ title: 'Check indexing health', body: 'Review keyword rankings and indexing health for your SEO pages.', details: { title: 'Keyword rankings', empty: 'No keywords tracked yet.', rows: (rankings.latestByKeyword || []).map((r) => ({ id: r.keyword, title: r.keyword, subtitle: r.found ? `Position #${r.position}` : 'Not found in returned results' })) } }}
           services={[{ label: 'Refresh', description: 'Reload SEO data and rankings', onClick: () => { loadData(); loadRankings(); } }]}
         />
           {refreshing && <p role="status" className="mb-3 text-xs text-slate-600 motion-safe:animate-pulse">{t('seo_dashboard.syncing')}</p>}
