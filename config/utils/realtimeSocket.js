@@ -1500,8 +1500,10 @@ const configureRealtimeSocket = (io) => {
       clearCallTimer(call);
       activeCalls.delete(call.id);
       await logVirtualTourAudit(call, 'VIRTUAL_TOUR_REJECTED', user.id);
+      const declineMessage = String(payload?.message || '').trim().slice(0, 200);
       emitCallEvent(io, call, 'call:rejected', {
         endedAt,
+        ...(declineMessage ? { declineMessage } : {}),
       });
 
       if (typeof callback === 'function') {
