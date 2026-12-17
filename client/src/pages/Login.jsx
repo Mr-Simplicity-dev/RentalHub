@@ -182,7 +182,7 @@ const Login = () => {
 
       {/* ANIMATED BACKGROUND */}
 
-      <div className="account-entry-intro relative flex w-full flex-col justify-end space-y-5 text-start">
+      <div className="account-entry-intro relative flex w-full flex-col justify-center space-y-4 text-start">
 
         {/* LOGO */}
         <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/10 shadow-xl backdrop-blur-xl">
