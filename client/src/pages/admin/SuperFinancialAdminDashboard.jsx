@@ -1,3 +1,4 @@
+import DashboardKit from '../../components/common/DashboardKit';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -414,7 +415,15 @@ const SuperFinancialAdminDashboard = () => {
 
     return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-100/40 p-6">
-      {withdrawTwoFactor && (
+<DashboardKit
+          title="Super Financial Admin"
+          scope="National"
+          actions={[{ label: 'Overview', scrollTo: 'super-financial-overview' }, { label: 'Transactions', scrollTo: 'super-financial-transactions' }, { label: 'Withdrawals', scrollTo: 'super-financial-pending-withdrawals' }, { label: 'Frozen Funds', scrollTo: 'super-financial-frozen-funds' }]}
+          alert={{ message: 'Review pending admin commission withdrawals', to: '/admin/super-financial-dashboard?panel=pending-withdrawals' }}
+          services={[{ label: 'State Performance', scrollTo: 'super-financial-state-performance' }, { label: 'Escalations', scrollTo: 'super-financial-support-escalations' }, { label: 'History', scrollTo: 'super-financial-withdrawals' }, { label: 'Calculator Fees', scrollTo: 'super-financial-calculator-fees' }]}
+          promo={{ title: 'National finance at a glance', body: 'Transactions, withdrawals and state performance in one console.', cta: 'Pending withdrawals', to: '/admin/super-financial-dashboard?panel=pending-withdrawals' }}
+        />
+              {withdrawTwoFactor && (
         <TwoFactorStep
           method={withdrawTwoFactor.method}
           onVerified={async (code) => {
