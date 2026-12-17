@@ -1216,7 +1216,7 @@ function SuperAdminDashboardContent() {
           </div>
           <div className="mt-4 flex items-center justify-between rounded-2xl bg-amber-100 px-4 py-3"><span className="font-semibold">Review pending approvals and verifications</span><button type="button" onClick={() => setTab("pending_approvals")} className="min-h-11 rounded-full bg-emerald-600 px-5 font-bold text-white">GO</button></div>
           <div className="mt-4 grid grid-cols-4 gap-2 rounded-3xl bg-white p-4 text-center">
-            {[["Verifications","verifications"],["Analytics","analytics"],["Broadcasts","broadcasts"],["More","overview"]].map(([label,value]) => (
+            {[["Verifications","verifications"],["Analytics","analytics"],["Broadcasts","broadcast"],["More","overview"]].map(([label,value]) => (
               <button key={value} type="button" onClick={() => setTab(value)} className="min-h-11 rounded-xl bg-slate-50 px-2 py-3 text-xs font-semibold">{label}</button>
             ))}
           </div>
