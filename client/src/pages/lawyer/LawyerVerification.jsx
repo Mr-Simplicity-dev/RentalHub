@@ -3,6 +3,7 @@ import api from '../../services/api';
 import { toast } from 'react-toastify';
 import { isImpersonatingSession } from '../../services/authStorage';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../../hooks/useAuth';
 
 const DEFAULT_LIVENESS = {
   faceDetected: false,
@@ -56,6 +57,7 @@ const loadExternalScript = (src) => {
 
 const LawyerVerification = ({ children }) => {
   const { t } = useTranslation();
+  const { user } = useAuth();
 
   const bypassVerification = isImpersonatingSession();
 
@@ -73,7 +75,7 @@ const LawyerVerification = ({ children }) => {
   const [faceBox, setFaceBox] = useState(null);
   const [, setFaceMeshReady] = useState(false);
   const [liveCaptureToken, setLiveCaptureToken] = useState('');
-  const [verificationComplete, setVerificationComplete] = useState(false);
+  const [verificationComplete, setVerificationComplete] = useState(() => { try { return localStorage.getItem('lawyer_passport_verified') === 'true'; } catch { return false; } });
   const [fraudAlert, setFraudAlert] = useState(null);
 
   const videoRef = useRef(null);
@@ -542,7 +544,8 @@ const LawyerVerification = ({ children }) => {
   };
 
   // Allow trusted super-admin impersonation sessions to view the dashboard without local passport gating.
-  if (bypassVerification) {
+  const accountVerified = Boolean(user?.identity_verified || user?.passport_verified || user?.lawyer_passport_verified);
+  if (bypassVerification || accountVerified) {
     return children;
   }
 
@@ -600,13 +603,13 @@ const LawyerVerification = ({ children }) => {
   return (
     <div className="container mx-auto px-3 py-6 max-w-full sm:max-w-3xl">
       <div className="mb-6 flex justify-center">
-        <div className="rounded-xl border border-teal-200 bg-teal-50 px-6 py-2">
-          <h1 className="text-2xl font-bold text-teal-700">{t('lawyer_verification.dashboard_access_title')}</h1>
+        <div className="rounded-xl border border-blue-200 bg-blue-50 px-6 py-2">
+          <h1 className="text-2xl font-bold text-blue-950">{t('lawyer_verification.dashboard_access_title')}</h1>
         </div>
       </div>
 
-      <div className="card mb-6 border-2 border-teal-200">
-        <h2 className="font-bold text-lg mb-3 text-teal-700 text-center">{t('lawyer_verification.passport_required_title')}</h2>
+      <div className="card mb-6 border-2 border-blue-200">
+        <h2 className="font-bold text-lg mb-3 text-blue-950 text-center">{t('lawyer_verification.passport_required_title')}</h2>
         <p className="text-gray-600 mb-4 text-center">
           {t('lawyer_verification.passport_required_desc')}
         </p>
