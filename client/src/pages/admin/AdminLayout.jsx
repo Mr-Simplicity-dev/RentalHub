@@ -498,9 +498,6 @@ const AdminLayoutContent = () => {
   const displayName = user?.full_name?.trim() || roleLabel;
   const avatarInitials = displayName.split(/\s+/).filter(Boolean).slice(0, 2)
     .map((word) => word.charAt(0).toUpperCase()).join('') || 'A';
-  const greetingHour = new Date().getHours();
-  const greeting = greetingHour < 12 ? 'Good morning' : greetingHour < 17 ? 'Good afternoon' : 'Good evening';
-  const greetingName = user?.full_name?.trim() ? user.full_name.trim().split(/\s+/)[0] : roleLabel;
   const isNationalScope = isSuperAdmin || role.startsWith('super_');
   const scopeLabel = isNationalScope
     ? 'Nigeria'
@@ -509,13 +506,6 @@ const AdminLayoutContent = () => {
       : isStateScopedAdmin
         ? (assignedStateLabel !== 'Not Assigned' ? assignedStateLabel : 'Nigeria')
         : 'Nigeria';
-  const headerSubtitle = isNationalScope
-    ? "Here's what's happening across RentalHub nationally today."
-    : isZonalScopedAdmin
-      ? `Here's what's happening across RentalHub in ${assignedZoneLabel !== 'Not Assigned' ? `the ${assignedZoneLabel} zone` : 'your zone'} today.`
-      : isStateScopedAdmin
-        ? `Here's what's happening across RentalHub in ${assignedStateLabel !== 'Not Assigned' ? `${assignedStateLabel}${assignedLgaLabel ? `, ${assignedLgaLabel}` : ''}` : 'your assigned area'} today.`
-        : "Here's what's happening across RentalHub today.";
   const coverageSubtitle = isNationalScope
     ? 'All regions active'
     : isZonalScopedAdmin && assignedZoneLabel !== 'Not Assigned'
@@ -531,14 +521,14 @@ const AdminLayoutContent = () => {
   };
 
   const navItem = ({ isActive }) =>
-    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+    `flex min-h-10 items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
       isActive
         ? roleTheme.activeNav
         : roleTheme.hoverNav
     }`;
 
   const navItemFor = (active) =>
-    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+    `flex min-h-10 items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
       active ? roleTheme.activeNav : roleTheme.hoverNav
     }`;
   // Tenants maps to the existing Users destination with a tenant marker; there is
@@ -571,7 +561,7 @@ const AdminLayoutContent = () => {
     ? '/admin/state-support-dashboard'
     : '/admin/lga-support-dashboard';
   const supportNavItem = (tab, path = supportDashboardPath) =>
-    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+    `flex min-h-10 items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
       location.pathname === path && supportTab === tab
         ? roleTheme.activeNav
         : roleTheme.hoverNav
@@ -584,21 +574,21 @@ const AdminLayoutContent = () => {
       (location.pathname === '/super-admin' && tab === 'admin_monitor' && superAdminTab === 'admin_monitor');
 
     const superAdminNavItem = (tab) =>
-    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+    `flex min-h-10 items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
       isSuperAdminNavActive(tab)
         ? roleTheme.activeNav
         : roleTheme.hoverNav
     }`;
 
     const superAdminFeaturedNavItem = (tab) =>
-    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium border transition-colors ${
+    `flex min-h-10 items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium border transition-colors ${
       isSuperAdminNavActive(tab)
         ? `${roleTheme.activeNav} border-transparent`
         : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
     }`;
     const superFinancialPanel = new URLSearchParams(location.search).get('panel') || 'overview';
   const superFinancialNavItem = (panel) =>
-    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+    `flex min-h-10 items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
       location.pathname === '/admin/super-financial-dashboard' && superFinancialPanel === panel
         ? roleTheme.activeNav
         : roleTheme.hoverNav
@@ -606,7 +596,7 @@ const AdminLayoutContent = () => {
 
     const financialTab = new URLSearchParams(location.search).get('tab') || 'overview';
   const financialNavItem = (tab) =>
-    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+    `flex min-h-10 items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
       location.pathname === '/admin/financial-dashboard' && financialTab === tab
         ? roleTheme.activeNav
         : roleTheme.hoverNav
@@ -614,7 +604,7 @@ const AdminLayoutContent = () => {
 
   const stateOpsTab = new URLSearchParams(location.search).get('tab') || 'overview';
   const stateOpsNavItem = (tab) =>
-    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+    `flex min-h-10 items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
       location.pathname === '/admin' && stateOpsTab === tab
         ? roleTheme.activeNav
         : roleTheme.hoverNav
@@ -622,7 +612,7 @@ const AdminLayoutContent = () => {
 
   const transportationTab = new URLSearchParams(location.search).get('tab') || 'overview';
   const transportationNavItem = (tab) =>
-    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+    `flex min-h-10 items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
       location.pathname === transportationBasePath && transportationTab === tab
         ? roleTheme.activeNav
         : roleTheme.hoverNav
@@ -630,7 +620,7 @@ const AdminLayoutContent = () => {
 
   const recruitmentTab = new URLSearchParams(location.search).get('tab') || 'overview';
   const recruitmentNavItem = (tab) =>
-    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+    `flex min-h-10 items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
       location.pathname === '/admin/recruitment' && recruitmentTab === tab
         ? roleTheme.activeNav
         : roleTheme.hoverNav
@@ -638,7 +628,7 @@ const AdminLayoutContent = () => {
 
   const fumigationTab = new URLSearchParams(location.search).get('tab') || 'overview';
   const fumigationNavItem = (tab) =>
-    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+    `flex min-h-10 items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
       location.pathname === fumigationBasePath && fumigationTab === tab
         ? roleTheme.activeNav
         : roleTheme.hoverNav
@@ -660,20 +650,20 @@ const AdminLayoutContent = () => {
         ref={sidebarRef}
         id="admin-workspace-menu"
         aria-label="Administration menu"
-        className={`${mobileSidebarOpen ? 'fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw]' : 'hidden'} flex-col overflow-hidden bg-white/95 shadow-xl backdrop-blur lg:sticky lg:top-0 lg:z-0 lg:flex lg:h-screen lg:w-[17rem] lg:max-w-none lg:shadow-lg`}
+        className={`${mobileSidebarOpen ? 'fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw]' : 'hidden'} flex-col overflow-hidden bg-white/95 shadow-xl backdrop-blur lg:sticky lg:top-0 lg:z-0 lg:flex lg:h-screen lg:w-60 lg:max-w-none lg:shadow-lg`}
       >
 
-        <div className="border-b border-slate-100 px-5 py-3" data-tour-id="sidebar-dashboard">
+        <div className="border-b border-slate-100 px-5 py-2.5" data-tour-id="sidebar-dashboard">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <Link to="/" className="flex items-center gap-2.5" aria-label="RentalHub home">
-                <img src="/rentalhub-mark.svg" alt="" aria-hidden="true" className="h-10 w-10 shrink-0 object-contain" />
+                <img src="/rentalhub-mark.svg" alt="" aria-hidden="true" className="h-9 w-9 shrink-0 object-contain" />
                 <span className="min-w-0">
                   <span className="block truncate text-xl font-extrabold tracking-tight text-[#0a2a5e]">Rental<span className="text-emerald-600">Hub</span></span>
                   <span className="block text-[11px] font-medium text-slate-500">Find. Rent. Live Better.</span>
                 </span>
               </Link>
-              <span className="mt-2 inline-flex items-center rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#0a2a5e]">{roleLabel}</span>
+              <span className="mt-1.5 inline-flex items-center rounded-full border border-blue-100 bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#0a2a5e]">{roleLabel}</span>
               {isStateScopedAdmin && (
                 <div className="mt-2 inline-flex max-w-full items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
                   <span className="truncate">Scope: {assignedStateLabel}{assignedLgaLabel ? `, ${assignedLgaLabel}` : ''}</span>
@@ -738,7 +728,7 @@ const AdminLayoutContent = () => {
         </div>
 
                 <nav
-                  className="min-h-0 flex-1 overflow-y-auto px-3 py-3 space-y-4"
+                  className="min-h-0 flex-1 overflow-y-auto px-3 py-2 space-y-3"
                   onClick={(event) => {
                     if (event.target.closest('a')) {
                       setMobileSidebarOpen(false);
@@ -866,7 +856,7 @@ const AdminLayoutContent = () => {
                 <NavLink
                   to="/admin/super-support-dashboard?tab=voice"
                   className={() =>
-                    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                    `flex min-h-10 items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
                       location.pathname.startsWith('/admin/super-support-dashboard')
                         ? roleTheme.activeNav
                         : roleTheme.hoverNav
@@ -1683,11 +1673,11 @@ const AdminLayoutContent = () => {
         </nav>
 
 
-        <div className="mx-3 mb-2 shrink-0 rounded-2xl border border-blue-100 bg-gradient-to-b from-blue-50 to-white px-4 py-3 text-center">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-xl text-[#0a2a5e] shadow-sm ring-1 ring-blue-100">
+        <div className="mx-3 mb-2 shrink-0 rounded-2xl border border-blue-100 bg-gradient-to-b from-blue-50 to-white px-4 py-2.5 text-center">
+          <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-white text-base text-[#0a2a5e] shadow-sm ring-1 ring-blue-100">
             <FaLifeRing aria-hidden="true" />
           </span>
-          <p className="mt-3 text-sm font-bold text-[#0a2a5e]">Need help?</p>
+          <p className="mt-1.5 text-sm font-bold text-[#0a2a5e]">Need help?</p>
           <p className="mt-0.5 text-xs text-slate-500">{isNationalScope ? 'National Coverage' : 'Coverage'} · {coverageSubtitle}</p>
           <p className="mt-1.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-600">
             <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-500" />
@@ -1695,20 +1685,20 @@ const AdminLayoutContent = () => {
           </p>
           <Link
             to="/support"
-            className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full bg-[#0a2a5e] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#123a7a]"
+            className="mt-2 inline-flex min-h-10 items-center justify-center rounded-full bg-[#0a2a5e] px-5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#123a7a]"
           >
             Get support
           </Link>
         </div>
-        <div className="shrink-0 border-t border-slate-100 p-3">
-          <div className="mb-3 flex items-center gap-3 px-1">
-            <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0a2a5e] text-sm font-bold text-white">{avatarInitials}</span>
+        <div className="shrink-0 border-t border-slate-100 p-2.5">
+          <div className="mb-1.5 flex items-center gap-3 px-1">
+            <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0a2a5e] text-sm font-bold text-white">{avatarInitials}</span>
             <span className="min-w-0"><span className="block truncate text-sm font-bold text-slate-900">{displayName}</span><span className="block truncate text-xs text-slate-500">{user?.email || roleLabel}</span></span>
           </div>
 
           <button
             onClick={handleLogout}
-            className="w-full flex items-center justify-center px-4 py-2 text-red-600 hover:bg-red-50 rounded-lg"
+            className="w-full flex items-center justify-center px-4 py-1.5 text-sm text-red-600 hover:bg-red-50 rounded-lg"
             data-tour-id="sidebar-logout"
           >
             <FaSignOutAlt className="mr-2" />
@@ -1722,7 +1712,7 @@ const AdminLayoutContent = () => {
 
       {/* MAIN CONTENT */}
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="staff-toolbar sticky top-0 z-30 hidden items-center justify-between gap-3 border-b border-gray-200 bg-white/95 px-6 py-3 shadow-sm backdrop-blur lg:flex xl:gap-4">
+        <header className="staff-toolbar sticky top-0 z-30 hidden items-center justify-between gap-3 border-b border-gray-200 bg-white/95 px-6 py-2.5 shadow-sm backdrop-blur lg:flex xl:gap-4">
           <form
             role="search"
             className="relative min-w-[150px] flex-1 max-w-xl"
@@ -1779,7 +1769,7 @@ const AdminLayoutContent = () => {
           </Link>
 
           <div
-            className="hidden shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 shadow-sm xl:flex"
+            className="hidden shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 shadow-sm 2xl:flex"
             aria-label={`Current scope: ${scopeLabel}`}
             title={`Current scope: ${scopeLabel}`}
           >
@@ -2029,7 +2019,7 @@ const AdminLayoutContent = () => {
           </div>
         )}
 
-        <main ref={mainContentRef} className="staff-content min-w-0 flex-1 p-4 sm:p-6 lg:overflow-y-auto">
+        <main ref={mainContentRef} className="staff-content min-w-0 flex-1 p-4 sm:p-5 lg:overflow-y-auto">
           {isSuperAdmin && !isSuperAdminOverview && (
             <div className="mb-4">
               <BackToSuperAdminOverview />
