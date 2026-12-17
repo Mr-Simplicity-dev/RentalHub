@@ -56,10 +56,10 @@ const ZonalFinancialAdminDashboard = () => {
 <DashboardKit
           title="Zonal Financial Admin"
           scope={user?.assigned_zone ? `${user.assigned_zone} Zone` : ""}
-          actions={[{ label: 'Overview', scrollTo: 'zonal-finance-zone-overview' }, { label: 'Withdraw', onClick: () => setShowWithdrawDialog(true) }, { label: 'History', scrollTo: 'zonal-finance-withdrawals' }, { label: 'Refresh', onClick: load }]}
-          alert={{ message: 'Review pending withdrawal requests', scrollTo: 'zonal-finance-withdrawals' }}
+          actions={[{ label: 'Overview', detail: 'Zone finance summary', scrollTo: 'zonal-finance-zone-overview' }, { label: 'Withdraw', detail: 'Request payout', onClick: () => setShowWithdrawDialog(true) }, { label: 'History', detail: pendingCount ? `${pendingCount} pending` : `${withdrawals.length} requests`, badge: pendingCount || undefined, scrollTo: 'zonal-finance-withdrawals' }, { label: 'Refresh', detail: 'Reload finance data', onClick: load }]}
+          alert={{ title: 'Withdrawal requests to review', body: pendingCount ? `${pendingCount} withdrawal request${pendingCount === 1 ? '' : 's'} pending in your zone.` : 'Review pending withdrawal requests in your zone.', scrollTo: 'zonal-finance-withdrawals' }}
           services={[]}
-          balance={{ label: 'Withdrawable Balance', value: formatCurrency(withdrawable.withdrawable_amount) }}
+          balance={{ label: 'Withdrawable Balance', value: formatCurrency(withdrawable.withdrawable_amount), cta: { label: 'Withdraw', onClick: () => setShowWithdrawDialog(true) }, breakdown: { scrollTo: 'zonal-finance-withdrawals' } }}
         />
         {loading ? (
           <div className="rounded-lg bg-white p-8 text-center text-sm text-gray-500">Loading finance data…</div>
