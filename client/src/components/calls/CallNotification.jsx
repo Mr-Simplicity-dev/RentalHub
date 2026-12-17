@@ -44,6 +44,22 @@ const CallNotification = ({
             name: call.receiver?.full_name || t('call_notification.receiver', 'receiver'),
           });
 
+  const overlay = isIncoming ? (
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl">
+        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-3xl text-emerald-700 animate-pulse"><FaPhone /></div>
+        <p className="mt-4 text-sm font-semibold uppercase tracking-wide text-emerald-700">{title}</p>
+        <h2 className="mt-1 break-words text-2xl font-bold text-gray-900">{call.caller?.full_name || t('call_notification.a_user', 'A user')}</h2>
+        {call.propertyTitle && <p className="mt-2 text-sm text-gray-600">{call.propertyTitle}</p>}
+        {soundBlocked && <button type="button" onClick={onEnableSound} className="mt-4 rounded-lg border px-3 py-2 text-sm">Enable call sounds</button>}
+        <div className="mt-6 flex justify-center gap-4">
+          <button type="button" autoFocus onClick={() => onAccept(call.callId)} className="inline-flex min-h-[52px] items-center gap-2 rounded-full bg-green-600 px-6 py-3 font-bold text-white hover:bg-green-700"><FaPhone /> {t('call_notification.accept', 'Answer')}</button>
+          <button type="button" onClick={() => onReject(call.callId)} className="inline-flex min-h-[52px] items-center gap-2 rounded-full bg-red-600 px-6 py-3 font-bold text-white hover:bg-red-700"><FaPhoneSlash /> {t('call_notification.reject', 'Decline')}</button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+  if (overlay) return createPortal(overlay, document.body);
   return createPortal(
     <div role="region" aria-label={t('call_notification.call_window', 'Call notification')} className="rh-call-window rh-call-window--notification overflow-y-auto overscroll-contain rounded-2xl border border-gray-100 bg-white p-4 shadow-2xl">
       <div className="flex items-start gap-3">
