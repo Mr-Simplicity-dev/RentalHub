@@ -149,9 +149,10 @@ const TransportationAdminZonalDashboard = () => {
           activeValue={activeTab}
           title="Zonal Transportation"
           scope={user?.assigned_zone || ""}
-          actions={[{ label: 'Overview', value: 'overview', onClick: () => handleTabChange('overview') }, { label: 'Fleet Radar', value: 'tracking', onClick: () => handleTabChange('tracking') }, { label: 'Bookings', value: 'bookings', onClick: () => handleTabChange('bookings') }, { label: 'Incidents', value: 'incidents', onClick: () => handleTabChange('incidents') }]}
-          alert={{ message: 'Review zonal transportation incidents', onClick: () => handleTabChange('incidents') }}
-          services={[{ label: 'Member States', value: 'states', onClick: () => handleTabChange('states') }, { label: 'Live Tracking', value: 'tracking', onClick: () => handleTabChange('tracking') }, { label: 'Zonal Bookings', value: 'bookings', onClick: () => handleTabChange('bookings') }, { label: 'Overview', value: 'overview', onClick: () => handleTabChange('overview') }, { label: 'Sync Fleet', onClick: () => loadZonalOverview(false) }]}
+          actions={[{ label: 'Overview', detail: stats.total_bookings ? `${stats.total_bookings} bookings` : 'Your zone at a glance', value: 'overview', onClick: () => handleTabChange('overview') }, { label: 'Fleet Radar', detail: stats.active_trips ? `${stats.active_trips} active trips` : 'Vehicles on the move', badge: stats.active_trips || undefined, value: 'tracking', onClick: () => handleTabChange('tracking') }, { label: 'Bookings', detail: bookings.length ? `${bookings.length} recent` : 'Zonal move bookings', badge: bookings.length || undefined, value: 'bookings', onClick: () => handleTabChange('bookings') }, { label: 'Incidents', detail: incidents.length ? `${incidents.length} reported` : 'Reported incidents', badge: incidents.length || undefined, value: 'incidents', onClick: () => handleTabChange('incidents') }]}
+          alert={{ title: 'Zonal transportation incidents', body: incidents.length ? `${incidents.length} incident${incidents.length === 1 ? '' : 's'} reported in your zone.` : 'Review zonal transportation incidents.', onClick: () => handleTabChange('incidents') }}
+          services={[{ label: 'Member States', description: 'States in your zone and their activity', badge: memberStates.length || undefined, value: 'states', onClick: () => handleTabChange('states') }, { label: 'Sync Fleet', description: 'Refresh zonal fleet and booking data', onClick: () => loadZonalOverview(false) }]}
+          servicesViewAll={{ onClick: () => handleTabChange('states') }}
         />
                 {/* Page Header */}
       <TransportWorkspace />
