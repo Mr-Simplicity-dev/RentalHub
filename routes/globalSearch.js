@@ -98,6 +98,37 @@ router.get('/', authenticate, async (req, res) => {
       }));
     });
 
+    // Extra dashboard items (admin scopes): guarded generic table search so
+    // typing any dashboard item/record type finds it; missing tables -> skip.
+    if (scope.kind === 'all' || scope.kind === 'area') {
+      const tables = [
+        ['broadcasts','broadcast','/admin/broadcasts'],['disputes','dispute','/admin/disputes'],
+        ['support_tickets','ticket','/admin/support'],['reports','report','/admin/reports'],
+        ['survey_responses','survey','/admin/survey'],['ad_spaces','ad','/admin/ads'],
+        ['virtual_accounts','account','/admin/virtual-accounts'],
+        ['property_damage_reports','maintenance','/admin/maintenance'],
+        ['recruitment_applications','recruitment','/admin/recruitment'],
+        ['transportation_bookings','transport','/admin/transportation'],
+        ['fumigation_requests','fumigation','/admin/fumigation'],
+        ['identity_verification_requests','verification','/admin/verifications'],
+        ['lawyer_cases','legal','/admin/legal'],['bank_transfer_requests','transfer','/admin/bank-transfers'],
+      ];
+      for (const [table,type,path] of tables) {
+        await section(table, async () => {
+          const { rows: cols } = await db.query(
+            `SELECT column_name FROM information_schema.columns WHERE table_name=$1 AND data_type IN ('character varying','text','character')`, [table]);
+          if (!cols.length) return;
+          const names = cols.map(c=>c.column_name).filter(n=>!/password|token|nin|passport|secret/i.test(n)).slice(0,12);
+          if (!names.length) return;
+          const where = names.map((n,i)=>`CAST("${n}" AS TEXT) ILIKE $1`).join(' OR ');
+          const titleCol = names.find(n=>/title|name|subject|reference|code/i.test(n)) || names[0];
+          const { rows } = await db.query(
+            `SELECT id, CAST("${titleCol}" AS TEXT) AS title FROM "${table}" WHERE (${where}) ORDER BY id DESC LIMIT 4`, [like]);
+          push(type, rows, (r)=>({ id:r.id, title:r.title||`${type} #${r.id}`, subtitle:type, path }));
+        });
+      }
+    }
+
     return res.json({ success: true, data: { results: results.slice(0, 20) } });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'Search failed' });
