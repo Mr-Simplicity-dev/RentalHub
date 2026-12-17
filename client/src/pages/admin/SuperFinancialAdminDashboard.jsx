@@ -1,4 +1,5 @@
 import DashboardKit from '../../components/common/DashboardKit';
+import { byDateDesc, fmtCount, recentActivity, seriesChart, shortcutCards } from '../../components/common/dashboardOverview';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -146,7 +147,9 @@ const SuperFinancialAdminDashboard = () => {
     const todayCount = (stats?.today || []).reduce((sum, item) => sum + Number(item.today_count || 0), 0);
     const todayAmount = (stats?.today || []).reduce((sum, item) => sum + Number(item.today_amount || 0), 0);
     const weekAmount = Number(stats?.week?.week_amount || 0);
-    const monthAmount = Number(stats?.month?.month_amount || 0);
+    const monthAmount = Array.isArray(stats?.month)
+      ? stats.month.reduce((sum, item) => sum + Number(item.month_amount || item.amount || 0), 0)
+      : Number(stats?.month?.month_amount || 0);
     const frozenAmount = (frozenFunds || []).reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
     return {
@@ -450,10 +453,43 @@ const SuperFinancialAdminDashboard = () => {
         <div className="space-y-6">
 <DashboardKit
           title="Super Financial Admin"
+          subtitle="National finance, commission health and withdrawal decisions."
+          heroStats={[
+            { label: 'Today Volume', value: currency(totals.todayAmount), detail: `${fmtCount(totals.todayCount)} transactions` },
+            { label: 'Month Volume', value: currency(totals.monthAmount), detail: 'last 30 days' },
+            { label: 'Pending Withdrawals', value: fmtCount(pendingWithdrawalsCount), detail: 'awaiting your decision' },
+          ]}
+          statCards={[
+            { label: 'Today Transactions', value: fmtCount(totals.todayCount), detail: currency(totals.todayAmount), scrollTo: 'super-financial-transactions' },
+            { label: 'Today Volume', value: currency(totals.todayAmount), detail: 'payments today', scrollTo: 'super-financial-transactions' },
+            { label: '7 Day Volume', value: currency(totals.weekAmount), detail: 'last 7 days', scrollTo: 'super-financial-transactions' },
+            { label: 'Month Volume', value: currency(totals.monthAmount), detail: 'last 30 days', scrollTo: 'super-financial-transactions' },
+            { label: 'Frozen Funds', value: currency(totals.frozenAmount), detail: `${fmtCount(frozenFunds.length)} active freezes`, scrollTo: 'super-financial-frozen-funds' },
+            { label: 'Pending Commissions', value: currency(commissionHealth.pendingTotal), detail: commissionHealth.label, scrollTo: 'super-financial-state-performance' },
+            { label: 'Total Withdrawn', value: currency(commissionHealth.withdrawnTotal), detail: 'commission payouts', scrollTo: 'super-financial-withdrawals' },
+            { label: 'Pending Withdrawals', value: fmtCount(pendingWithdrawalsCount), detail: 'awaiting your decision', scrollTo: 'super-financial-pending-withdrawals' },
+            ...shortcutCards([
+              { label: 'State Performance', description: 'Revenue and commissions by state', badge: statePerformance.length, scrollTo: 'super-financial-state-performance' },
+              { label: 'Escalations', description: 'Support escalations needing finance action', scrollTo: 'super-financial-support-escalations' },
+              { label: 'History', description: 'Past withdrawal requests and decisions', badge: withdrawals.length, scrollTo: 'super-financial-withdrawals' },
+              { label: 'Calculator Fees', description: 'Rent calculator fee earnings', scrollTo: 'super-financial-calculator-fees' },
+            ]),
+          ]}
+          chart={seriesChart('Monthly Trend', monthlyTrend, (d) => dateLabel(d.label), (d) => d.amount,
+            { subtitle: 'Recent daily payment volume', currency: true, formatValue: (v) => currency(v) })}
+          activity={recentActivity(
+            byDateDesc(recentTransactions, (t) => t.created_at || t.date).map((t) => ({
+              type: 'payment',
+              title: `${String(t.payment_type || t.type || 'Payment').replace(/_/g, ' ')} · ${currency(t.amount)}`,
+              detail: t.reference || t.id ? `Ref ${t.reference || t.id}` : undefined,
+              date: t.created_at || t.date,
+            })),
+            { label: 'View all', scrollTo: 'super-financial-transactions' },
+          )}
           scope="National"
           actions={[{ label: 'Overview', detail: 'National finance summary', scrollTo: 'super-financial-overview' }, { label: 'Transactions', detail: recentTransactions.length ? `${recentTransactions.length} recent` : 'Payments and commissions', scrollTo: 'super-financial-transactions' }, { label: 'Withdrawals', detail: pendingWithdrawalsCount ? `${pendingWithdrawalsCount} pending` : 'Commission payouts', badge: pendingWithdrawalsCount || undefined, scrollTo: 'super-financial-pending-withdrawals' }, { label: 'Frozen Funds', detail: frozenFunds.length ? `${frozenFunds.length} active freezes` : 'Held balances', badge: frozenFunds.length || undefined, scrollTo: 'super-financial-frozen-funds' }]}
           alert={{ title: 'Admin commission withdrawals pending', body: pendingWithdrawalsCount ? `${pendingWithdrawalsCount} withdrawal request${pendingWithdrawalsCount === 1 ? '' : 's'} waiting for your decision.` : 'Review pending admin commission withdrawals.', to: '/admin/super-financial-dashboard?panel=pending-withdrawals' }}
-          services={[{ label: 'State Performance', description: 'Revenue and commissions by state', badge: statePerformance.length || undefined, scrollTo: 'super-financial-state-performance' }, { label: 'Escalations', description: 'Support escalations needing finance action', scrollTo: 'super-financial-support-escalations' }, { label: 'History', description: 'Past withdrawal requests and decisions', badge: withdrawals.length || undefined, scrollTo: 'super-financial-withdrawals' }, { label: 'Calculator Fees', description: 'Rent calculator fee earnings', scrollTo: 'super-financial-calculator-fees' }]}
+          services={[{ label: 'Export Transactions', description: 'Download transactions as CSV', onClick: () => exportCsv('super-financial-transactions.csv', filteredTransactions) }, { label: 'Request Personal Withdrawal', description: 'Withdraw your own commission earnings', onClick: () => setShowPersonalWithdrawDialog(true) }]}
           servicesViewAll={{ scrollTo: 'super-financial-transactions' }}
         />
       {/* Keep this executive access banner copy and actions intact per product requirement. */}
@@ -527,74 +563,6 @@ const SuperFinancialAdminDashboard = () => {
         </div>
       </section>
 
-      <section className="super-financial-kpi-section grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
-        <article className="rounded-xl bg-white p-5 shadow">
-          <p className="text-xs uppercase tracking-wide text-gray-500">Today Transactions</p>
-          <p className="mt-2 text-2xl font-bold text-gray-900">{totals.todayCount}</p>
-        </article>
-
-        <article className="rounded-xl bg-white p-5 shadow">
-          <p className="text-xs uppercase tracking-wide text-gray-500">Today Volume</p>
-          <p className="mt-2 text-2xl font-bold text-gray-900">{currency(totals.todayAmount)}</p>
-        </article>
-
-        <article className="rounded-xl bg-white p-5 shadow">
-          <p className="text-xs uppercase tracking-wide text-gray-500">7 Day Volume</p>
-          <p className="mt-2 text-2xl font-bold text-gray-900">{currency(totals.weekAmount)}</p>
-        </article>
-
-        <article className="rounded-xl bg-white p-5 shadow">
-          <p className="text-xs uppercase tracking-wide text-gray-500">Month Volume</p>
-          <p className="mt-2 text-2xl font-bold text-gray-900">{currency(totals.monthAmount)}</p>
-        </article>
-
-        <article className="rounded-xl bg-white p-5 shadow">
-          <p className="text-xs uppercase tracking-wide text-gray-500">Frozen Funds</p>
-          <p className="mt-2 text-2xl font-bold text-red-700">{currency(totals.frozenAmount)}</p>
-        </article>
-      </section>
-
-      <section className="super-financial-health-section rounded-xl border border-blue-100 bg-blue-50 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">Commission Health</p>
-            <p className="mt-1 text-sm text-blue-800">Global payout pressure based on pending commissions vs withdrawn amounts.</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${commissionHealth.chipClass}`}>
-              {commissionHealth.label}
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                exportCsv(
-                  'commission-withdrawal-snapshot.csv',
-                  filteredStatePerformance.map((row) => ({
-                    state: row.assigned_state || 'Unknown',
-                    pending_commissions: Number(row.pending_commissions || row.total_pending || 0),
-                    total_withdrawn: Number(row.total_withdrawn || 0),
-                    transaction_count: Number(row.total_commissions || row.transaction_count || 0),
-                  }))
-                )
-              }
-              className="rounded-lg border border-blue-300 bg-white px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100"
-            >
-              Export Withdrawal Snapshot
-            </button>
-          </div>
-        </div>
-        <div className="mt-3 grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
-          <div className="rounded-lg bg-white p-3">
-            <p className="text-xs text-gray-500">Pending Commissions</p>
-            <p className="mt-1 font-semibold text-gray-900">{currency(commissionHealth.pendingTotal)}</p>
-          </div>
-          <div className="rounded-lg bg-white p-3">
-            <p className="text-xs text-gray-500">Total Withdrawn</p>
-            <p className="mt-1 font-semibold text-gray-900">{currency(commissionHealth.withdrawnTotal)}</p>
-          </div>
-        </div>
-      </section>
-
       <section className="rounded-xl bg-white p-5 shadow">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-gray-900">Executive Filters</h2>
@@ -640,28 +608,6 @@ const SuperFinancialAdminDashboard = () => {
             onChange={(e) => setFilters((prev) => ({ ...prev, toDate: e.target.value }))}
             className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
           />
-        </div>
-      </section>
-
-      <section className="rounded-xl bg-white p-5 shadow">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">Monthly Trend Snapshot</h2>
-          <FaChartLine className="text-gray-500" />
-        </div>
-        <div className="space-y-3">
-          {monthlyTrend.length === 0 && <p className="text-sm text-gray-500">No monthly trend data yet</p>}
-          {monthlyTrend.map((item, idx) => (
-            <div key={`${item.label}-${idx}`} className="grid grid-cols-12 items-center gap-3">
-              <p className="col-span-3 text-xs text-gray-600">{dateLabel(item.label)}</p>
-              <div className="col-span-7 h-2 rounded bg-gray-100">
-                <div
-                  className="h-2 rounded bg-blue-600"
-                  style={{ width: `${item.widthPct}%` }}
-                />
-              </div>
-              <p className="col-span-2 text-right text-xs font-medium text-gray-700">{currency(item.amount)}</p>
-            </div>
-          ))}
         </div>
       </section>
 
