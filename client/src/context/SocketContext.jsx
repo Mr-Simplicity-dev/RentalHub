@@ -466,8 +466,8 @@ export const SocketProvider = ({ children }) => {
     nextSocket.on('disconnect',reason=>{if(reason==='io server disconnect')void recover();});
     setSocket(nextSocket);
 
-    nextSocket.on('connect', () => setConnected(true));
-    nextSocket.on('disconnect', () => setConnected(false));
+    nextSocket.on('connect', () => { setConnected(true); setOnlineUserIds((p)=>{const n=new Set(p); n.add(String(user.id)); return n;}); });
+    nextSocket.on('disconnect', () => { setConnected(false); setOnlineUserIds(new Set()); });
     nextSocket.on('connect_error', (error) => {
       setConnected(false);
       console.warn('Socket connection failed:', error.message);
@@ -681,7 +681,9 @@ export const SocketProvider = ({ children }) => {
       }
     });
 
+    const presenceHeartbeat = setInterval(() => { if (nextSocket.connected) nextSocket.emit('presence:ping', {}); }, 25000);
     return () => {
+      clearInterval(presenceHeartbeat);
       disposed=true;
       window.removeEventListener('rentalhub:access-token-changed',reauthenticate);
       nextSocket.disconnect();
