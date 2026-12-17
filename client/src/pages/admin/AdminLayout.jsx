@@ -213,7 +213,7 @@ const AdminLayoutContent = () => {
     setSearchError(false);
     setSearchOpen(true);
     const seq = ++searchSeqRef.current;
-    const pageResults = Array.from(document.querySelectorAll('aside a[href]'))
+    const pageResults = Array.from(document.querySelectorAll('aside a[href], main a[href]'))
       .map((a) => ({ label: (a.textContent || '').trim().replace(/\s+/g, ' '), href: a.getAttribute('href') }))
       .filter((item, i, arr) => item.label && item.href && item.label.toLowerCase().includes(query)
         && arr.findIndex((x) => x.href === item.href && x.label === item.label) === i)
@@ -226,7 +226,25 @@ const AdminLayoutContent = () => {
         if (seq !== searchSeqRef.current) return;
         setGlobalResults([...pageResults, ...(res.data?.data?.results || [])]);
         setSearchOpen(true);
-      } catch { if (seq === searchSeqRef.current) { setSearchError(true); setSearchOpen(true); } }
+      } catch {
+        // Fallback if /search is not deployed yet: existing endpoints.
+        try {
+          const [pr, ur] = await Promise.allSettled([
+            api.get('/properties/browse', { params: { search: navSearchQuery.trim(), limit: 6 } }),
+            api.get('/super/users', { params: { search: navSearchQuery.trim(), limit: 6 } }),
+          ]);
+          if (seq !== searchSeqRef.current) return;
+          const props = pr.status==='fulfilled' ? (pr.value.data?.data?.properties || pr.value.data?.properties || pr.value.data?.data || []) : [];
+          const users = ur.status==='fulfilled' ? (ur.value.data?.data?.users || ur.value.data?.users || ur.value.data?.data || []) : [];
+          const fb = [
+            ...(Array.isArray(props)?props:[]).slice(0,6).map(x=>({type:'property',id:x.id,title:x.title||`Property #${x.id}`,subtitle:[x.area,x.city].filter(Boolean).join(', '),path:`/properties/${x.id}`})),
+            ...(Array.isArray(users)?users:[]).slice(0,6).map(x=>({type:'user',id:x.id,title:x.full_name||x.email||`User #${x.id}`,subtitle:x.email||'',path:`/admin/users/${x.id}`})),
+          ];
+          setGlobalResults([...pageResults, ...fb]);
+          if (!fb.length && !pageResults.length) setSearchError(true);
+          setSearchOpen(true);
+        } catch { if (seq === searchSeqRef.current) { setSearchError(true); setSearchOpen(true); } }
+      }
       finally { if (seq === searchSeqRef.current) setSearchLoading(false); }
     }, 300);
     return () => clearTimeout(timer);
