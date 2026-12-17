@@ -1,3 +1,4 @@
+import DashboardKit from '../../components/common/DashboardKit';
 import CustomerSupportTicketReport from '../../components/admin/CustomerSupportTicketReport';
 import PropertyProtectionEntry from '../../components/common/PropertyProtectionEntry';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
@@ -105,7 +106,15 @@ const LgaSupportAdminDashboard = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-admin-50 via-white to-admin-100/40 p-4 sm:p-6">
       <div className="mx-auto max-w-7xl space-y-6">
-        <div className="mb-8 text-center">
+<DashboardKit
+          title="LGA Support"
+          scope={user?.assigned_city || user?.assigned_state || 'Your LGA'}
+          actions={[{ label: 'Overview', to: '/admin/lga-support-dashboard?tab=overview' }, { label: 'Property Requests', to: '/admin/lga-support-dashboard?tab=property_requests' }, { label: 'Tenancy', to: '/admin/lga-support-dashboard?tab=tenancy' }, { label: 'Tickets', to: '/admin/lga-support-dashboard?tab=tickets' }]}
+          alert={{ message: 'Open the support inbox for your LGA', to: '/admin/lga-support-dashboard?tab=tickets' }}
+          services={[{ label: 'Escalations', to: '/admin/lga-support-dashboard?tab=escalations' }, { label: 'Voice Desk', to: '/admin/lga-support-dashboard?tab=voice' }, { label: 'Lawyers', to: '/admin/lga-support-dashboard?tab=lawyers' }]}
+          promo={{ title: 'Support that stays local', body: 'Property requests, tenancy actions and tickets for your LGA.', cta: 'Open tickets', to: '/admin/lga-support-dashboard?tab=tickets' }}
+        />
+                <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold text-gray-900">Customer Support</h1>
           <p className="mt-1 text-sm font-semibold text-gray-700">LGA Support</p>
           <p className="mt-1 text-gray-600">
