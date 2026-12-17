@@ -1457,16 +1457,13 @@ const Dashboard = () => {
 
       <div className="workspace-frame">
         <EmailVerificationNotice />
-        <section className="workspace-header" aria-labelledby="workspace-title">
-          <h1 id="workspace-title">{t('dashboard.welcome', {name: user?.full_name || 'User'})}</h1>
-        </section>
 
         {/* Navy overview: replaces the old rent-due hero, verification boxes,
             tenant unlock alert and header buttons (no stacking/duplicates).
             The stat grid below stays, once. */}
         <DashboardKit
           scope={isTenant ? 'Tenant overview' : 'Landlord overview'}
-          title={isTenant ? 'Your Rental Home' : 'Your Rental Business'}
+          title={t('dashboard.welcome', { name: String(user?.full_name || 'User').trim().split(/\s+/)[0] })}
           subtitle={
             isTenant
               ? 'Rent, savings and agreements in one place.'
@@ -1476,43 +1473,7 @@ const Dashboard = () => {
           actions={dashboardActions}
           alert={dashboardAlert}
           services={dashboardServices}
-        >
-          {isTenant ? (
-            <div className="flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-6 text-sm font-bold text-blue-950 transition hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-                onClick={() => navigate('/properties')}
-              >
-                Pay Rent <span aria-hidden="true">→</span>
-              </button>
-              <button
-                type="button"
-                className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-white underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-                onClick={openRentSavingsAgreement}
-              >
-                Rent Savings <span aria-hidden="true">↗</span>
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-6 text-sm font-bold text-blue-950 transition hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-                onClick={openWithdrawModal}
-              >
-                Withdraw Funds <span aria-hidden="true">→</span>
-              </button>
-              <button
-                type="button"
-                className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-white underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-                onClick={openFundModal}
-              >
-                Fund Wallet <span aria-hidden="true">↗</span>
-              </button>
-            </div>
-          )}
-        </DashboardKit>
+        />
 
         {user?.diaspora_country && (
           <DiasporaContextBanner
