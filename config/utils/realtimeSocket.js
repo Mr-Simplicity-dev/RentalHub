@@ -931,6 +931,12 @@ const configureRealtimeSocket = (io) => {
       }
     });
 
+    socket.data.lastPresenceAt = Date.now();
+    socket.on('presence:ping', (payload = {}, callback) => {
+      socket.data.lastPresenceAt = Date.now();
+      if (typeof callback === 'function') callback({ success: true, online: true, serverTime: Date.now() });
+    });
+
     socket.on('support:available', (payload = {}, callback) => {
       try {
         const role = String(user.user_type || '').toLowerCase();
@@ -2174,6 +2180,8 @@ const configureRealtimeSocket = (io) => {
 };
 
 module.exports = Object.assign(configureRealtimeSocket, {
+  isUserOnline,
+  onlineUsers,
   sanitizeDeviceId,
   ownerDeviceFor,
   computeDurationSeconds,
