@@ -1,3 +1,4 @@
+import DashboardKit from '../../components/common/DashboardKit';
 import TransportWorkspace from '../../components/admin/TransportWorkspace';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
@@ -203,7 +204,15 @@ export default function TransportationSuperAdminDashboard() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-100/40 p-6">
       <div className="mx-auto max-w-7xl">
-        <div className="space-y-6">
+<DashboardKit
+          title="Transportation Super Admin"
+          scope="National"
+          actions={[{ label: 'Overview', onClick: () => setActiveTab('overview') }, { label: 'National Tracking', onClick: () => setActiveTab('tracking') }, { label: 'Alerts', onClick: () => setActiveTab('alerts') }, { label: 'Metrics', onClick: () => setActiveTab('metrics') }]}
+          alert={{ message: 'Review national transportation alerts', onClick: () => setActiveTab('alerts') }}
+          services={[{ label: 'State Admins', onClick: () => setActiveTab('state-admins') }, { label: 'Escalations', onClick: () => setActiveTab('support-escalations') }, { label: 'System Health', onClick: () => setActiveTab('health') }]}
+          promo={{ title: 'Move Nigeria, safely', body: 'Bookings, fleet tracking and services in one workspace.', cta: 'Open bookings', onClick: () => setActiveTab('alerts') }}
+        />
+                <div className="space-y-6">
       <PageHeader
         eyebrow="Transportation Super Admin"
         title="National Logistics Command"
