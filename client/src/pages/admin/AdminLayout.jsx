@@ -168,6 +168,8 @@ const AdminLayoutContent = () => {
   const [globalResults, setGlobalResults] = useState([]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState(false);
+  const searchSeqRef = useRef(0);
   const sidebarRef = useRef(null);
   const searchInputRef = useRef(null);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -209,13 +211,24 @@ const AdminLayoutContent = () => {
     const query = navSearchQuery.trim().toLowerCase();
     if (query.length < 2) { setGlobalResults([]); setSearchOpen(false); return undefined; }
     setSearchLoading(true);
+    setSearchError(false);
+    setSearchOpen(true);
+    const seq = ++searchSeqRef.current;
+    const pageResults = Array.from(document.querySelectorAll('aside a[href]'))
+      .map((a) => ({ label: (a.textContent || '').trim().replace(/\s+/g, ' '), href: a.getAttribute('href') }))
+      .filter((item, i, arr) => item.label && item.href && item.label.toLowerCase().includes(query)
+        && arr.findIndex((x) => x.href === item.href && x.label === item.label) === i)
+      .slice(0, 6)
+      .map((item) => ({ type: 'page', id: item.href, title: item.label, subtitle: 'Dashboard page', path: item.href }));
+    setGlobalResults(pageResults);
     const timer = setTimeout(async () => {
       try {
         const res = await api.get('/search', { params: { q: navSearchQuery.trim() } });
-        setGlobalResults(res.data?.data?.results || []);
+        if (seq !== searchSeqRef.current) return;
+        setGlobalResults([...pageResults, ...(res.data?.data?.results || [])]);
         setSearchOpen(true);
-      } catch { setGlobalResults([]); setSearchOpen(true); }
-      finally { setSearchLoading(false); }
+      } catch { if (seq === searchSeqRef.current) { setSearchError(true); setSearchOpen(true); } }
+      finally { if (seq === searchSeqRef.current) setSearchLoading(false); }
     }, 300);
     return () => clearTimeout(timer);
   }, [navSearchQuery]);
@@ -706,6 +719,7 @@ const AdminLayoutContent = () => {
               type="search"
               value={navSearchQuery}
               onChange={(event) => setNavSearchQuery(event.target.value)}
+              onFocus={() => { if (navSearchQuery.trim().length >= 2) setSearchOpen(true); }}
               onKeyDown={(event) => { if (event.key === 'Escape') setNavSearchQuery(''); }}
               placeholder="Search properties, users, reports..."
               aria-keyshortcuts="Meta+K Control+K"
@@ -716,7 +730,8 @@ const AdminLayoutContent = () => {
             {searchOpen && navSearchQuery.trim().length >= 2 && (
               <div className="absolute left-0 right-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
                 {searchLoading && <p className="px-4 py-3 text-sm text-slate-500">Searching…</p>}
-                {!searchLoading && globalResults.length === 0 && <p className="px-4 py-3 text-sm text-slate-500">No results for “{navSearchQuery.trim()}”</p>}
+                {!searchLoading && searchError && globalResults.length === 0 && <p className="px-4 py-3 text-sm text-red-600">Search is unavailable right now. Please try again.</p>}
+                {!searchLoading && !searchError && globalResults.length === 0 && <p className="px-4 py-3 text-sm text-slate-500">No results for “{navSearchQuery.trim()}”</p>}
                 {globalResults.map((r) => (
                   <button key={`${r.type}-${r.id}`} type="button" className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-blue-50"
                     onClick={() => { setSearchOpen(false); setNavSearchQuery(''); navigate(r.path); }}>
