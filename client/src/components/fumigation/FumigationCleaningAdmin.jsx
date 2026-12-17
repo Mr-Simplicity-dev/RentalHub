@@ -469,20 +469,6 @@ const FumigationCleaningAdmin = ({
   return (
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-7xl mx-auto px-4">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            {pageTitle}
-          </h1>
-          <p className="text-gray-600">
-            {pageSubtitle}
-          </p>
-          {scopeLabel && (
-            <div className="mt-3 inline-flex rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700">
-              {scopeLabel}
-            </div>
-          )}
-        </div>
 
         {/* Tab Navigation */}
         <div className="flex border-b border-gray-200 mb-8 space-x-2">
