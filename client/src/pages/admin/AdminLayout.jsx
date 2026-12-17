@@ -50,6 +50,14 @@ import {
   FaArrowUp,
   FaCalculator,
   FaWhatsapp,
+  FaSearch,
+  FaCog,
+  FaChartBar,
+  FaBullhorn,
+  FaCreditCard,
+  FaQuestionCircle,
+  FaTools,
+  FaUserFriends,
 } from 'react-icons/fa';
 
 const scrollDashboardToTarget = (hash = '', scrollContainer = null, behavior = 'smooth') => {
@@ -155,6 +163,9 @@ const AdminLayoutContent = () => {
     pendingWithdrawals: 0,
   });
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [navSearchQuery, setNavSearchQuery] = useState('');
+  const sidebarRef = useRef(null);
+  const searchInputRef = useRef(null);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef(null);
   const mainContentRef = useRef(null);
@@ -173,6 +184,7 @@ const AdminLayoutContent = () => {
   useEffect(() => {
     setMobileSidebarOpen(false);
     setProfileMenuOpen(false);
+    setNavSearchQuery('');
   }, [location.pathname, location.search]);
 
   useEffect(() => {
@@ -186,6 +198,28 @@ const AdminLayoutContent = () => {
 
     scrollDashboardToTarget(location.hash, mainContentRef.current);
   }, [location.hash, location.pathname, location.search]);
+
+  // Header search pill filters the sidebar menu (no global admin search endpoint exists).
+  useEffect(() => {
+    const query = navSearchQuery.trim().toLowerCase();
+    sidebarRef.current?.querySelectorAll('a').forEach((link) => {
+      if (link.getAttribute('aria-label') === 'RentalHub home') return;
+      link.style.display = !query || link.textContent.toLowerCase().includes(query) ? '' : 'none';
+    });
+  }, [navSearchQuery]);
+
+  // Cmd/Ctrl+K focuses the header search (mockup command-K hint).
+  useEffect(() => {
+    const handleSearchShortcut = (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      }
+    };
+    document.addEventListener('keydown', handleSearchShortcut);
+    return () => document.removeEventListener('keydown', handleSearchShortcut);
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -226,6 +260,25 @@ const AdminLayoutContent = () => {
           next.pendingAdminApprovals = Array.isArray(pendingAdminsRes.data?.data)
             ? pendingAdminsRes.data.data.length
             : 0;
+        } catch {
+          // Ignore badge load failures.
+        }
+
+        try {
+          const verificationsRes = await api.get('/super/verifications', {
+            params: { status: 'pending', page: 1, limit: 1 },
+          });
+          const records = verificationsRes.data?.data || verificationsRes.data?.verifications || [];
+          next.pendingVerifications = Number(
+            verificationsRes.data?.pagination?.total ?? (Array.isArray(records) ? records.length : 0),
+          ) || 0;
+        } catch {
+          // Ignore badge load failures.
+        }
+
+        try {
+          const supportRes = await api.get('/support/governance/summary');
+          next.pendingSupportQueue = Number(supportRes.data?.data?.summary?.active_tickets || 0);
         } catch {
           // Ignore badge load failures.
         }
@@ -341,9 +394,13 @@ const AdminLayoutContent = () => {
   const badgePill = (count, tone = 'red') => {
     if (!count || count < 1) return null;
     const toneClass = tone === 'amber'
-      ? 'bg-amber-500 text-white'
+      ? 'bg-amber-400 text-amber-950'
       : tone === 'blue'
       ? 'bg-blue-500 text-white'
+      : tone === 'green'
+      ? 'bg-emerald-500 text-white'
+      : tone === 'grey'
+      ? 'bg-slate-200 text-slate-700'
       : 'bg-red-500 text-white';
 
     return (
@@ -355,17 +412,17 @@ const AdminLayoutContent = () => {
 
   const roleTheme = isStateAdmin || isStateFinancialAdmin
     ? {
-        sidebarBg: 'from-state-700 to-state-600',
+        sidebarBg: 'from-[#0a2a5e] to-[#123a7a]',
         activeNav: 'bg-[#0a2a5e] text-white',
-        hoverNav: 'text-gray-700 hover:bg-state-50',
+        hoverNav: 'text-slate-700 hover:bg-blue-50 hover:text-[#0a2a5e]',
         mainBg: 'bg-slate-50',
         panelTitle: 'State Admin Console',
       }
     : isLgaSupportAdmin || isStateSupportAdmin || isZonalSupportAdmin
     ? {
-        sidebarBg: 'from-amber-700 to-amber-600',
+        sidebarBg: 'from-[#0a2a5e] to-[#123a7a]',
         activeNav: 'bg-[#0a2a5e] text-white',
-        hoverNav: 'text-gray-700 hover:bg-amber-50',
+        hoverNav: 'text-slate-700 hover:bg-blue-50 hover:text-[#0a2a5e]',
         mainBg: 'bg-slate-50',
         panelTitle: isLgaSupportAdmin
           ? 'LGA Support Console'
@@ -375,9 +432,9 @@ const AdminLayoutContent = () => {
       }
     : isFinancialAdmin || isLgaFinancialAdmin || isZonalFinancialAdmin
     ? {
-        sidebarBg: 'from-emerald-700 to-emerald-600',
+        sidebarBg: 'from-[#0a2a5e] to-[#123a7a]',
         activeNav: 'bg-[#0a2a5e] text-white',
-        hoverNav: 'text-gray-700 hover:bg-emerald-50',
+        hoverNav: 'text-slate-700 hover:bg-blue-50 hover:text-[#0a2a5e]',
         mainBg: 'bg-slate-50',
         panelTitle: isLgaFinancialAdmin
           ? 'LGA Finance Console'
@@ -387,9 +444,9 @@ const AdminLayoutContent = () => {
       }
     : isFumigationAdmin
     ? {
-        sidebarBg: 'from-rose-700 to-rose-600',
+        sidebarBg: 'from-[#0a2a5e] to-[#123a7a]',
         activeNav: 'bg-[#0a2a5e] text-white',
-        hoverNav: 'text-gray-700 hover:bg-rose-50',
+        hoverNav: 'text-slate-700 hover:bg-blue-50 hover:text-[#0a2a5e]',
         mainBg: 'bg-slate-50',
         panelTitle: role === 'lga_fumigation_admin'
           ? 'LGA Fumigation Console'
@@ -403,9 +460,9 @@ const AdminLayoutContent = () => {
       }
     : isTransportationAdmin
     ? {
-        sidebarBg: 'from-sky-700 to-sky-600',
+        sidebarBg: 'from-[#0a2a5e] to-[#123a7a]',
         activeNav: 'bg-[#0a2a5e] text-white',
-        hoverNav: 'text-gray-700 hover:bg-sky-50',
+        hoverNav: 'text-slate-700 hover:bg-blue-50 hover:text-[#0a2a5e]',
         mainBg: 'bg-slate-50',
         panelTitle: role === 'lga_transportation_admin'
           ? 'LGA Transportation Console'
@@ -419,19 +476,53 @@ const AdminLayoutContent = () => {
       }
     : isRecruitmentAdmin
     ? {
-        sidebarBg: 'from-blue-700 to-blue-600',
+        sidebarBg: 'from-[#0a2a5e] to-[#123a7a]',
         activeNav: 'bg-[#0a2a5e] text-white',
-        hoverNav: 'text-gray-700 hover:bg-blue-50',
+        hoverNav: 'text-slate-700 hover:bg-blue-50 hover:text-[#0a2a5e]',
         mainBg: 'bg-slate-50',
         panelTitle: 'Recruitment Admin Console',
       }
     : {
-        sidebarBg: 'from-admin-700 to-admin-600',
+        sidebarBg: 'from-[#0a2a5e] to-[#123a7a]',
         activeNav: 'bg-[#0a2a5e] text-white',
-        hoverNav: 'text-gray-700 hover:bg-admin-50',
+        hoverNav: 'text-slate-700 hover:bg-blue-50 hover:text-[#0a2a5e]',
         mainBg: 'bg-slate-50',
         panelTitle: isZonalAdmin ? 'Zonal Admin Console' : isCoreAdmin ? 'LGA Admin Console' : 'Admin Portal',
       };
+
+  const roleLabel = (role === 'admin' || role === 'lga_admin')
+    ? 'LGA Admin'
+    : role
+      ? role.split('_').map((word) => (word === 'lga' ? 'LGA' : word.charAt(0).toUpperCase() + word.slice(1))).join(' ')
+      : 'Administrator';
+  const displayName = user?.full_name?.trim() || roleLabel;
+  const avatarInitials = displayName.split(/\s+/).filter(Boolean).slice(0, 2)
+    .map((word) => word.charAt(0).toUpperCase()).join('') || 'A';
+  const greetingHour = new Date().getHours();
+  const greeting = greetingHour < 12 ? 'Good morning' : greetingHour < 17 ? 'Good afternoon' : 'Good evening';
+  const greetingName = user?.full_name?.trim() ? user.full_name.trim().split(/\s+/)[0] : roleLabel;
+  const isNationalScope = isSuperAdmin || role.startsWith('super_');
+  const scopeLabel = isNationalScope
+    ? 'Nigeria'
+    : isZonalScopedAdmin
+      ? (assignedZoneLabel !== 'Not Assigned' ? assignedZoneLabel : 'Nigeria')
+      : isStateScopedAdmin
+        ? (assignedStateLabel !== 'Not Assigned' ? assignedStateLabel : 'Nigeria')
+        : 'Nigeria';
+  const headerSubtitle = isNationalScope
+    ? "Here's what's happening across RentalHub nationally today."
+    : isZonalScopedAdmin
+      ? `Here's what's happening across RentalHub in ${assignedZoneLabel !== 'Not Assigned' ? `the ${assignedZoneLabel} zone` : 'your zone'} today.`
+      : isStateScopedAdmin
+        ? `Here's what's happening across RentalHub in ${assignedStateLabel !== 'Not Assigned' ? `${assignedStateLabel}${assignedLgaLabel ? `, ${assignedLgaLabel}` : ''}` : 'your assigned area'} today.`
+        : "Here's what's happening across RentalHub today.";
+  const coverageSubtitle = isNationalScope
+    ? 'All regions active'
+    : isZonalScopedAdmin && assignedZoneLabel !== 'Not Assigned'
+      ? `${assignedZoneLabel} zone active`
+      : isStateScopedAdmin && assignedStateLabel !== 'Not Assigned'
+        ? `${assignedStateLabel}${assignedLgaLabel ? `, ${assignedLgaLabel}` : ''} active`
+        : 'Your coverage area active';
 
   const handleLogout = () => {
     setProfileMenuOpen(false);
@@ -445,6 +536,28 @@ const AdminLayoutContent = () => {
         ? roleTheme.activeNav
         : roleTheme.hoverNav
     }`;
+
+  const navItemFor = (active) =>
+    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+      active ? roleTheme.activeNav : roleTheme.hoverNav
+    }`;
+  // Tenants maps to the existing Users destination with a tenant marker; there is
+  // no separate tenants tab/route and the users pages do not read user_type yet,
+  // so the marker only drives which of Tenants/Users is highlighted.
+  const tenantViewActive = new URLSearchParams(location.search).get('user_type') === 'tenant';
+  const messagesNavLink = (
+    <NavLink to="/messages" className={navItem} data-tour-id="sidebar-messages">
+      <FaEnvelope className="mr-3 shrink-0" />
+      Messages
+      {badgePill(notifUnreadMessages)}
+    </NavLink>
+  );
+  const settingsNavLink = (
+    <NavLink to="/profile" className={navItem} data-tour-id="sidebar-settings">
+      <FaCog className="mr-3 shrink-0" />
+      Settings
+    </NavLink>
+  );
 
   const supportTab = new URLSearchParams(location.search).get('tab') || 'overview';
   const superAdminTab = new URLSearchParams(location.search).get('tab') || 'overview';
@@ -544,6 +657,7 @@ const AdminLayoutContent = () => {
 
       {/* Sidebar */}
       <aside
+        ref={sidebarRef}
         id="admin-workspace-menu"
         aria-label="Administration menu"
         className={`${mobileSidebarOpen ? 'fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw]' : 'hidden'} flex-col overflow-y-auto bg-white/95 shadow-xl backdrop-blur lg:sticky lg:top-0 lg:z-0 lg:flex lg:h-screen lg:w-[17rem] lg:max-w-none lg:shadow-lg`}
@@ -553,13 +667,13 @@ const AdminLayoutContent = () => {
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <Link to="/" className="flex items-center gap-2.5" aria-label="RentalHub home">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0a2a5e] text-lg text-white"><FaHome aria-hidden="true" /></span>
+                <img src="/rentalhub-mark.svg" alt="" aria-hidden="true" className="h-10 w-10 shrink-0 object-contain" />
                 <span className="min-w-0">
                   <span className="block truncate text-xl font-extrabold tracking-tight text-[#0a2a5e]">Rental<span className="text-emerald-600">Hub</span></span>
                   <span className="block text-[11px] font-medium text-slate-500">Find. Rent. Live Better.</span>
                 </span>
               </Link>
-              <RoleBadge role={role} className="mt-4" />
+              <span className="mt-4 inline-flex items-center rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#0a2a5e]">{roleLabel}</span>
               {isStateScopedAdmin && (
                 <div className="mt-2 inline-flex max-w-full items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
                   <span className="truncate">Scope: {assignedStateLabel}{assignedLgaLabel ? `, ${assignedLgaLabel}` : ''}</span>
@@ -647,58 +761,73 @@ const AdminLayoutContent = () => {
                   Properties
                 </NavLink>
 
-                <NavLink to="/super-admin?tab=users" className={() => superAdminNavItem('users')}>
+                <NavLink to="/super-admin?tab=users&user_type=tenant" className={() => navItemFor(location.pathname === '/super-admin' && superAdminTab === 'users' && tenantViewActive)}>
+                  <FaUserFriends className="mr-3 shrink-0" />
+                  Tenants
+                </NavLink>
+
+                <NavLink to="/super-admin?tab=users" className={() => navItemFor(location.pathname === '/super-admin' && superAdminTab === 'users' && !tenantViewActive)}>
                   <FaUsers className="mr-3" />
                   Users
                 </NavLink>
 
-                <NavLink to="/super-admin?tab=pending_approvals" className={() => superAdminNavItem('pending_approvals')}>
-                  <FaCheckCircle className="mr-3" />
-                  Approvals
-                  </NavLink>
-
                 <NavLink to="/super-admin?tab=bank_transfers" className={() => superAdminNavItem('bank_transfers')}>
-                  <FaMoneyBill className="mr-3" />
+                  <FaCreditCard className="mr-3 shrink-0" />
                   Payments
-                  </NavLink>
+                </NavLink>
+
+                <NavLink to="/super-admin/fumigation-cleaning" className={() => superAdminNavItem('fumigation-cleaning')}>
+                  <FaTools className="mr-3 shrink-0" />
+                  Maintenance
+                </NavLink>
+
+                {messagesNavLink}
+
+                <NavLink to="/super-admin?tab=reports" className={() => superAdminNavItem('reports')}>
+                  <FaChartBar className="mr-3 shrink-0" />
+                  Reports
+                </NavLink>
+
+                <NavLink to="/super-admin?tab=flags" className={() => superAdminNavItem('flags')}>
+                  <FaCog className="mr-3 shrink-0" />
+                  Settings
+                </NavLink>
+              </div>
+              <p className="px-4 pb-1 pt-5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">More tools</p>
+              <div className="space-y-1">
+                <NavLink to="/super-admin?tab=pending_approvals" className={() => superAdminNavItem('pending_approvals')}>
+                  <FaCheckCircle className="mr-3 shrink-0" />
+                  Approvals
+                  {badgePill(liveBadges.pendingAdminApprovals, 'green')}
+                </NavLink>
 
                 <NavLink to="/super-admin?tab=property_requests" className={() => superAdminNavItem('property_requests')}>
                   <FaClipboardList className="mr-3" />
                   Listings Review
-                  </NavLink>
+                </NavLink>
 
                 <NavLink to="/super-admin?tab=broadcast" className={() => superAdminNavItem('broadcast')}>
-                  <FaEnvelope className="mr-3" />
+                  <FaBullhorn className="mr-3 shrink-0" />
                   Broadcasts
-                  </NavLink>
-
-                <NavLink to="/super-admin?tab=reports" className={() => superAdminNavItem('reports')}>
-                  <FaFileAlt className="mr-3" />
-                  Reports
                 </NavLink>
 
                 <NavLink to="/super-admin?tab=analytics" className={() => superAdminNavItem('analytics')}>
-                  <FaShieldAlt className="mr-3" />
+                  <FaChartLine className="mr-3 shrink-0" />
                   Analytics
                 </NavLink>
 
                 <NavLink to="/super-admin?tab=verifications" className={() => superAdminNavItem('verifications')}>
-                  <FaCheckCircle className="mr-3" />
+                  <FaShieldAlt className="mr-3 shrink-0" />
                   Verifications
+                  {badgePill(liveBadges.pendingVerifications, 'amber')}
                 </NavLink>
 
                 <NavLink to="/super-admin/support-governance?tab=overview" className={navItem}>
-                  <FaHeadset className="mr-3" />
+                  <FaHeadset className="mr-3 shrink-0" />
                   Support Tickets
-                  </NavLink>
+                  {badgePill(liveBadges.pendingSupportQueue, 'grey')}
+                </NavLink>
 
-                <NavLink to="/super-admin?tab=flags" className={() => superAdminNavItem('flags')}>
-                  <FaShieldAlt className="mr-3" />
-                  Settings
-                  </NavLink>
-              </div>
-              <p className="px-4 pb-1 pt-5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">More tools</p>
-              <div className="space-y-1">
                 <NavLink to="/super-admin?tab=staff_identity" className={() => superAdminNavItem('staff_identity')}>
                   <FaIdCard className="mr-3" />
                   Staff Identity Management
@@ -707,7 +836,6 @@ const AdminLayoutContent = () => {
                 <NavLink to="/super-admin?tab=admin" className={() => superAdminNavItem('admin')}>
                   <FaUsers className="mr-3" />
                   Admin Accounts
-                  {badgePill(liveBadges.pendingAdminApprovals, 'amber')}
                 </NavLink>
 
                 <NavLink to="/super-admin?tab=admin_monitor" className={() => superAdminNavItem('admin_monitor')}>
@@ -817,11 +945,6 @@ const AdminLayoutContent = () => {
                   Transportation Oversight
                 </NavLink>
 
-                <NavLink to="/super-admin/fumigation-cleaning" className={() => superAdminNavItem('fumigation-cleaning')}>
-                  <FaSprayCan className="mr-3" />
-                  Fumigation Oversight
-                </NavLink>
-
                 <NavLink to="/super-admin?tab=survey" className={() => superAdminNavItem('survey')}>
                   <FaChartLine className="mr-3" />
                   Survey &amp; Analysis
@@ -890,23 +1013,48 @@ const AdminLayoutContent = () => {
           {/* STATE ADMIN */}
           {isStateAdmin && (
             <div>
-              
               <div className="space-y-1">
                 <NavLink to="/admin?tab=overview" className={() => stateOpsNavItem('overview')}>
-                  <FaMapMarkerAlt className="mr-3" />
+                  <FaTachometerAlt className="mr-3" />
                   Overview
                 </NavLink>
 
-                <NavLink to="/admin?tab=users" className={() => stateOpsNavItem('users')}>
+                <NavLink to="/admin?tab=property_requests" className={() => stateOpsNavItem('property_requests')}>
+                  <FaHome className="mr-3" />
+                  Properties
+                </NavLink>
+
+                <NavLink to="/admin?tab=users&user_type=tenant" className={() => navItemFor(location.pathname === '/admin' && stateOpsTab === 'users' && tenantViewActive)}>
+                  <FaUserFriends className="mr-3 shrink-0" />
+                  Tenants
+                </NavLink>
+
+                <NavLink to="/admin?tab=users" className={() => navItemFor(location.pathname === '/admin' && stateOpsTab === 'users' && !tenantViewActive)}>
                   <FaUsers className="mr-3" />
                   Users
                 </NavLink>
 
                 <NavLink to="/admin?tab=transactions" className={() => stateOpsNavItem('transactions')}>
-                  <FaFileAlt className="mr-3" />
-                  Transactions
+                  <FaCreditCard className="mr-3 shrink-0" />
+                  Payments
                 </NavLink>
 
+                <NavLink to="/admin/transportation/state" className={navItem}>
+                  <FaTools className="mr-3 shrink-0" />
+                  Maintenance
+                </NavLink>
+
+                {messagesNavLink}
+
+                <NavLink to="/admin?tab=oversight" className={() => stateOpsNavItem('oversight')}>
+                  <FaChartBar className="mr-3 shrink-0" />
+                  Reports
+                </NavLink>
+
+                {settingsNavLink}
+              </div>
+              <p className="px-4 pb-1 pt-5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">More tools</p>
+              <div className="space-y-1">
                 <NavLink to="/admin?tab=commissions" className={() => stateOpsNavItem('commissions')}>
                   <FaMoneyBill className="mr-3" />
                   Commissions
@@ -916,21 +1064,6 @@ const AdminLayoutContent = () => {
                   <FaMoneyBill className="mr-3" />
                   Commission Withdrawals
                 </NavLink>
-
-                <NavLink to="/admin?tab=property_requests" className={() => stateOpsNavItem('property_requests')}>
-                  <FaHome className="mr-3" />
-                  Property Requests
-                </NavLink>
-
-                <NavLink to="/admin?tab=oversight" className={() => stateOpsNavItem('oversight')}>
-                  <FaShieldAlt className="mr-3" />
-                  Oversight
-                </NavLink>
-
-                <NavLink to="/admin/transportation/state" className={navItem}>
-                  <FaTruck className="mr-3" />
-                  Transportation Monitor
-                </NavLink>
               </div>
             </div>
           )}
@@ -938,23 +1071,37 @@ const AdminLayoutContent = () => {
           {/* ZONAL ADMIN */}
           {isZonalAdmin && (
             <div>
-                            <div className="space-y-1">
+              <div className="space-y-1">
                 <NavLink to="/admin" end className={navItem}>
                   <FaTachometerAlt className="mr-3" />
-                  Dashboard
-                </NavLink>
-                <NavLink to="/admin/users" className={navItem}>
-                  <FaUsers className="mr-3" />
-                  Users
+                  Overview
                 </NavLink>
                 <NavLink to="/admin/properties" className={navItem}>
                   <FaHome className="mr-3" />
                   Properties
                 </NavLink>
-                <NavLink to="/admin/applications" className={navItem}>
-                  <FaFileAlt className="mr-3" />
-                  Applications
+                <NavLink to="/admin/users?user_type=tenant" className={() => navItemFor(location.pathname === '/admin/users' && tenantViewActive)}>
+                  <FaUserFriends className="mr-3 shrink-0" />
+                  Tenants
                 </NavLink>
+                <NavLink to="/admin/users" className={() => navItemFor(location.pathname === '/admin/users' && !tenantViewActive)}>
+                  <FaUsers className="mr-3" />
+                  Users
+                </NavLink>
+                {/* No payments destination exists for zonal admin; omitted rather than mislabelled. */}
+                <NavLink to="/admin/transportation/zonal" className={navItem}>
+                  <FaTools className="mr-3 shrink-0" />
+                  Maintenance
+                </NavLink>
+                {messagesNavLink}
+                <NavLink to="/admin/applications" className={navItem}>
+                  <FaChartBar className="mr-3 shrink-0" />
+                  Reports
+                </NavLink>
+                {settingsNavLink}
+              </div>
+              <p className="px-4 pb-1 pt-5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">More tools</p>
+              <div className="space-y-1">
                 <NavLink to="/admin/verifications" className={navItem}>
                   <FaCheckCircle className="mr-3" />
                   Verifications
@@ -962,10 +1109,6 @@ const AdminLayoutContent = () => {
                 <NavLink to="/admin/zonal-support-dashboard" className={navItem}>
                   <FaLifeRing className="mr-3" />
                   Zonal Support
-                </NavLink>
-                <NavLink to="/admin/transportation/zonal" className={navItem}>
-                  <FaTruck className="mr-3" />
-                  Zonal Transportation
                 </NavLink>
               </div>
             </div>
@@ -1026,17 +1169,10 @@ const AdminLayoutContent = () => {
           {/* CORE */}
           {isCoreAdmin && (
           <div>
-            
             <div className="space-y-1">
-
               <NavLink to="/admin" end className={navItem} data-tour-id="sidebar-dashboard">
                 <FaTachometerAlt className="mr-3" />
-                Dashboard
-              </NavLink>
-
-              <NavLink to="/admin/users" className={navItem} data-tour-id="sidebar-users">
-                <FaUsers className="mr-3" />
-                Users
+                Overview
               </NavLink>
 
               <NavLink to="/admin/properties" className={navItem} data-tour-id="sidebar-properties">
@@ -1044,17 +1180,53 @@ const AdminLayoutContent = () => {
                 Properties
               </NavLink>
 
+              <NavLink to="/admin/users?user_type=tenant" className={() => navItemFor(location.pathname === '/admin/users' && tenantViewActive)} data-tour-id="sidebar-tenants">
+                <FaUserFriends className="mr-3 shrink-0" />
+                Tenants
+              </NavLink>
+
+              <NavLink to="/admin/users" className={() => navItemFor(location.pathname === '/admin/users' && !tenantViewActive)} data-tour-id="sidebar-users">
+                <FaUsers className="mr-3" />
+                Users
+              </NavLink>
+
+              <NavLink to="/admin/ledger" className={navItem} data-tour-id="sidebar-ledger-integrity">
+                <FaCreditCard className="mr-3 shrink-0" />
+                Payments
+                {!ledgerIntegrity && (
+                  <span className="ml-auto bg-red-600 text-white text-xs px-2 py-0.5 rounded-full animate-pulse">
+                    !
+                  </span>
+                )}
+              </NavLink>
+
+              <NavLink to="/admin/fumigation-cleaning" className={navItem} data-tour-id="sidebar-fumigation">
+                <FaTools className="mr-3 shrink-0" />
+                Maintenance
+              </NavLink>
+
+              {messagesNavLink}
+
+              {role === 'admin' ? (
+                <NavLink to="/admin/tour-analytics" className={navItem} data-tour-id="sidebar-tour-analytics">
+                  <FaChartBar className="mr-3 shrink-0" />
+                  Reports
+                </NavLink>
+              ) : (
+                <NavLink to="/admin/inspections" className={navItem} data-tour-id="sidebar-inspections">
+                  <FaChartBar className="mr-3 shrink-0" />
+                  Reports
+                </NavLink>
+              )}
+
+              {settingsNavLink}
+            </div>
+            <p className="px-4 pb-1 pt-5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">More tools</p>
+            <div className="space-y-1">
               <NavLink to="/admin/applications" className={navItem} data-tour-id="sidebar-applications">
                 <FaFileAlt className="mr-3" />
                 Applications
               </NavLink>
-
-              {role === 'admin' && (
-                <NavLink to="/admin/tour-analytics" className={navItem} data-tour-id="sidebar-tour-analytics">
-                  <FaChartLine className="mr-3" />
-                  {t('tour.analytics.nav_label', 'Tour Analytics')}
-                </NavLink>
-              )}
 
               <NavLink to="/admin?tab=property_requests" className={navItem} data-tour-id="sidebar-property-requests">
                 <FaHome className="mr-3" />
@@ -1066,15 +1238,12 @@ const AdminLayoutContent = () => {
                 Transportation
               </NavLink>
 
-                            <NavLink to="/admin/fumigation-cleaning" className={navItem} data-tour-id="sidebar-fumigation">
-                <FaSprayCan className="mr-3" />
-                Fumigation
-              </NavLink>
-
-              <NavLink to="/admin/inspections" className={navItem} data-tour-id="sidebar-inspections">
-                <FaClipboardList className="mr-3" />
-                Inspections
-              </NavLink>
+              {role === 'admin' && (
+                <NavLink to="/admin/inspections" className={navItem} data-tour-id="sidebar-inspections">
+                  <FaClipboardList className="mr-3" />
+                  Inspections
+                </NavLink>
+              )}
 
               {role === 'admin' && (
               <NavLink to="/admin/agents" className={navItem} data-tour-id="sidebar-agent-management">
@@ -1082,8 +1251,7 @@ const AdminLayoutContent = () => {
                 Agent Management
               </NavLink>
               )}
-
-          </div>
+            </div>
           </div>
           )}
 
@@ -1265,30 +1433,6 @@ const AdminLayoutContent = () => {
           </div>
           )}
 
-
-          {/* MONITORING */}
-          {isCoreAdmin && (
-          <div>
-
-            
-            <div className="space-y-1">
-
-              <NavLink to="/admin/ledger" className={navItem} data-tour-id="sidebar-ledger-integrity">
-                <FaLock className="mr-3" />
-                Ledger Integrity
-
-                {!ledgerIntegrity && (
-                  <span className="ml-auto bg-red-600 text-white text-xs px-2 py-0.5 rounded-full animate-pulse">
-                    !
-                  </span>
-                )}
-
-              </NavLink>
-
-            </div>
-
-          </div>
-          )}
 
                     {/* FINANCIAL ADMIN NAV */}
           {isFinancialAdmin && (
@@ -1528,6 +1672,7 @@ const AdminLayoutContent = () => {
             </div>
           )}
 
+          {!isSuperAdmin && !isCoreAdmin && !isStateAdmin && !isZonalAdmin && messagesNavLink}
           {!isSuperAdmin && <NavLink to="/admin/code-of-conduct" className={navItem}><FaFileAlt className="mr-3" />{role === "recruitment_admin" || user?.is_recruitment_admin ? "Conduct documents and reviews" : "My Code of Conduct"}</NavLink>}
           {['super_support_admin', 'state_support_admin', 'lga_support_admin', 'zonal_support_admin'].includes(role) && (
             <NavLink to="/admin/whatsapp-support" className={navItem}><FaWhatsapp className="mr-3" />WhatsApp support inbox</NavLink>
@@ -1538,16 +1683,27 @@ const AdminLayoutContent = () => {
         </nav>
 
 
-        <div className="mx-3 mb-3 rounded-2xl bg-blue-50 px-4 py-4 text-center">
-          <FaShieldAlt aria-hidden="true" className="mx-auto text-2xl text-[#0a2a5e]" />
-          <p className="mt-2 text-sm font-bold text-[#0a2a5e]">{isSuperAdmin ? 'National Coverage' : 'Coverage'}</p>
-          <p className="text-xs text-slate-500">All regions active</p>
-          <p className="mt-1 text-xs font-semibold text-emerald-600">● Systems Operational</p>
+        <div className="mx-3 mb-3 rounded-2xl border border-blue-100 bg-gradient-to-b from-blue-50 to-white px-4 py-5 text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-xl text-[#0a2a5e] shadow-sm ring-1 ring-blue-100">
+            <FaLifeRing aria-hidden="true" />
+          </span>
+          <p className="mt-3 text-sm font-bold text-[#0a2a5e]">Need help?</p>
+          <p className="mt-0.5 text-xs text-slate-500">{isNationalScope ? 'National Coverage' : 'Coverage'} · {coverageSubtitle}</p>
+          <p className="mt-1.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-600">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-500" />
+            Systems Operational
+          </p>
+          <Link
+            to="/support"
+            className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full bg-[#0a2a5e] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#123a7a]"
+          >
+            Get support
+          </Link>
         </div>
         <div className="border-t border-slate-100 p-4">
           <div className="mb-3 flex items-center gap-3 px-1">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0a2a5e] text-sm font-bold text-white">{user?.full_name?.charAt(0)?.toUpperCase() || <FaUserCircle />}</span>
-            <span className="min-w-0"><span className="block truncate text-sm font-bold text-slate-900">{user?.full_name || 'Administrator'}</span><span className="block truncate text-xs text-slate-500">{user?.email || roleTheme.panelTitle}</span></span>
+            <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0a2a5e] text-sm font-bold text-white">{avatarInitials}</span>
+            <span className="min-w-0"><span className="block truncate text-sm font-bold text-slate-900">{displayName}</span><span className="block truncate text-xs text-slate-500">{user?.email || roleLabel}</span></span>
           </div>
 
           <button
@@ -1566,35 +1722,46 @@ const AdminLayoutContent = () => {
 
       {/* MAIN CONTENT */}
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="staff-toolbar sticky top-0 z-30 hidden items-center justify-between gap-4 border-b border-gray-200 bg-white/95 px-6 py-3 shadow-sm backdrop-blur lg:flex">
-          <div className="min-w-0">
-            <p className="truncate text-lg font-extrabold tracking-tight text-[#0a2a5e]">Good day{user?.full_name ? `, ${user.full_name.split(' ')[0]}` : ''}</p>
-            <p className="mt-0.5 truncate text-xs text-slate-500">Here&apos;s what&apos;s happening across RentalHub today.</p>
+        <header className="staff-toolbar sticky top-0 z-30 hidden items-center justify-between gap-3 border-b border-gray-200 bg-white/95 px-6 py-3 shadow-sm backdrop-blur lg:flex xl:gap-4">
+          <div className="min-w-0 max-w-xs shrink">
+            <p className="truncate text-lg font-extrabold tracking-tight text-[#0a2a5e]">{greeting}, {greetingName}</p>
+            <p className="mt-0.5 truncate text-xs text-slate-500" title={headerSubtitle}>{headerSubtitle}</p>
           </div>
 
-          <div className="flex items-center gap-1">
-            {isTransportDashboard(location.pathname) ? <TransportHeaderActions /> : (
-<Link
-              to="/messages"
-              data-tour-id="header-messages" aria-label="Messages"
-              className="relative p-2.5 text-gray-600 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-all duration-200 shrink-0"
-            >
-              <FaEnvelope className="text-lg" />
-              {notifUnreadMessages > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
-                  {notifUnreadMessages > 99 ? '99+' : notifUnreadMessages}
-                </span>
-              )}
-            </Link>
-            )}
+          <form
+            role="search"
+            className="relative min-w-[150px] flex-1 max-w-md"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const firstMatch = [...(sidebarRef.current?.querySelectorAll('a') || [])]
+                .find((link) => link.style.display !== 'none' && link.getAttribute('aria-label') !== 'RentalHub home');
+              if (navSearchQuery.trim() && firstMatch) firstMatch.click();
+            }}
+          >
+            <FaSearch aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400" />
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={navSearchQuery}
+              onChange={(event) => setNavSearchQuery(event.target.value)}
+              onKeyDown={(event) => { if (event.key === 'Escape') setNavSearchQuery(''); }}
+              placeholder="Search properties, users, reports..."
+              aria-keyshortcuts="Meta+K Control+K"
+              aria-label="Search admin menu"
+              className="w-full rounded-full border border-slate-200 bg-white py-2.5 pl-10 pr-16 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#0a2a5e] focus:ring-2 focus:ring-blue-100"
+            />
+            <kbd aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">⌘K</kbd>
+          </form>
 
+          <div className="flex items-center gap-1">
+            {isTransportDashboard(location.pathname) && <TransportHeaderActions />}
             <HeadphoneSupportButton />
             {!isTransportDashboard(location.pathname) && (
             <div className="relative shrink-0" ref={notifRef}>
               <button
                 onClick={() => setShowNotifications(!showNotifications)}
                 data-tour-id="header-notifications"
-                className="relative p-2.5 text-gray-600 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-all duration-200"
+                className="relative p-2.5 text-gray-600 hover:text-[#0a2a5e] hover:bg-blue-50 rounded-xl transition-all duration-200"
                 aria-label={t('header.notifications')}
               >
                 <FaBell className="text-lg" />
@@ -1608,24 +1775,42 @@ const AdminLayoutContent = () => {
             )}
           </div>
 
+          <Link
+            to="/support"
+            aria-label="Help and support"
+            className="shrink-0 rounded-xl p-2.5 text-gray-600 transition-all duration-200 hover:bg-blue-50 hover:text-[#0a2a5e]"
+          >
+            <FaQuestionCircle className="text-lg" />
+          </Link>
+
+          <div
+            className="hidden shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 shadow-sm xl:flex"
+            aria-label={`Current scope: ${scopeLabel}`}
+            title={`Current scope: ${scopeLabel}`}
+          >
+            <FaGlobe aria-hidden="true" className="text-[#0a2a5e]" />
+            <span className="max-w-[140px] truncate">{scopeLabel}</span>
+            <FaChevronDown aria-hidden="true" className="text-[10px] text-slate-400" />
+          </div>
+
           <div className="relative shrink-0" ref={profileMenuRef}>
             <button
               type="button"
               onClick={() => setProfileMenuOpen((open) => !open)}
               data-tour-id="header-user-menu"
-              className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-3 py-2 text-left shadow-sm transition hover:bg-gray-50"
+              className="flex items-center gap-2.5 rounded-full border border-gray-200 bg-white py-1.5 pl-1.5 pr-3 text-left shadow-sm transition hover:bg-gray-50"
               aria-expanded={profileMenuOpen}
               aria-haspopup="menu"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-900 text-sm font-semibold text-white">
-                {user?.full_name?.charAt(0)?.toUpperCase() || <FaUserCircle />}
+              <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0a2a5e] text-xs font-bold text-white">
+                {avatarInitials}
               </span>
-              <span className="min-w-0">
-                <span className="block max-w-[180px] truncate text-sm font-semibold text-gray-900">
-                  {user?.full_name || 'Administrator'}
+              <span className="hidden min-w-0 2xl:block">
+                <span className="block max-w-[160px] truncate text-sm font-semibold text-gray-900">
+                  {displayName}
                 </span>
-                <span className="block max-w-[180px] truncate text-xs text-gray-500">
-                  {user?.email || roleTheme.panelTitle}
+                <span className="block max-w-[160px] truncate text-xs text-gray-500">
+                  {roleLabel}
                 </span>
               </span>
               <FaChevronDown
@@ -1642,7 +1827,7 @@ const AdminLayoutContent = () => {
               >
                 <div className="border-b border-gray-100 px-4 py-3">
                   <p className="truncate text-sm font-semibold text-gray-900">
-                    {user?.full_name || 'Administrator'}
+                    {displayName}
                   </p>
                   <p className="truncate text-xs text-gray-500">{user?.email}</p>
                   <RoleBadge role={role} className="mt-2" />
@@ -1663,13 +1848,13 @@ const AdminLayoutContent = () => {
 
                 {!isSuperAdmin && <NavLink
                   to="/my-staff-identity"
-                  className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-primary-800 transition hover:bg-primary-50 hover:text-primary-900"
+                  className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[#0a2a5e] transition hover:bg-blue-50"
                   onClick={() => {
                     setProfileMenuOpen(false);
                   }}
                   role="menuitem"
                 >
-                  <FaIdCard className="text-xs text-primary-600" />
+                  <FaIdCard className="text-xs text-[#0a2a5e]" />
                   My Staff Identity
                 </NavLink>}
 
@@ -1701,31 +1886,18 @@ const AdminLayoutContent = () => {
           <div className="min-w-0 flex-1 text-center">
             <p className="truncate text-sm font-semibold text-gray-900">{roleTheme.panelTitle}</p>
             <p className="truncate text-xs text-gray-500">
-              {assignedLgaLabel || assignedStateLabel || user?.full_name || 'Administrator'}
+              {assignedLgaLabel || (scopeLabel !== 'Nigeria' ? scopeLabel : displayName)}
             </p>
           </div>
           <div className="flex items-center gap-1">
-            {isTransportDashboard(location.pathname) ? <TransportHeaderActions /> : (
-<Link
-              to="/messages"
-              data-tour-id="header-messages" aria-label="Messages"
-              className="relative p-2 text-gray-600 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-all duration-200 shrink-0"
-            >
-              <FaEnvelope className="text-base" />
-              {notifUnreadMessages > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-red-500 px-0.5 text-[9px] font-bold text-white ring-2 ring-white">
-                  {notifUnreadMessages > 99 ? '99+' : notifUnreadMessages}
-                </span>
-              )}
-            </Link>
-            )}
+            {isTransportDashboard(location.pathname) && <TransportHeaderActions />}
             <HeadphoneSupportButton compact />
             {!isTransportDashboard(location.pathname) && (
             <div className="relative" ref={notifRefMobile}>
               <button
                 onClick={() => setShowNotifications(!showNotifications)}
                 data-tour-id="header-notifications"
-                className="relative p-2 text-gray-600 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-all duration-200"
+                className="relative p-2 text-gray-600 hover:text-[#0a2a5e] hover:bg-blue-50 rounded-xl transition-all duration-200"
                 aria-label={t('header.notifications')}
               >
                 <FaBell className="text-base" />
@@ -1738,7 +1910,20 @@ const AdminLayoutContent = () => {
             </div>
             )}
           </div>
-          <RoleBadge role={role} compact className="shrink-0" />
+          <Link
+            to="/support"
+            aria-label="Help and support"
+            className="shrink-0 rounded-xl p-2 text-gray-600 transition-all duration-200 hover:bg-blue-50 hover:text-[#0a2a5e]"
+          >
+            <FaQuestionCircle className="text-base" />
+          </Link>
+          <Link
+            to="/profile"
+            aria-label={`Profile: ${displayName}`}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0a2a5e] text-xs font-bold text-white"
+          >
+            {avatarInitials}
+          </Link>
         </header>
 
         {showNotifications && (
@@ -1749,7 +1934,7 @@ const AdminLayoutContent = () => {
             <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2">
               <h3 className="text-sm font-semibold text-gray-900">{t('header.notifications')}</h3>
               {notifUnreadCount > 0 && (
-                <button onClick={markAllNotifsAsRead} className="text-xs font-medium text-primary-600 hover:text-primary-700">
+                <button onClick={markAllNotifsAsRead} className="text-xs font-medium text-[#0a2a5e] hover:text-[#123a7a]">
                   {t('header.mark_all_read')}
                 </button>
               )}
@@ -1766,7 +1951,7 @@ const AdminLayoutContent = () => {
                   {notif => (
                       <div
                         key={notif.id}
-                        className={`cursor-pointer border-b border-gray-50 px-4 py-3 transition-colors hover:bg-gray-50 ${!notif.is_read ? 'bg-primary-50/40' : ''}`}
+                        className={`cursor-pointer border-b border-gray-50 px-4 py-3 transition-colors hover:bg-gray-50 ${!notif.is_read ? 'bg-blue-50/60' : ''}`}
                         onClick={() => {
                           setSelectedNotification(notif);
                           if (!notif.is_read) markNotifAsRead(notif.id);
@@ -1780,7 +1965,7 @@ const AdminLayoutContent = () => {
                               {new Date(notif.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                             </p>
                           </div>
-                          {!notif.is_read && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-primary-500" />}
+                          {!notif.is_read && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#0a2a5e]" />}
                         </div>
                         {notif.link && (
                           <div className="mt-2 flex justify-end">
@@ -1791,7 +1976,7 @@ const AdminLayoutContent = () => {
                                 <Link
                                   to={notif.link}
                                   onClick={(e) => { e.stopPropagation(); setShowNotifications(false); }}
-                                  className="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-primary-700"
+                                  className="inline-flex items-center gap-1 rounded-lg bg-[#0a2a5e] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#123a7a]"
                                 >
                                   <ActionIcon className="text-[10px]" />
                                   {t(`header.${action.labelKey}`, 'Take Action')}
@@ -1836,7 +2021,7 @@ const AdminLayoutContent = () => {
                       <Link
                         to={selectedNotification.link}
                         onClick={() => { setSelectedNotification(null); setShowNotifications(false); }}
-                        className="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-700"
+                        className="inline-flex items-center gap-2 rounded-lg bg-[#0a2a5e] px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#123a7a]"
                       >
                         <ActionIcon className="text-xs" />
                         {t(`header.${action.labelKey}`, 'Take Action')}
