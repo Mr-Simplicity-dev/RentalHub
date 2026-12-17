@@ -567,9 +567,10 @@ const LawyerDashboardContent = ({
 <DashboardKit
           title={dashboardTitle}
           scope={[rolePillLabel, lawyerProfile?.assigned_state, lawyerProfile?.assigned_city].filter(Boolean).join(' • ')}
-          actions={[{ label: quickActions[0]?.label || 'Reviews', to: quickActions[0]?.to || '/verify-case' }, { label: quickActions[1]?.label || 'Evidence', to: quickActions[1]?.to || '/verify-case' }, { label: quickActions[2]?.label || 'Messages', to: quickActions[2]?.to || '/messages' }, { label: quickActions[3]?.label || 'Support', to: quickActions[3]?.to || '/assistance' }]}
-          alert={{ message: 'Review the evidence verification queue', to: '/verify-case' }}
-          services={[{ label: 'Verify Case', to: '/verify-case' }, { label: 'Messages', to: '/messages' }, { label: 'Legal Support', to: '/assistance' }, { label: 'Assigned Reviews', to: '/property-protection?view=assigned' }]}
+          actions={[{ label: quickActions[0]?.label || 'Reviews', detail: properties.length ? `${properties.length} properties` : 'Assigned reviews', to: quickActions[0]?.to || '/verify-case' }, { label: quickActions[1]?.label || 'Evidence', detail: evidenceVerification.length ? `${evidenceVerification.length} evidence items` : 'Evidence queue', badge: evidenceVerification.length || undefined, to: quickActions[1]?.to || '/verify-case' }, { label: quickActions[2]?.label || 'Messages', detail: 'Chats and enquiries', to: quickActions[2]?.to || '/messages' }, { label: quickActions[3]?.label || 'Support', detail: 'Legal assistance', to: quickActions[3]?.to || '/assistance' }]}
+          alert={{ title: 'Evidence verification queue', body: evidenceVerification.length ? `${evidenceVerification.length} evidence item${evidenceVerification.length === 1 ? '' : 's'} waiting for review.` : 'Review the evidence verification queue.', to: '/verify-case' }}
+          services={[{ label: 'Assigned Reviews', description: 'Property protection reviews assigned to you', to: '/property-protection?view=assigned' }]}
+          servicesViewAll={{ to: '/verify-case' }}
         />
                         <motion.div
           variants={staggerList}
