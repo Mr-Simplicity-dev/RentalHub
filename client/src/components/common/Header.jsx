@@ -455,16 +455,6 @@ return (
               alt="Amana RentalHub NG"
               className="h-9 shrink-0 object-contain transition-transform duration-300 group-hover:scale-105 md:h-12 lg:h-14"
             />
-
-            {/* Everything unread, in one number, on the app mark. */}
-            {isAuthenticated && unreadTotal > 0 && (
-              <span
-                className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-white animate-scaleIn"
-                aria-label={`${unreadTotal} unread`}
-              >
-                {unreadTotal > 99 ? '99+' : unreadTotal}
-              </span>
-            )}
           </span>
 
           {/* FIXED */}
@@ -519,6 +509,7 @@ return (
                 onClick={() => handleHeaderNavigation('/messages')}
                 className="relative p-2.5 text-gray-600 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-all duration-200 shrink-0"
                 data-tour-id="header-messages"
+                aria-label={`Messages${unreadMessages ? `, ${unreadMessages} unread` : ''}`}
               >
                 <FaEnvelope className="text-lg" />
 
@@ -541,16 +532,17 @@ return (
                     setShowNotifications(!showNotifications)
                   }
                   className="relative p-2.5 text-gray-600 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-all duration-200"
-                  aria-label={t('header.notifications')}
+                  aria-expanded={showNotifications}
+                  aria-label={`${t('header.notifications')}${notifUnreadCount ? `, ${notifUnreadCount} unread` : ''}`}
                 >
                   <FaBell className="text-lg" />
 
-                  {(unreadTotal > 0 ||
+                  {(notifUnreadCount > 0 ||
                     headerAttentionCount > 0) && (
                     <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-white animate-scaleIn">
-                      {unreadTotal + headerAttentionCount > 99
+                      {notifUnreadCount + headerAttentionCount > 99
                         ? '99+'
-                        : unreadTotal + headerAttentionCount}
+                        : notifUnreadCount + headerAttentionCount}
                     </span>
                   )}
                 </button>
