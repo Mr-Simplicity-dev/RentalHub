@@ -1,6 +1,7 @@
 import '../StaffWorkspace.css';
 import { isTransportDashboard, TransportHeaderActions } from '../../components/admin/TransportWorkspace';
 import { NotificationDayGroups, NotificationSearchField, useNotificationSearch } from '../../components/common/NotificationSearch';
+import { collectDomDashboardSearchItems, mergeDashboardSearchResults, searchRegisteredDashboardItems } from '../../components/common/dashboardSearchIndex';
 import AdminDashboardGate from '../../components/admin/AdminDashboardGate';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { NavLink, Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -249,15 +250,21 @@ const AdminLayoutContent = () => {
       .filter((item, i, arr) => arr.findIndex((x) => x.href === item.href && x.label === item.label) === i)
       .slice(0, 6)
       .map((item) => ({ type: 'page', id: item.href, title: item.label, subtitle: 'This dashboard', path: item.href }));
-    setGlobalResults(pageResults);
+    // This dashboard's own cards/sections first (typing a card label
+    // finds the card; clicking the result opens its details).
+    const localResults = mergeDashboardSearchResults(
+      [...searchRegisteredDashboardItems(query), ...collectDomDashboardSearchItems(query)],
+      pageResults,
+    );
+    setGlobalResults(localResults);
     const timer = setTimeout(async () => {
       try {
         const res = await api.get('/search', { params: { q: navSearchQuery.trim(), scope: searchScope, base: location.pathname } });
         if (seq !== searchSeqRef.current) return;
-        setGlobalResults([...pageResults, ...(res.data?.data?.results || [])]);
+        setGlobalResults(mergeDashboardSearchResults(localResults, res.data?.data?.results || []));
         setSearchOpen(true);
       } catch {
-        if (seq === searchSeqRef.current) { if (!pageResults.length) setSearchError(true); setSearchOpen(true); }
+        if (seq === searchSeqRef.current) { if (!localResults.length) setSearchError(true); setSearchOpen(true); }
       }
       finally { if (seq === searchSeqRef.current) setSearchLoading(false); }
     }, 300);
@@ -737,10 +744,11 @@ const AdminLayoutContent = () => {
             onSubmit={(event) => {
               event.preventDefault();
               const topResult = globalResults[0];
-              if (navSearchQuery.trim() && topResult?.path) {
+              if (navSearchQuery.trim() && topResult) {
                 setSearchOpen(false);
                 setNavSearchQuery('');
-                navigate(topResult.path);
+                if (typeof topResult.open === 'function') topResult.open();
+                else if (topResult.path) navigate(topResult.path);
               }
             }}
           >
@@ -765,7 +773,7 @@ const AdminLayoutContent = () => {
                 {!searchLoading && !searchError && globalResults.length === 0 && <p className="px-4 py-3 text-sm text-slate-500">No results for “{navSearchQuery.trim()}”</p>}
                 {globalResults.map((r) => (
                   <button key={`${r.type}-${r.id}`} type="button" className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-blue-50"
-                    onClick={() => { setSearchOpen(false); setNavSearchQuery(''); navigate(r.path); }}>
+                    onClick={() => { setSearchOpen(false); setNavSearchQuery(''); if (typeof r.open === 'function') r.open(); else if (r.path) navigate(r.path); }}>
                     <span className="shrink-0 rounded-full bg-[#0a2a5e] px-2 py-0.5 text-[10px] font-bold uppercase text-white">{r.type}</span>
                     <span className="min-w-0"><span className="block truncate text-sm font-semibold text-slate-900">{r.title}</span>
                     <span className="block truncate text-xs text-slate-500">{r.subtitle}</span></span>
