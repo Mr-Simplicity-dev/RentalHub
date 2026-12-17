@@ -32,6 +32,7 @@ const RentSavingsWithdrawals = React.lazy(() => import("../components/admin/Rent
 const RegistrationAccessRulesTab = React.lazy(() => import("../components/admin/RegistrationAccessRulesTab"));
 import PaginationControls from "../components/admin/PaginationControls";
 import ModerationOverview from "../components/admin/ModerationOverview";
+import LiveModerationQueue from "../components/admin/LiveModerationQueue";
 import AdminNotifications from "../components/admin/AdminNotifications";
 const AdminManagementTab = React.lazy(() => import("../components/admin/AdminManagementTab"));
 const CredentialRevalidationAdminPanel = React.lazy(() => import("../components/admin/CredentialRevalidationAdminPanel"));
@@ -1236,13 +1237,14 @@ function SuperAdminDashboardContent() {
   };
   const heroStats = analytics ? [
     { label: "Properties", value: (analytics.totalProperties ?? propertiesTotal)?.toLocaleString?.("en-NG") ?? analytics.totalProperties ?? propertiesTotal, detail: "listings on platform" },
-    { label: "Verified users", value: analytics.verifiedUsers?.toLocaleString?.("en-NG") ?? analytics.verifiedUsers },
+    { label: "Verified users", value: analytics.verifiedUsers?.toLocaleString?.("en-NG") ?? analytics.verifiedUsers, detail: "identity verified" },
+    { label: "Applications", value: analytics.totalApplications?.toLocaleString?.("en-NG") ?? analytics.totalApplications, detail: "rental applications" },
   ] : [];
   const statCards = analytics ? [
     { label: "Total users", value: totalUsersByRole ? totalUsersByRole.toLocaleString("en-NG") : null, detail: "across all roles", onClick: () => loadTab("users") },
     { label: "Pending reports", value: pendingReportsCount.toLocaleString("en-NG"), detail: "need review", onClick: () => loadTab("reports") },
-    { label: "Applications", value: analytics.totalApplications?.toLocaleString?.("en-NG") ?? analytics.totalApplications, detail: "rental applications", onClick: () => loadTab("analytics") },
     { label: "Fraud alerts", value: fraud.length.toLocaleString("en-NG"), detail: "open alerts", onClick: () => loadTab("fraud") },
+    { label: "Identity checks", value: (verificationPagination?.total ?? verifications.length).toLocaleString("en-NG"), detail: "verification records", onClick: () => loadTab("verifications") },
   ] : [];
 
   const fraudTotalPages = getTotalPages(fraud.length, PAGE_LIMITS.fraud);
@@ -1258,7 +1260,7 @@ function SuperAdminDashboardContent() {
             />
           )}
 
-          
+          <LiveModerationQueue loadReports={loadReports} loadVerifications={loadVerifications} loadFraud={loadFraud} />
 
         <DashboardKit
           title={heroTitle}
@@ -1275,10 +1277,10 @@ function SuperAdminDashboardContent() {
             { label: 'Users', detail: 'Roles and bans', value: 'users', onClick: () => loadTab('users') },
             { label: 'Reports', detail: 'Platform reports', value: 'reports', onClick: () => loadTab('reports') },
           ]}
-          alert={{ title: 'Pending approvals need review', body: 'Review pending approvals and verifications to keep the platform moving.', onClick: () => loadTab('pending_approvals') }}
+          alert={(pendingReportsCount > 0 || fraud.length > 0) ? { title: 'Items need review', body: `${pendingReportsCount} pending report${pendingReportsCount === 1 ? '' : 's'} and ${fraud.length} fraud alert${fraud.length === 1 ? '' : 's'} are waiting.`, onClick: () => loadTab('reports') } : undefined}
         >
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-300">Withdrawable Earnings</p>
               <button
                 type="button"
@@ -1294,7 +1296,7 @@ function SuperAdminDashboardContent() {
                     );
                   }
                 }}
-                className="mt-0.5 inline-flex min-h-11 items-center gap-2 rounded-lg text-2xl font-extrabold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg text-xl font-extrabold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                 title={isWithdrawableVisible ? 'Lock earnings' : 'Unlock earnings'}
                 aria-label={isWithdrawableVisible ? 'Lock withdrawable earnings' : 'Unlock withdrawable earnings'}
               >
@@ -1340,14 +1342,14 @@ function SuperAdminDashboardContent() {
             <button
               type="button"
               onClick={() => setShowPersonalWithdrawDialog(true)}
-              className="min-h-11 rounded-full bg-white px-6 text-sm font-extrabold text-blue-950 shadow transition hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+              className="min-h-10 rounded-full bg-white px-5 text-sm font-extrabold text-blue-950 shadow transition hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
             >
               Withdraw
             </button>
             <button
               type="button"
               onClick={() => loadTab('analytics')}
-              className="inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-sm font-bold text-amber-300 underline-offset-4 transition hover:text-amber-200 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+              className="inline-flex min-h-10 items-center gap-1 rounded-lg px-1 text-sm font-bold text-amber-300 underline-offset-4 transition hover:text-amber-200 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
             >
               View breakdown <span aria-hidden="true">→</span>
             </button>
