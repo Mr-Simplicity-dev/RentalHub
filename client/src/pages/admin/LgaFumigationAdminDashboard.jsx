@@ -14,8 +14,8 @@ const LgaFumigationAdminDashboard = () => {
 <DashboardKit
           title="LGA Fumigation"
           scope={scope || "LGA"}
-          actions={[{ label: 'Bookings', scrollTo: 'lga-fumigation-workspace' }, { label: 'Providers', scrollTo: 'lga-fumigation-workspace' }, { label: 'Cleaning', scrollTo: 'lga-fumigation-workspace' }, { label: 'Reports', scrollTo: 'lga-fumigation-workspace' }]}
-          alert={{ message: 'Review fumigation and cleaning bookings in your LGA', scrollTo: 'lga-fumigation-workspace' }}
+          actions={[{ label: 'Bookings', detail: 'Fumigation bookings', scrollTo: 'lga-fumigation-workspace' }, { label: 'Providers', detail: 'Service providers', scrollTo: 'lga-fumigation-workspace' }, { label: 'Cleaning', detail: 'Cleaning bookings', scrollTo: 'lga-fumigation-workspace' }, { label: 'Reports', detail: 'LGA activity', scrollTo: 'lga-fumigation-workspace' }]}
+          alert={{ title: 'Bookings in your LGA', body: 'Review fumigation and cleaning bookings in your LGA.', scrollTo: 'lga-fumigation-workspace' }}
           services={[]}
         />
               <TransportWorkspace service="fumigation" />
