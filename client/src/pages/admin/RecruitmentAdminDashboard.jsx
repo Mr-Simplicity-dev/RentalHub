@@ -1,4 +1,5 @@
 import DashboardKit from '../../components/common/DashboardKit';
+import { byDateDesc, categoryChart, fmtCount, recentActivity, shortcutCards } from '../../components/common/dashboardOverview';
 import VolunteerRecruitmentControls from '../../components/admin/VolunteerRecruitmentControls';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -6,7 +7,6 @@ import { toast } from 'react-toastify';
 
 import api from '../../services/api';
 import {
-  MetricCard,
   LoadingState,
   ErrorState,
   formatCurrency,
@@ -135,38 +135,46 @@ export default function RecruitmentAdminDashboard() {
 <DashboardKit
           activeValue={activeTab}
           title="Recruitment Admin"
+          subtitle={status.is_active ? 'Recruitment is open for applications.' : 'Recruitment is currently closed.'}
+          heroStats={[
+            { label: 'Total Applicants', value: fmtCount(analytics?.total_applicants), detail: 'on record' },
+            { label: 'Fees Collected', value: formatCurrency(analytics?.total_fees_collected || 0), detail: 'application fees' },
+            { label: 'Active Locations', value: fmtCount(activeLocations.length), detail: `${fmtCount(locations.length - activeLocations.length)} inactive` },
+          ]}
+          statCards={[
+            { label: 'Total Applicants', value: fmtCount(analytics?.total_applicants), detail: 'waiting for processing', onClick: () => setActiveTab('applicants') },
+            { label: 'Fees Collected', value: formatCurrency(analytics?.total_fees_collected || 0), detail: 'application fees', onClick: () => setActiveTab('overview') },
+            { label: 'Interviews Completed', value: fmtCount(analytics?.interview?.completed), detail: 'schedule and review', onClick: () => setActiveTab('interviews') },
+            { label: 'Active Locations', value: fmtCount(activeLocations.length), detail: `${fmtCount(locations.length - activeLocations.length)} inactive`, onClick: () => setActiveTab('locations') },
+            { label: 'Cycles', value: fmtCount(cycles.length), detail: 'recruitment cycles', onClick: () => setActiveTab('cycles') },
+            { label: 'Roles', value: fmtCount(roles.length), detail: 'open roles and fees', onClick: () => setActiveTab('roles') },
+            { label: 'Locations', value: fmtCount(locations.length), detail: 'recruitment coverage', onClick: () => setActiveTab('locations') },
+            { label: 'States Covered', value: fmtCount(states.length), detail: 'recruitment states', onClick: () => setActiveTab('locations') },
+            ...shortcutCards([
+              { label: 'Applicants', description: 'Review and process applicants', badge: analytics?.total_applicants, onClick: () => setActiveTab('applicants') },
+              { label: 'Interviews', description: 'Schedule and review interviews', badge: analytics?.interview?.completed, onClick: () => setActiveTab('interviews') },
+              { label: 'Code of Conduct', description: 'Staff conduct rules and submissions', to: '/admin/code-of-conduct' },
+            ]),
+          ]}
+          chart={categoryChart('Applicants by cycle',
+            Object.entries(analytics?.cycles || {}).map(([label, value]) => ({ label: label.replace(/_/g, ' '), value })),
+            'Applicants per recruitment cycle')}
+          activity={recentActivity(
+            byDateDesc(cycles, (c) => c.open_date || c.created_at).map((c) => ({
+              type: 'application',
+              title: c.title || `Cycle #${c.id}`,
+              detail: c.is_active ? 'Active cycle' : 'Inactive cycle',
+              date: c.open_date || c.created_at,
+            })),
+            { label: 'View all', onClick: () => setActiveTab('cycles') },
+          )}
           scope="National"
           actions={[{ label: 'Overview', detail: status.is_active ? 'Recruitment open' : 'Recruitment closed', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'Cycles', detail: cycles.length ? `${cycles.length} cycles` : 'Recruitment cycles', badge: cycles.length || undefined, value: 'cycles', onClick: () => setActiveTab('cycles') }, { label: 'Applicants', detail: analytics?.total_applicants ? `${analytics.total_applicants} total` : 'Waiting for processing', badge: analytics?.total_applicants || undefined, value: 'applicants', onClick: () => setActiveTab('applicants') }, { label: 'Interviews', detail: analytics?.interview?.completed ? `${analytics.interview.completed} completed` : 'Schedule and review', value: 'interviews', onClick: () => setActiveTab('interviews') }]}
           alert={{ title: 'Applicants waiting for processing', body: analytics?.total_applicants ? `${analytics.total_applicants} applicant${analytics.total_applicants === 1 ? '' : 's'} on record. Review those waiting for processing.` : 'Review applicants waiting for processing.', onClick: () => setActiveTab('applicants') }}
-          services={[{ label: 'Roles & Fees', description: 'Open roles and their application fees', badge: roles.length || undefined, value: 'roles', onClick: () => setActiveTab('roles') }, { label: 'Locations', description: 'Recruitment locations and coverage', badge: locations.length || undefined, value: 'locations', onClick: () => setActiveTab('locations') }, { label: 'Code of Conduct', description: 'Staff conduct rules and submissions', to: '/admin/code-of-conduct' }, { label: 'Refresh', description: 'Reload recruitment data', onClick: () => loadCore(true) }, { label: status.is_active ? 'Close Recruitment' : 'Open Recruitment', description: status.is_active ? 'Stop accepting new applications' : 'Start accepting applications', onClick: toggleRecruitment }]}
+          services={[{ label: 'Refresh', description: 'Reload recruitment data', onClick: () => loadCore(true) }, { label: status.is_active ? 'Close Recruitment' : 'Open Recruitment', description: status.is_active ? 'Stop accepting new applications' : 'Start accepting applications', onClick: toggleRecruitment }]}
           servicesViewAll={{ onClick: () => setActiveTab('applicants') }}
         />
-          <VolunteerRecruitmentControls status={status} analytics={analytics} onUpdated={loadCore} disabled={loading} />
-
-          {/* ── Metric Cards ───────────────────────────── */}
-          <div className="recruitment-admin-overview-section grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <MetricCard
-              label="Total Applicants"
-              value={analytics?.total_applicants || 0}
-              tone="blue"
-            />
-            <MetricCard
-              label="Fees Collected"
-              value={formatCurrency(analytics?.total_fees_collected || 0)}
-              tone="emerald"
-            />
-            <MetricCard
-              label="Interviews Completed"
-              value={analytics?.interview?.completed || 0}
-              tone="blue"
-            />
-            <MetricCard
-              label="Active Locations"
-              value={activeLocations.length}
-              subtext={`${locations.length - activeLocations.length} inactive`}
-              tone="amber"
-            />
-          </div>
+          {activeTab === 'overview' && <VolunteerRecruitmentControls status={status} analytics={analytics} onUpdated={loadCore} disabled={loading} />}
 
           {/* ── Tab Content ────────────────────────────── */}
           {activeTab === 'overview' && (
