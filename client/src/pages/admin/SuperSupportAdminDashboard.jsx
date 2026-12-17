@@ -1,4 +1,5 @@
 import DashboardKit from '../../components/common/DashboardKit';
+import { byDateDesc, countWhere, fmtCount, recentActivity, shortcutCards, statusChart } from '../../components/common/dashboardOverview';
 import CustomerSupportTicketReport from '../../components/admin/CustomerSupportTicketReport';
 import PropertyProtectionEntry from '../../components/common/PropertyProtectionEntry';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -710,53 +711,58 @@ const SuperSupportAdminDashboard = () => {
 <DashboardKit
           activeValue={activeTab}
           title="National Support"
+          subtitle="Migration queue, tickets, escalations and alerts across Nigeria."
+          heroStats={[
+            { label: 'Migration Requests', value: fmtCount(dashboardData?.overview?.totalRequests), detail: 'in the national queue' },
+            { label: 'Tickets', value: fmtCount(dashboardData?.supportTickets?.length), detail: 'in the support inbox' },
+            { label: 'Active Alerts', value: fmtCount(dashboardData?.overview?.activeAlerts), detail: 'need review' },
+          ]}
+          statCards={[
+            { label: 'Total Migration Requests', value: fmtCount(dashboardData?.overview?.totalRequests), detail: 'national queue', onClick: () => setActiveTab('queue') },
+            { label: 'Pending Approvals', value: fmtCount(dashboardData?.overview?.pendingApprovals), detail: 'waiting for decision', onClick: () => setActiveTab('queue') },
+            { label: 'Tickets', value: fmtCount(dashboardData?.supportTickets?.length), detail: 'support inbox', onClick: () => setActiveTab('tickets') },
+            { label: 'Resolved Tickets', value: fmtCount(dashboardData?.overview?.resolvedTickets), detail: 'completed', onClick: () => setActiveTab('tickets') },
+            { label: 'Active Alerts', value: fmtCount(dashboardData?.overview?.activeAlerts), detail: 'system alerts', onClick: () => setActiveTab('alerts') },
+            { label: 'Escalated Tickets', value: fmtCount(countWhere(dashboardData?.supportTickets, (t) => t.escalation_status && t.escalation_status !== 'none')), detail: 'needing senior action', onClick: () => setActiveTab('escalations') },
+            { label: 'Pending Payout Exposure', value: formatCurrency(dashboardData?.financialOverview?.pendingPayments || 0), detail: 'pending commissions', onClick: () => { fetchWithdrawalTickets(); openModal('withdrawal-review'); } },
+            { label: 'Processed Payouts', value: formatCurrency(dashboardData?.financialOverview?.processedPayments || 0), detail: 'withdrawn commissions', onClick: () => setActiveTab('reports') },
+            { label: 'Total Revenue Baseline', value: formatCurrency(dashboardData?.financialOverview?.totalRevenue || 0), detail: 'completed payments, 30 days', onClick: () => setActiveTab('reports') },
+            { label: 'Satisfaction', value: satisfactionStats.loaded ? `${satisfactionStats.avg.toFixed(1)} / 5` : '0', detail: `${fmtCount(satisfactionStats.count)} approved ratings`, onClick: () => setActiveTab('reports') },
+            ...shortcutCards([
+              { label: 'Property Requests', description: 'Tenant requests across all states', onClick: () => setActiveTab('property_requests') },
+              { label: 'Reports', description: 'Generate and download support reports', onClick: () => setActiveTab('reports') },
+              { label: 'Voice Desk', description: 'Voice support calls and follow-ups', badge: undefined, onClick: () => setActiveTab('voice') },
+              { label: 'Admin Pool', description: 'Support admins currently on duty', badge: adminPool.length, onClick: () => setActiveTab('pool') },
+              { label: 'Audit Logs', description: 'Support activity and audit history', badge: dashboardData?.auditLogs?.length, onClick: () => setActiveTab('audit') },
+              { label: 'Activity', description: 'Recent platform activity', badge: activityLogs.length, onClick: () => setActiveTab('activity') },
+              { label: 'Lawyers', description: 'Platform lawyers and coverage', onClick: () => setActiveTab('lawyers') },
+              { label: 'Voice Ops', description: 'Voice operations and call quality', onClick: () => setActiveTab('voice_ops') },
+              { label: 'Settings', description: 'Support governance settings', onClick: () => setActiveTab('settings') },
+            ]),
+          ]}
+          chart={statusChart('Tickets by status', dashboardData?.supportTickets, (t) => t.status,
+            [['Open', ['open']], ['In Progress', ['in_progress']], ['Resolved', ['resolved']], ['Closed', ['closed']]],
+            'Real tickets in the national inbox')}
+          activity={recentActivity(
+            byDateDesc(dashboardData?.supportTickets, (t) => t.created_at).map((t) => ({
+              type: 'support_ticket',
+              title: t.subject || `Ticket #${t.id}`,
+              detail: [t.user_name || t.user_email, String(t.status || '').replace(/_/g, ' ')].filter(Boolean).join(' · '),
+              date: t.created_at,
+            })),
+            { label: 'View all', onClick: () => setActiveTab('tickets') },
+          )}
           scope="Nigeria"
           actions={[{ label: 'Overview', detail: dashboardData?.overview?.totalRequests ? `${dashboardData.overview.totalRequests} requests` : 'National support summary', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'Queue', detail: dashboardData?.overview?.pendingApprovals ? `${dashboardData.overview.pendingApprovals} pending` : 'Migration queue', badge: dashboardData?.overview?.pendingApprovals || undefined, value: 'queue', onClick: () => setActiveTab('queue') }, { label: 'Tickets', detail: dashboardData?.supportTickets?.length ? `${dashboardData.supportTickets.length} tickets` : 'Support inbox', badge: dashboardData?.supportTickets?.length || undefined, value: 'tickets', onClick: () => setActiveTab('tickets') }, { label: 'Escalations', detail: dashboardData?.overview?.activeAlerts ? `${dashboardData.overview.activeAlerts} active alerts` : 'Senior action needed', badge: dashboardData?.overview?.activeAlerts || undefined, value: 'escalations', onClick: () => setActiveTab('escalations') }]}
           alert={{ title: 'Support escalations and alerts', body: dashboardData?.overview?.activeAlerts ? `${dashboardData.overview.activeAlerts} active alert${dashboardData.overview.activeAlerts === 1 ? '' : 's'} need review.` : 'Review support escalations and alerts.', onClick: () => setActiveTab('escalations') }}
-          services={[{ label: 'Property Requests', description: 'Tenant requests across all states', value: 'property_requests', onClick: () => setActiveTab('property_requests') }, { label: 'Alerts', description: 'System alerts and flagged activity', badge: dashboardData?.systemAlerts?.length || undefined, value: 'alerts', onClick: () => setActiveTab('alerts') }, { label: 'Reports', description: 'Generate and download support reports', value: 'reports', onClick: () => setActiveTab('reports') }, { label: 'Voice Desk', description: 'Voice support calls and follow-ups', value: 'voice', onClick: () => setActiveTab('voice') }, { label: 'Admin Pool', description: 'Support admins currently on duty', badge: adminPool.length || undefined, value: 'pool', onClick: () => setActiveTab('pool') }, { label: 'Audit Logs', description: 'Support activity and audit history', badge: dashboardData?.auditLogs?.length || undefined, value: 'audit', onClick: () => setActiveTab('audit') }, { label: 'Activity', description: 'Recent platform activity', badge: activityLogs.length || undefined, value: 'activity', onClick: () => setActiveTab('activity') }, { label: 'Lawyers', description: 'Platform lawyers and coverage', value: 'lawyers', onClick: () => setActiveTab('lawyers') }, { label: 'Voice Ops', description: 'Voice operations and call quality', value: 'voice_ops', onClick: () => setActiveTab('voice_ops') }, { label: 'Refresh', description: 'Reload support dashboard data', onClick: () => loadDashboardData() }]}
+          services={[{ label: 'Review Withdrawal Tickets', description: commissionCheck.label, onClick: () => { fetchWithdrawalTickets(); openModal('withdrawal-review'); } }, { label: 'Refresh', description: 'Reload support dashboard data', onClick: () => loadDashboardData() }]}
           servicesViewAll={{ onClick: () => setActiveTab('tickets') }}
         />
-      <PropertyProtectionEntry />
+      {activeTab === 'overview' && <PropertyProtectionEntry />}
 
       {/* Commission Withdrawal Banner */}
       <CommissionWithdrawalBanner />
 
-      <div className={`rounded-xl border p-4 ${commissionCheck.toneClass}`}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Commission Health</p>
-            <p className="mt-1 text-sm text-slate-700">Quick indicator for pending vs processed commission-related payouts.</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${commissionCheck.chipClass}`}>
-              {commissionCheck.label}
-            </span>
-            <button
-              onClick={() => {
-                fetchWithdrawalTickets();
-                openModal('withdrawal-review');
-              }}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Review Withdrawal Tickets
-            </button>
-          </div>
-        </div>
-        <div className="mt-3 grid grid-cols-1 gap-3 text-sm md:grid-cols-3">
-          <div className="rounded-lg bg-white/70 p-3">
-            <p className="text-xs text-slate-500">Pending Payout Exposure</p>
-            <p className="mt-1 font-semibold text-slate-900">{formatCurrency(dashboardData?.financialOverview?.pendingPayments || 0)}</p>
-          </div>
-          <div className="rounded-lg bg-white/70 p-3">
-            <p className="text-xs text-slate-500">Processed Payouts</p>
-            <p className="mt-1 font-semibold text-slate-900">{formatCurrency(dashboardData?.financialOverview?.processedPayments || 0)}</p>
-          </div>
-          <div className="rounded-lg bg-white/70 p-3">
-            <p className="text-xs text-slate-500">Total Revenue Baseline</p>
-            <p className="mt-1 font-semibold text-slate-900">{formatCurrency(dashboardData?.financialOverview?.totalRevenue || 0)}</p>
-          </div>
-        </div>
-      </div>
       {/* Always-mounted governance panel (hidden when not on overview tab) */}
       <div className={activeTab === 'overview' ? '' : 'hidden'}>
         <SupportGovernancePanel />
@@ -766,44 +772,6 @@ const SuperSupportAdminDashboard = () => {
       {activeTab === 'overview' && (
         <div className="super-support-overview-section space-y-6">
           <CustomerSupportTicketReport />
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h3 className="text-lg font-semibold text-slate-900">Overview</h3>
-                <p className="mt-1 text-sm text-slate-600">
-                  Queue approvals, ticket resolution, and system alert monitoring.
-                </p>
-              </div>
-              <button
-                onClick={loadDashboardData}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
-                <FaSyncAlt size={14} /> Refresh Overview
-              </button>
-            </div>
-
-            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <p className="text-xs font-medium text-slate-500">Total Migration Requests</p>
-                <p className="mt-2 text-2xl font-bold text-slate-900">{dashboardData?.overview?.totalRequests || 0}</p>
-              </div>
-              <div className="rounded-lg border border-slate-200 bg-amber-50 p-4">
-                <p className="text-xs font-medium text-amber-700">Pending Approvals</p>
-                <p className="mt-2 text-2xl font-bold text-amber-800">{dashboardData?.overview?.pendingApprovals || 0}</p>
-              </div>
-              <div className="rounded-lg border border-slate-200 bg-red-50 p-4">
-                <p className="text-xs font-medium text-red-700">Active Alerts</p>
-                <p className="mt-2 text-2xl font-bold text-red-800">{dashboardData?.overview?.activeAlerts || 0}</p>
-              </div>
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="rounded-lg border border-slate-200 p-4">
-                <p className="text-xs font-medium text-slate-500">System Health</p>
-                <p className="mt-2 text-xl font-semibold text-slate-900">{dashboardData?.overview?.systemHealth || 'N/A'}</p>
-              </div>
-            </div>
-          </div>
         </div>
       )}
 
