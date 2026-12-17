@@ -255,6 +255,64 @@ const getRecentActivity = async () => {
     .slice(0, 8);
 };
 
+
+// Shortcut-card counts: every overview shortcut card shows a real count
+// (0 when there is no information yet / table not migrated), never a
+// category label. Each source is isolated so one missing table = 0.
+const SHORTCUT_COUNT_QUERIES = {
+  call_settings: `SELECT COUNT(*)::INT AS count FROM call_sessions`,
+  overview: `SELECT COUNT(*)::INT AS count FROM properties`,
+  users: `SELECT COUNT(*)::INT AS count FROM users WHERE deleted_at IS NULL`,
+  verifications: `SELECT COUNT(*)::INT AS count FROM users WHERE identity_verified = TRUE AND deleted_at IS NULL`,
+  staff_identity: `SELECT COUNT(*)::INT AS count FROM staff_identities`,
+  properties: `SELECT COUNT(*)::INT AS count FROM properties`,
+  property_requests: `SELECT COUNT(*)::INT AS count FROM tenant_property_alerts`,
+  pricing: `SELECT COUNT(*)::INT AS count FROM location_pricing_rules`,
+  calculator_fees: `SELECT COUNT(*)::INT AS count FROM rent_calculator_fees`,
+  rent_savings_fees: `SELECT COUNT(*)::INT AS count FROM rent_savings_setup_fees`,
+  rent_savings_withdrawals: `SELECT COUNT(*)::INT AS count FROM rent_savings_early_withdrawals`,
+  registration_access: `SELECT COUNT(*)::INT AS count FROM location_registration_access_rules`,
+  transportation_tracking: `SELECT COUNT(*)::INT AS count FROM transportation_bookings`,
+  broadcast: `SELECT COUNT(*)::INT AS count FROM broadcasts`,
+  ad_spaces: `SELECT COUNT(*)::INT AS count FROM ad_spaces`,
+  email_marketing: `SELECT COUNT(*)::INT AS count FROM email_campaigns`,
+  sms_marketing: `SELECT COUNT(*)::INT AS count FROM sms_campaigns`,
+  whatsapp_marketing: `SELECT COUNT(*)::INT AS count FROM whatsapp_campaigns`,
+  platform_ratings: `SELECT COUNT(*)::INT AS count FROM platform_service_ratings`,
+  flags: `SELECT COUNT(*)::INT AS count FROM feature_flags`,
+  fraud: `SELECT COUNT(*)::INT AS count FROM fraud_flags`,
+  lawyer_invites: `SELECT COUNT(*)::INT AS count FROM lawyer_invites`,
+  platform_lawyers: `SELECT COUNT(*)::INT AS count FROM users WHERE user_type ILIKE '%lawyer%' AND deleted_at IS NULL`,
+  platform_agents: `SELECT COUNT(*)::INT AS count FROM users WHERE user_type ILIKE '%agent%' AND deleted_at IS NULL`,
+  lawyer_activity: `SELECT COUNT(*)::INT AS count FROM audit_logs l JOIN users u ON u.id = l.actor_id WHERE u.user_type ILIKE '%lawyer%'`,
+  security_devices: `SELECT COUNT(*)::INT AS count FROM authentication_sessions`,
+  analytics: `SELECT COUNT(*)::INT AS count FROM audit_logs`,
+  reports: `SELECT COUNT(*)::INT AS count FROM reports`,
+  logs: `SELECT COUNT(*)::INT AS count FROM audit_logs`,
+  recruitment: `SELECT COUNT(*)::INT AS count FROM recruitment_applications`,
+  admin: `SELECT COUNT(*)::INT AS count FROM users WHERE user_type ILIKE '%admin%' AND deleted_at IS NULL`,
+  admin_monitor: `SELECT COUNT(*)::INT AS count FROM audit_logs l JOIN users u ON u.id = l.actor_id WHERE u.user_type ILIKE '%admin%'`,
+  pending_approvals: `SELECT COUNT(*)::INT AS count FROM users WHERE approval_status = 'pending' AND deleted_at IS NULL`,
+  commission_config: `SELECT COUNT(*)::INT AS count FROM commission_config`,
+  bank_transfers: `SELECT COUNT(*)::INT AS count FROM bank_transfer_payments`,
+  virtual_accounts: `SELECT COUNT(*)::INT AS count FROM virtual_accounts`,
+  bank_accounts: `SELECT COUNT(*)::INT AS count FROM bank_accounts`,
+  survey: `SELECT COUNT(*)::INT AS count FROM survey_responses`,
+  diaspora: `SELECT COUNT(*)::INT AS count FROM users WHERE registration_tier = 'diaspora' AND deleted_at IS NULL`,
+  appeals: `SELECT COUNT(*)::INT AS count FROM admin_appeals`,
+};
+const getShortcutCounts = async () => {
+  const entries = Object.entries(SHORTCUT_COUNT_QUERIES);
+  const settled = await Promise.allSettled(entries.map(([, q]) => db.query(q)));
+  const counts = {};
+  entries.forEach(([name], i) => {
+    counts[name] = settled[i].status === 'fulfilled'
+      ? Number(settled[i].value.rows[0]?.count) || 0
+      : 0;
+  });
+  return counts;
+};
+
 const getAnalytics = async (req, res) => {
   try {
 
@@ -435,7 +493,8 @@ const getAnalytics = async (req, res) => {
         userGrowth: userGrowth.rows,
 
         revenueByMonth: revenueByMonth.rows,
-        recentActivity: await getRecentActivity()
+        recentActivity: await getRecentActivity(),
+        shortcutCounts: await getShortcutCounts()
 
       }
 
