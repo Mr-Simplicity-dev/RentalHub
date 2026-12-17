@@ -649,6 +649,37 @@ const AdminLayoutContent = () => {
         : roleTheme.hoverNav
     }`;
 
+  // Breadcrumb back-to-overview: one consistent placement for every role.
+  const overviewPath = isSuperAdmin
+    ? '/super-admin?tab=overview'
+    : isSuperSupportAdmin || isLgaSupportAdmin || isStateSupportAdmin || isZonalSupportAdmin
+    ? `${supportDashboardPath}?tab=overview`
+    : isRecruitmentAdmin
+    ? '/admin/recruitment?tab=overview'
+    : isFumigationAdmin
+    ? `${fumigationBasePath}?tab=overview`
+    : isTransportationAdmin
+    ? `${transportationBasePath}?tab=overview`
+    : isSuperFinancialAdmin
+    ? '/admin/super-financial-dashboard?panel=overview'
+    : isZonalFinancialAdmin
+    ? '/admin/zonal-financial-dashboard'
+    : isFinancialAdmin || isLgaFinancialAdmin || isStateFinancialAdmin
+    ? '/admin/financial-dashboard?tab=overview'
+    : '/admin?tab=overview';
+  const overviewBasePath = overviewPath.split('?')[0];
+  const currentTabParam = new URLSearchParams(location.search).get('tab')
+    || new URLSearchParams(location.search).get('panel');
+  const isOverviewPage = location.pathname === overviewBasePath
+    && (!currentTabParam || currentTabParam === 'overview');
+  const breadcrumbLabel = (() => {
+    const raw = currentTabParam && currentTabParam !== 'overview'
+      ? currentTabParam
+      : location.pathname.split('/').filter(Boolean).pop();
+    if (!raw || raw === 'admin' || raw === 'super-admin') return null;
+    return raw.replace(/[-_]+/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
+  })();
+
   return (
     <div className={`staff-workspace min-h-screen ${roleTheme.mainBg} lg:flex`}>
       {mobileSidebarOpen && (
@@ -2049,9 +2080,9 @@ const AdminLayoutContent = () => {
         )}
 
         <main ref={mainContentRef} className="staff-content min-w-0 flex-1 p-4 sm:p-5 lg:overflow-y-auto">
-          {isSuperAdmin && !isSuperAdminOverview && (
-            <div className="mb-4">
-              <BackToSuperAdminOverview />
+          {!isOverviewPage && (
+            <div className="mb-3 border-b border-slate-200/70 pb-2">
+              <BackToSuperAdminOverview to={overviewPath} currentLabel={breadcrumbLabel} />
             </div>
           )}
           {isSuperAdmin && location.pathname.startsWith('/super-admin/') && (
