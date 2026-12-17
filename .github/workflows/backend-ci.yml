@@ -17,6 +17,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - uses: actions/setup-node@v4
         with:
@@ -31,6 +33,9 @@ jobs:
 
       - name: Verify Mobile API Contracts
         run: node scripts/checkMobileApiContracts.js
+
+      - name: Install mobile dependencies
+        run: npm --prefix RentalHubMobile ci --ignore-scripts
 
       - name: Run Test Suite
         run: npm test
