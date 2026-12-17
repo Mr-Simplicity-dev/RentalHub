@@ -440,7 +440,7 @@ const AdminLayoutContent = () => {
   };
 
   const navItem = ({ isActive }) =>
-    `flex items-center px-4 py-3 rounded-lg transition-colors ${
+    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
       isActive
         ? roleTheme.activeNav
         : roleTheme.hoverNav
@@ -458,7 +458,7 @@ const AdminLayoutContent = () => {
     ? '/admin/state-support-dashboard'
     : '/admin/lga-support-dashboard';
   const supportNavItem = (tab, path = supportDashboardPath) =>
-    `flex items-center px-4 py-3 rounded-lg transition-colors ${
+    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
       location.pathname === path && supportTab === tab
         ? roleTheme.activeNav
         : roleTheme.hoverNav
@@ -471,21 +471,21 @@ const AdminLayoutContent = () => {
       (location.pathname === '/super-admin' && tab === 'admin_monitor' && superAdminTab === 'admin_monitor');
 
     const superAdminNavItem = (tab) =>
-    `flex items-center px-4 py-3 rounded-lg transition-colors ${
+    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
       isSuperAdminNavActive(tab)
         ? roleTheme.activeNav
         : roleTheme.hoverNav
     }`;
 
     const superAdminFeaturedNavItem = (tab) =>
-    `flex items-center px-4 py-3 rounded-lg border transition-colors ${
+    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium border transition-colors ${
       isSuperAdminNavActive(tab)
         ? `${roleTheme.activeNav} border-transparent`
         : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
     }`;
     const superFinancialPanel = new URLSearchParams(location.search).get('panel') || 'overview';
   const superFinancialNavItem = (panel) =>
-    `flex items-center px-4 py-3 rounded-lg transition-colors ${
+    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
       location.pathname === '/admin/super-financial-dashboard' && superFinancialPanel === panel
         ? roleTheme.activeNav
         : roleTheme.hoverNav
@@ -493,7 +493,7 @@ const AdminLayoutContent = () => {
 
     const financialTab = new URLSearchParams(location.search).get('tab') || 'overview';
   const financialNavItem = (tab) =>
-    `flex items-center px-4 py-3 rounded-lg transition-colors ${
+    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
       location.pathname === '/admin/financial-dashboard' && financialTab === tab
         ? roleTheme.activeNav
         : roleTheme.hoverNav
@@ -501,7 +501,7 @@ const AdminLayoutContent = () => {
 
   const stateOpsTab = new URLSearchParams(location.search).get('tab') || 'overview';
   const stateOpsNavItem = (tab) =>
-    `flex items-center px-4 py-3 rounded-lg transition-colors ${
+    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
       location.pathname === '/admin' && stateOpsTab === tab
         ? roleTheme.activeNav
         : roleTheme.hoverNav
@@ -509,7 +509,7 @@ const AdminLayoutContent = () => {
 
   const transportationTab = new URLSearchParams(location.search).get('tab') || 'overview';
   const transportationNavItem = (tab) =>
-    `flex items-center px-4 py-3 rounded-lg transition-colors ${
+    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
       location.pathname === transportationBasePath && transportationTab === tab
         ? roleTheme.activeNav
         : roleTheme.hoverNav
@@ -517,7 +517,7 @@ const AdminLayoutContent = () => {
 
   const recruitmentTab = new URLSearchParams(location.search).get('tab') || 'overview';
   const recruitmentNavItem = (tab) =>
-    `flex items-center px-4 py-3 rounded-lg transition-colors ${
+    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
       location.pathname === '/admin/recruitment' && recruitmentTab === tab
         ? roleTheme.activeNav
         : roleTheme.hoverNav
@@ -525,7 +525,7 @@ const AdminLayoutContent = () => {
 
   const fumigationTab = new URLSearchParams(location.search).get('tab') || 'overview';
   const fumigationNavItem = (tab) =>
-    `flex items-center px-4 py-3 rounded-lg transition-colors ${
+    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
       location.pathname === fumigationBasePath && fumigationTab === tab
         ? roleTheme.activeNav
         : roleTheme.hoverNav
@@ -546,17 +546,20 @@ const AdminLayoutContent = () => {
       <aside
         id="admin-workspace-menu"
         aria-label="Administration menu"
-        className={`${mobileSidebarOpen ? 'fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw]' : 'hidden'} flex-col overflow-y-auto bg-white/95 shadow-xl backdrop-blur lg:sticky lg:top-0 lg:z-0 lg:flex lg:h-screen lg:w-64 lg:max-w-none lg:shadow-lg`}
+        className={`${mobileSidebarOpen ? 'fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw]' : 'hidden'} flex-col overflow-y-auto bg-white/95 shadow-xl backdrop-blur lg:sticky lg:top-0 lg:z-0 lg:flex lg:h-screen lg:w-[17rem] lg:max-w-none lg:shadow-lg`}
       >
 
-        <div className="border-b px-5 py-4 sm:px-6 sm:py-5" data-tour-id="sidebar-dashboard">
+        <div className="border-b border-slate-100 px-5 py-5" data-tour-id="sidebar-dashboard">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="truncate text-xl font-bold text-gray-900">{roleTheme.panelTitle}</h2>
-              <p className="mt-1 truncate text-xs text-gray-500">
-                {user?.full_name || 'Administrator'}
-              </p>
-              <RoleBadge role={role} className="mt-2" />
+              <Link to="/" className="flex items-center gap-2.5" aria-label="RentalHub home">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0a2a5e] text-lg text-white"><FaHome aria-hidden="true" /></span>
+                <span className="min-w-0">
+                  <span className="block truncate text-xl font-extrabold tracking-tight text-[#0a2a5e]">Rental<span className="text-emerald-600">Hub</span></span>
+                  <span className="block text-[11px] font-medium text-slate-500">Find. Rent. Live Better.</span>
+                </span>
+              </Link>
+              <RoleBadge role={role} className="mt-4" />
               {isStateScopedAdmin && (
                 <div className="mt-2 inline-flex max-w-full items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
                   <span className="truncate">Scope: {assignedStateLabel}{assignedLgaLabel ? `, ${assignedLgaLabel}` : ''}</span>
@@ -568,24 +571,13 @@ const AdminLayoutContent = () => {
                 </div>
               )}
             </div>
-            <button
-              type="button"
-              aria-label="Close admin menu"
-              className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 lg:hidden"
-              onClick={() => setMobileSidebarOpen(false)}
-            >
-              <FaTimes />
-            </button>
+            <button type="button" aria-label="Close admin menu" className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 lg:hidden" onClick={() => setMobileSidebarOpen(false)}><FaTimes /></button>
           </div>
-
-                              {/* SUPER SUPPORT */}
+          {/* SUPER SUPPORT */}
           {isSuperSupportAdmin && (
             <div>
-              <p className="text-xs uppercase text-gray-400 font-semibold mb-2">
-                Super Support
-              </p>
-
-              <div className="space-y-2">
+              
+              <div className="space-y-1">
                 <NavLink to="/admin/super-support-dashboard?tab=overview" className={() => supportNavItem('overview')}>
                   <FaGlobe className="mr-3" />
                   Customer Support
@@ -632,7 +624,7 @@ const AdminLayoutContent = () => {
         </div>
 
                 <nav
-                  className="flex-1 p-4 space-y-6"
+                  className="flex-1 px-3 py-4 space-y-5"
                   onClick={(event) => {
                     if (event.target.closest('a')) {
                       setMobileSidebarOpen(false);
@@ -644,22 +636,50 @@ const AdminLayoutContent = () => {
           {/* SUPER ADMIN */}
           {isSuperAdmin && (
             <div>
-              <p className="text-xs uppercase text-gray-400 font-semibold mb-2">
-                Super Admin
-              </p>
-
-              <div className="space-y-2">
+              <div className="space-y-1">
                 <NavLink to="/super-admin?tab=overview" className={() => superAdminNavItem('overview')}>
                   <FaTachometerAlt className="mr-3" />
                   Overview
                 </NavLink>
 
-                <div className="border-t border-gray-200/70 mx-2 my-2" />
-                <p className="px-4 pt-2 text-[10px] font-bold uppercase tracking-wide text-gray-400">1. People & Trust</p>
+                <NavLink to="/super-admin?tab=properties" className={() => superAdminNavItem('properties')}>
+                  <FaHome className="mr-3" />
+                  Properties
+                </NavLink>
 
                 <NavLink to="/super-admin?tab=users" className={() => superAdminNavItem('users')}>
                   <FaUsers className="mr-3" />
                   Users
+                </NavLink>
+
+                <NavLink to="/super-admin?tab=pending_approvals" className={() => superAdminNavItem('pending_approvals')}>
+                  <FaCheckCircle className="mr-3" />
+                  Approvals
+                  </NavLink>
+
+                <NavLink to="/super-admin?tab=bank_transfers" className={() => superAdminNavItem('bank_transfers')}>
+                  <FaMoneyBill className="mr-3" />
+                  Payments
+                  </NavLink>
+
+                <NavLink to="/super-admin?tab=property_requests" className={() => superAdminNavItem('property_requests')}>
+                  <FaClipboardList className="mr-3" />
+                  Listings Review
+                  </NavLink>
+
+                <NavLink to="/super-admin?tab=broadcast" className={() => superAdminNavItem('broadcast')}>
+                  <FaEnvelope className="mr-3" />
+                  Broadcasts
+                  </NavLink>
+
+                <NavLink to="/super-admin?tab=reports" className={() => superAdminNavItem('reports')}>
+                  <FaFileAlt className="mr-3" />
+                  Reports
+                </NavLink>
+
+                <NavLink to="/super-admin?tab=analytics" className={() => superAdminNavItem('analytics')}>
+                  <FaShieldAlt className="mr-3" />
+                  Analytics
                 </NavLink>
 
                 <NavLink to="/super-admin?tab=verifications" className={() => superAdminNavItem('verifications')}>
@@ -667,19 +687,32 @@ const AdminLayoutContent = () => {
                   Verifications
                 </NavLink>
 
+                <NavLink to="/super-admin/support-governance?tab=overview" className={navItem}>
+                  <FaHeadset className="mr-3" />
+                  Support Tickets
+                  </NavLink>
+
+                <NavLink to="/super-admin?tab=flags" className={() => superAdminNavItem('flags')}>
+                  <FaShieldAlt className="mr-3" />
+                  Settings
+                  </NavLink>
+              </div>
+              <p className="px-4 pb-1 pt-5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">More tools</p>
+              <div className="space-y-1">
                 <NavLink to="/super-admin?tab=staff_identity" className={() => superAdminNavItem('staff_identity')}>
                   <FaIdCard className="mr-3" />
                   Staff Identity Management
                 </NavLink>
 
-                <NavLink to="/super-admin?tab=lawyer_invites" className={() => superAdminNavItem('lawyer_invites')}>
-                  <FaEnvelope className="mr-3" />
-                  Lawyer Invites
+                <NavLink to="/super-admin?tab=admin" className={() => superAdminNavItem('admin')}>
+                  <FaUsers className="mr-3" />
+                  Admin Accounts
+                  {badgePill(liveBadges.pendingAdminApprovals, 'amber')}
                 </NavLink>
 
-                <NavLink to="/super-admin?tab=platform_lawyers" className={() => superAdminNavItem('platform_lawyers')}>
-                  <FaUsers className="mr-3" />
-                  Platform Lawyers
+                <NavLink to="/super-admin?tab=admin_monitor" className={() => superAdminNavItem('admin_monitor')}>
+                  <FaUserShield className="mr-3" />
+                  Admin Monitor
                 </NavLink>
 
                 <NavLink to="/super-admin?tab=platform_agents" className={() => superAdminNavItem('platform_agents')}>
@@ -687,33 +720,25 @@ const AdminLayoutContent = () => {
                   Platform Agents
                 </NavLink>
 
+                <NavLink to="/super-admin?tab=platform_lawyers" className={() => superAdminNavItem('platform_lawyers')}>
+                  <FaUsers className="mr-3" />
+                  Platform Lawyers
+                </NavLink>
+
+                <NavLink to="/super-admin?tab=lawyer_invites" className={() => superAdminNavItem('lawyer_invites')}>
+                  <FaEnvelope className="mr-3" />
+                  Lawyer Invites
+                </NavLink>
+
                 <NavLink to="/super-admin?tab=lawyer_activity" className={() => superAdminNavItem('lawyer_activity')}>
                   <FaFileAlt className="mr-3" />
                   Lawyer Activity
                 </NavLink>
 
-                <div className="border-t border-gray-200/70 mx-2 my-2" />
-                <p className="px-4 pt-2 text-[10px] font-bold uppercase tracking-wide text-gray-400">2. Operations</p>
-
-                <NavLink to="/super-admin?tab=properties" className={() => superAdminNavItem('properties')}>
-                  <FaHome className="mr-3" />
-                  Properties
-                </NavLink>
-
-                <NavLink to="/super-admin?tab=property_requests" className={() => superAdminNavItem('property_requests')}>
-                  <FaClipboardList className="mr-3" />
-                  Property Requests
-                </NavLink>
-
-                <NavLink to="/super-admin/support-governance?tab=overview" className={navItem}>
-                  <FaHeadset className="mr-3" />
-                  Support Governance
-                </NavLink>
-
                 <NavLink
                   to="/admin/super-support-dashboard?tab=voice"
                   className={() =>
-                    `flex items-center px-4 py-3 rounded-lg transition-colors ${
+                    `flex min-h-11 items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                       location.pathname.startsWith('/admin/super-support-dashboard')
                         ? roleTheme.activeNav
                         : roleTheme.hoverNav
@@ -724,40 +749,19 @@ const AdminLayoutContent = () => {
                   Support &amp; Voice
                 </NavLink>
 
-                <div className="border-t border-gray-200/70 mx-2 my-2" />
-                <p className="px-4 pt-2 text-[10px] font-bold uppercase tracking-wide text-gray-400">3. Intelligence</p>
-
-                <NavLink to="/super-admin?tab=analytics" className={() => superAdminNavItem('analytics')}>
-                  <FaShieldAlt className="mr-3" />
-                  Analytics
+                <NavLink to="/super-admin?tab=pricing" className={() => superAdminNavItem('pricing')}>
+                  <FaMoneyBill className="mr-3" />
+                  Pricing
                 </NavLink>
 
-                <NavLink to="/super-admin/tour-analytics" className={navItem}>
-                  <FaChartLine className="mr-3" />
-                  {t('tour.analytics.nav_label', 'Tour Analytics')}
+                <NavLink to="/super-admin?tab=bank_accounts" className={() => superAdminNavItem('bank_accounts')}>
+                  <FaUniversity className="mr-3" />
+                  Bank Accounts
                 </NavLink>
 
-                <NavLink to="/super-admin/tour-music" className={navItem}>
-                  <FaMusic className="mr-3" />
-                  {t('tour.music.nav_label', 'Tour Music')}
-                </NavLink>
-
-                <NavLink to="/super-admin?tab=reports" className={() => superAdminNavItem('reports')}>
-                  <FaFileAlt className="mr-3" />
-                  Reports
-                </NavLink>
-
-                <NavLink to="/super-admin?tab=logs" className={() => superAdminNavItem('logs')}>
-                  <FaLock className="mr-3" />
-                  Logs
-                </NavLink>
-
-                <div className="border-t border-gray-200/70 mx-2 my-2" />
-                <p className="px-4 pt-2 text-[10px] font-bold uppercase tracking-wide text-gray-400">4. Growth</p>
-
-                <NavLink to="/super-admin?tab=broadcast" className={() => superAdminNavItem('broadcast')}>
-                  <FaEnvelope className="mr-3" />
-                  Broadcast
+                <NavLink to="/super-admin?tab=commission_config" className={() => superAdminNavItem('commission_config')}>
+                  <FaMoneyBill className="mr-3" />
+                  Commission Config
                 </NavLink>
 
                 <NavLink to="/super-admin?tab=ad_spaces" className={() => superAdminNavItem('ad_spaces')}>
@@ -793,29 +797,6 @@ const AdminLayoutContent = () => {
                   Recruitment
                 </NavLink>
 
-                <div className="border-t border-gray-200/70 mx-2 my-2" />
-                <p className="px-4 pt-2 text-[10px] font-bold uppercase tracking-wide text-gray-400">5. Controls</p>
-
-                <NavLink to="/super-admin?tab=pricing" className={() => superAdminNavItem('pricing')}>
-                  <FaMoneyBill className="mr-3" />
-                  Pricing
-                </NavLink>
-
-                <NavLink to="/super-admin?tab=bank_transfers" className={() => superAdminNavItem('bank_transfers')}>
-                  <FaMoneyBill className="mr-3" />
-                  Manual Payments
-                </NavLink>
-
-                <NavLink to="/super-admin?tab=bank_accounts" className={() => superAdminNavItem('bank_accounts')}>
-                  <FaUniversity className="mr-3" />
-                  Bank Accounts
-                </NavLink>
-
-                <NavLink to="/super-admin?tab=flags" className={() => superAdminNavItem('flags')}>
-                  <FaShieldAlt className="mr-3" />
-                  Flags
-                </NavLink>
-
                 <NavLink to="/super-admin/seo" className={navItem}>
                   <FaGlobe className="mr-3" />
                   SEO Dashboard
@@ -831,12 +812,6 @@ const AdminLayoutContent = () => {
                   Fraud
                 </NavLink>
 
-                <NavLink to="/super-admin?tab=admin" className={() => superAdminNavItem('admin')}>
-                  <FaUsers className="mr-3" />
-                  Admin Accounts
-                  {badgePill(liveBadges.pendingAdminApprovals, 'amber')}
-                </NavLink>
-
                 <NavLink to="/super-admin/transportation" className={() => superAdminNavItem('transportation')}>
                   <FaTruck className="mr-3" />
                   Transportation Oversight
@@ -846,14 +821,6 @@ const AdminLayoutContent = () => {
                   <FaSprayCan className="mr-3" />
                   Fumigation Oversight
                 </NavLink>
-
-                <NavLink to="/super-admin?tab=admin_monitor" className={() => superAdminNavItem('admin_monitor')}>
-                  <FaUserShield className="mr-3" />
-                  Admin Monitor
-                </NavLink>
-
-                <div className="border-t border-gray-200/70 mx-2 my-2" />
-                <p className="px-4 pt-2 text-[10px] font-bold uppercase tracking-wide text-gray-400">6. Research &amp; Governance</p>
 
                 <NavLink to="/super-admin?tab=survey" className={() => superAdminNavItem('survey')}>
                   <FaChartLine className="mr-3" />
@@ -870,14 +837,19 @@ const AdminLayoutContent = () => {
                   Appeals
                 </NavLink>
 
-                <NavLink to="/super-admin?tab=commission_config" className={() => superAdminNavItem('commission_config')}>
-                  <FaMoneyBill className="mr-3" />
-                  Commission Config
+                <NavLink to="/super-admin?tab=logs" className={() => superAdminNavItem('logs')}>
+                  <FaLock className="mr-3" />
+                  Logs
                 </NavLink>
 
-                <NavLink to="/super-admin?tab=pending_approvals" className={() => superAdminNavItem('pending_approvals')}>
-                  <FaCheckCircle className="mr-3" />
-                  Pending Approvals
+                <NavLink to="/super-admin/tour-analytics" className={navItem}>
+                  <FaChartLine className="mr-3" />
+                  {t('tour.analytics.nav_label', 'Tour Analytics')}
+                </NavLink>
+
+                <NavLink to="/super-admin/tour-music" className={navItem}>
+                  <FaMusic className="mr-3" />
+                  {t('tour.music.nav_label', 'Tour Music')}
                 </NavLink>
               </div>
             </div>
@@ -885,11 +857,8 @@ const AdminLayoutContent = () => {
 
           {isRecruitmentAdmin && (
             <div>
-              <p className="text-xs uppercase text-gray-400 font-semibold mb-2">
-                Recruitment
-              </p>
-
-              <div className="space-y-2">
+              
+              <div className="space-y-1">
                 <NavLink to="/admin/recruitment?tab=overview" className={() => recruitmentNavItem('overview')}>
                   <FaTachometerAlt className="mr-3" />
                   Overview
@@ -921,11 +890,8 @@ const AdminLayoutContent = () => {
           {/* STATE ADMIN */}
           {isStateAdmin && (
             <div>
-              <p className="text-xs uppercase text-gray-400 font-semibold mb-2">
-                State Admin
-              </p>
-
-              <div className="space-y-2">
+              
+              <div className="space-y-1">
                 <NavLink to="/admin?tab=overview" className={() => stateOpsNavItem('overview')}>
                   <FaMapMarkerAlt className="mr-3" />
                   Overview
@@ -972,10 +938,7 @@ const AdminLayoutContent = () => {
           {/* ZONAL ADMIN */}
           {isZonalAdmin && (
             <div>
-              <p className="text-xs uppercase text-gray-400 font-semibold mb-2">
-                Zonal Operations
-              </p>
-              <div className="space-y-2">
+                            <div className="space-y-1">
                 <NavLink to="/admin" end className={navItem}>
                   <FaTachometerAlt className="mr-3" />
                   Dashboard
@@ -1011,10 +974,7 @@ const AdminLayoutContent = () => {
           {/* ZONAL FINANCIAL ADMIN */}
           {isZonalFinancialAdmin && (
             <div>
-              <p className="text-xs uppercase text-gray-400 font-semibold mb-2">
-                Zonal Finance
-              </p>
-              <div className="space-y-2">
+                            <div className="space-y-1">
                 <NavLink to="/admin/zonal-financial-dashboard#zonal-finance-personal" className={navItem}>
                   <FaWallet className="mr-3" />
                   Earnings Overview
@@ -1038,10 +998,7 @@ const AdminLayoutContent = () => {
           {/* ZONAL SUPPORT ADMIN */}
           {isZonalSupportAdmin && (
             <div>
-              <p className="text-xs uppercase text-gray-400 font-semibold mb-2">
-                Zonal Support
-              </p>
-              <div className="space-y-2">
+                            <div className="space-y-1">
                 <NavLink to="/admin/zonal-support-dashboard?tab=overview" className={() => supportNavItem('overview')}>
                   <FaTachometerAlt className="mr-3" />
                   Customer Support
@@ -1069,11 +1026,8 @@ const AdminLayoutContent = () => {
           {/* CORE */}
           {isCoreAdmin && (
           <div>
-            <p className="text-xs uppercase text-gray-400 font-semibold mb-2">
-              Core
-            </p>
-
-            <div className="space-y-2">
+            
+            <div className="space-y-1">
 
               <NavLink to="/admin" end className={navItem} data-tour-id="sidebar-dashboard">
                 <FaTachometerAlt className="mr-3" />
@@ -1136,10 +1090,7 @@ const AdminLayoutContent = () => {
                     {/* FUMIGATION ADMIN */}
           {isFumigationAdmin && role !== 'super_fumigation_admin' && (
             <div>
-              <p className="text-xs uppercase text-gray-400 font-semibold mb-2">
-                Fumigation & Cleaning
-              </p>
-              <div className="space-y-2">
+                            <div className="space-y-1">
                 <NavLink to={`${fumigationBasePath}#fumigation-overview`} className={navItem}>
                   <FaSprayCan className="mr-3" />
                   Overview
@@ -1163,10 +1114,7 @@ const AdminLayoutContent = () => {
           {/* SUPER FUMIGATION ADMIN */}
           {role === 'super_fumigation_admin' && (
             <div>
-              <p className="text-xs uppercase text-gray-400 font-semibold mb-2">
-                Fumigation & Cleaning
-              </p>
-              <div className="space-y-2">
+                            <div className="space-y-1">
                 <NavLink to={`${fumigationBasePath}?tab=overview`} className={() => fumigationNavItem('overview')}>
                   <FaSprayCan className="mr-3" />
                   Overview
@@ -1186,15 +1134,8 @@ const AdminLayoutContent = () => {
           {/* TRANSPORTATION ADMIN */}
           {isTransportationAdmin && (
             <div>
-              <p className="text-xs uppercase text-gray-400 font-semibold mb-2">
-                {role === 'super_transportation_admin'
-                  ? 'Super Transportation'
-                  : role === 'zonal_transportation_admin'
-                  ? 'Zonal Transportation'
-                  : 'Transportation Admin'}
-              </p>
-              {role === 'super_transportation_admin' ? (
-                <div className="space-y-2">
+                            {role === 'super_transportation_admin' ? (
+                <div className="space-y-1">
                   <NavLink to={`${transportationBasePath}?tab=overview`} className={() => transportationNavItem('overview')}>
                     <FaTachometerAlt className="mr-3" />
                     Overview
@@ -1225,7 +1166,7 @@ const AdminLayoutContent = () => {
                   </NavLink>
                 </div>
               ) : role === 'zonal_transportation_admin' ? (
-                <div className="space-y-2">
+                <div className="space-y-1">
                   <NavLink to={`${transportationBasePath}?tab=overview`} className={() => transportationNavItem('overview')}>
                     <FaTachometerAlt className="mr-3" />
                     Zonal Overview
@@ -1248,7 +1189,7 @@ const AdminLayoutContent = () => {
                   </NavLink>
                 </div>
               ) : (
-                <div className="space-y-2">
+                <div className="space-y-1">
                   <NavLink to={`${transportationBasePath}?tab=overview`} className={() => transportationNavItem('overview')}>
                     <FaTachometerAlt className="mr-3" />
                     Overview
@@ -1287,11 +1228,8 @@ const AdminLayoutContent = () => {
           {isCoreAdmin && (
           <div>
 
-            <p className="text-xs uppercase text-gray-400 font-semibold mb-2">
-              Legal
-            </p>
-
-            <div className="space-y-2">
+            
+            <div className="space-y-1">
 
               <NavLink to="/admin/verifications" className={navItem} data-tour-id="sidebar-verification">
                 <FaCheckCircle className="mr-3" />
@@ -1332,11 +1270,8 @@ const AdminLayoutContent = () => {
           {isCoreAdmin && (
           <div>
 
-            <p className="text-xs uppercase text-gray-400 font-semibold mb-2">
-              Monitoring
-            </p>
-
-            <div className="space-y-2">
+            
+            <div className="space-y-1">
 
               <NavLink to="/admin/ledger" className={navItem} data-tour-id="sidebar-ledger-integrity">
                 <FaLock className="mr-3" />
@@ -1358,11 +1293,8 @@ const AdminLayoutContent = () => {
                     {/* FINANCIAL ADMIN NAV */}
           {isFinancialAdmin && (
             <div>
-              <p className="text-xs uppercase text-gray-400 font-semibold mb-2">
-                Financial Admin
-              </p>
-
-              <div className="space-y-2">
+              
+              <div className="space-y-1">
                 <NavLink to="/admin/financial-dashboard?tab=overview" className={() => financialNavItem('overview')}>
                   <FaMoneyBill className="mr-3" />
                   Overview
@@ -1409,11 +1341,8 @@ const AdminLayoutContent = () => {
           {/* LGA SUPPORT */}
           {isLgaSupportAdmin && (
             <div>
-              <p className="text-xs uppercase text-gray-400 font-semibold mb-2">
-                LGA Support
-              </p>
-
-              <div className="space-y-2">
+              
+              <div className="space-y-1">
                 <NavLink to="/admin/lga-support-dashboard?tab=overview" className={() => supportNavItem('overview')}>
                   <FaTachometerAlt className="mr-3" />
                   Customer Support
@@ -1446,11 +1375,8 @@ const AdminLayoutContent = () => {
           {/* LGA FINANCIAL ADMIN NAV */}
           {isLgaFinancialAdmin && (
             <div>
-              <p className="text-xs uppercase text-gray-400 font-semibold mb-2">
-                LGA Finance
-              </p>
-
-              <div className="space-y-2">
+              
+              <div className="space-y-1">
                 <NavLink to="/admin/financial-dashboard?tab=overview#lga-finance-overview" className={() => financialNavItem('overview')}>
                   <FaMoneyBill className="mr-3" />
                   Overview
@@ -1473,11 +1399,8 @@ const AdminLayoutContent = () => {
           {/* SUPER FINANCIAL ADMIN NAV */}
           {isSuperFinancialAdmin && (
             <div>
-              <p className="text-xs uppercase text-gray-400 font-semibold mb-2">
-                Super Financial
-              </p>
-
-              <div className="space-y-2">
+              
+              <div className="space-y-1">
                 <NavLink to="/admin/super-financial-dashboard?panel=overview" className={() => superFinancialNavItem('overview')}>
                   <FaMoneyBill className="mr-3" />
                   Overview
@@ -1519,9 +1442,8 @@ const AdminLayoutContent = () => {
           {/* STATE FINANCIAL & SUPPORT NAV */}
           {(isStateFinancialAdmin || isStateSupportAdmin) && (
             <div>
-              <p className="text-xs uppercase text-gray-400 font-semibold mb-2">State Operations</p>
-
-              <div className="space-y-2">
+              
+              <div className="space-y-1">
                 {isStateFinancialAdmin && (
                   <NavLink to="/admin" className={navItem}>
                     <FaMapMarkerAlt className="mr-3" />
@@ -1616,7 +1538,17 @@ const AdminLayoutContent = () => {
         </nav>
 
 
-        <div className="p-4 border-t">
+        <div className="mx-3 mb-3 rounded-2xl bg-blue-50 px-4 py-4 text-center">
+          <FaShieldAlt aria-hidden="true" className="mx-auto text-2xl text-[#0a2a5e]" />
+          <p className="mt-2 text-sm font-bold text-[#0a2a5e]">{isSuperAdmin ? 'National Coverage' : 'Coverage'}</p>
+          <p className="text-xs text-slate-500">All regions active</p>
+          <p className="mt-1 text-xs font-semibold text-emerald-600">● Systems Operational</p>
+        </div>
+        <div className="border-t border-slate-100 p-4">
+          <div className="mb-3 flex items-center gap-3 px-1">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0a2a5e] text-sm font-bold text-white">{user?.full_name?.charAt(0)?.toUpperCase() || <FaUserCircle />}</span>
+            <span className="min-w-0"><span className="block truncate text-sm font-bold text-slate-900">{user?.full_name || 'Administrator'}</span><span className="block truncate text-xs text-slate-500">{user?.email || roleTheme.panelTitle}</span></span>
+          </div>
 
           <button
             onClick={handleLogout}
@@ -1636,10 +1568,8 @@ const AdminLayoutContent = () => {
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
         <header className="staff-toolbar sticky top-0 z-30 hidden items-center justify-between gap-4 border-b border-gray-200 bg-white/95 px-6 py-3 shadow-sm backdrop-blur lg:flex">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-gray-900">{roleTheme.panelTitle}</p>
-            <p className="mt-0.5 truncate text-xs text-gray-500">
-              {isZonalScopedAdmin ? assignedZoneLabel : (assignedLgaLabel || (user?.assigned_state ? assignedStateLabel : 'Platform dashboard'))}
-            </p>
+            <p className="truncate text-lg font-extrabold tracking-tight text-[#0a2a5e]">Good day{user?.full_name ? `, ${user.full_name.split(' ')[0]}` : ''}</p>
+            <p className="mt-0.5 truncate text-xs text-slate-500">Here&apos;s what&apos;s happening across RentalHub today.</p>
           </div>
 
           <div className="flex items-center gap-1">
