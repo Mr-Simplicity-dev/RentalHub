@@ -40,6 +40,28 @@ export default defineConfig(({ mode, command }) => {
       outDir: 'build',
       emptyOutDir: true,
       sourcemap: false,
+      // Split heavy vendors into their own cacheable chunks so no single
+      // chunk exceeds the 500 kB warning and lazy routes (dashboards,
+      // verification, calls) don't bloat the entry bundle. No catch-all
+      // vendor group: that would pull lazy-only deps into the entry preload.
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'vendor-react', test: /node_modules\/(react|react-dom|scheduler)\//, priority: 30 },
+              { name: 'vendor-charts', test: /node_modules\/(recharts|d3-[^/]+|victory-vendor)\//, priority: 20 },
+              { name: 'vendor-maps', test: /node_modules\/(@react-google-maps|@googlemaps)\//, priority: 20 },
+              { name: 'vendor-voice', test: /node_modules\/@twilio\//, priority: 20 },
+              { name: 'vendor-face', test: /node_modules\/(@tensorflow|@mediapipe)\//, priority: 20 },
+              { name: 'vendor-socket', test: /node_modules\/(socket\.io-client|engine\.io-client|socket\.io-parser|engine\.io-parser)\//, priority: 20 },
+              { name: 'vendor-i18n', test: /node_modules\/(i18next|react-i18next)\//, priority: 20 },
+              { name: 'vendor-motion', test: /node_modules\/(framer-motion|motion-dom|motion-utils)\//, priority: 20 },
+              { name: 'vendor-icons', test: /node_modules\/react-icons\//, priority: 20 },
+              { name: 'vendor-router', test: /node_modules\/(react-router|react-router-dom|react-query|@reduxjs)\//, priority: 20 },
+            ],
+          },
+        },
+      },
     },
     server: {
       host: '0.0.0.0',
