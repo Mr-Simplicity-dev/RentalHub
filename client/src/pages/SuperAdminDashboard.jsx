@@ -1209,8 +1209,9 @@ function SuperAdminDashboardContent() {
         />
 
         <DashboardKit
-          title="National Admin"
-          scope="Nigeria • Role: Super Admin • Live Moderation Enabled"
+          title="National Admin Control Center"
+          subtitle="Manage the entire RentalHub ecosystem from one powerful dashboard."
+          scope="National Admin Control Center"
           activeValue={tab}
           actions={[
             { label: 'Approvals', value: 'pending_approvals', onClick: () => loadTab('pending_approvals') },
@@ -1218,7 +1219,7 @@ function SuperAdminDashboardContent() {
             { label: 'Users', value: 'users', onClick: () => loadTab('users') },
             { label: 'Reports', value: 'reports', onClick: () => loadTab('reports') },
           ]}
-          alert={{ message: 'Review pending approvals and verifications', onClick: () => loadTab('pending_approvals') }}
+          alert={{ message: 'GO: Review pending approvals and verifications to keep the platform moving.', onClick: () => loadTab('pending_approvals') }}
           services={[
             { label: 'Verifications', value: 'verifications', onClick: () => loadTab('verifications') },
             { label: 'Analytics', value: 'analytics', onClick: () => loadTab('analytics') },
@@ -1370,54 +1371,6 @@ function SuperAdminDashboardContent() {
               ['/admin/support-languages', 'Support language and response review'],
             ].map(([path, label]) => <Link key={path} className="rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800" to={path}>{label}</Link>)}</div>
           </section>
-          <div className="space-y-5">
-            {shortcutCategories.map((cat) => {
-              const colorMap = {
-                blue: { dot: 'bg-blue-500', border: 'border-blue-300', bg: 'bg-blue-50', text: 'text-blue-700', activeBorder: 'border-blue-500', activeBg: 'bg-blue-50', activeText: 'text-blue-900', hover: 'hover:border-blue-300 hover:bg-blue-50' },
-                emerald: { dot: 'bg-emerald-500', border: 'border-emerald-300', bg: 'bg-emerald-50', text: 'text-emerald-700', activeBorder: 'border-emerald-500', activeBg: 'bg-emerald-50', activeText: 'text-emerald-900', hover: 'hover:border-emerald-300 hover:bg-emerald-50' },
-                rose: { dot: 'bg-rose-500', border: 'border-rose-300', bg: 'bg-rose-50', text: 'text-rose-700', activeBorder: 'border-rose-500', activeBg: 'bg-rose-50', activeText: 'text-rose-900', hover: 'hover:border-rose-300 hover:bg-rose-50' },
-                amber: { dot: 'bg-amber-500', border: 'border-amber-300', bg: 'bg-amber-50', text: 'text-amber-700', activeBorder: 'border-amber-500', activeBg: 'bg-amber-50', activeText: 'text-amber-900', hover: 'hover:border-amber-300 hover:bg-amber-50' },
-              };
-              const c = colorMap[cat.color] || colorMap.blue;
-              const sectionClass = TOUR_SECTION_CLASSES[cat.key]
-                || `super-admin-${cat.key}-section`;
-
-              return (
-                <div key={cat.key} className={sectionClass}>
-                  <div className={`mb-3 inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 ${c.border} ${c.bg}`}>
-                    <span className={`inline-block h-2 w-2 rounded-full ${c.dot}`} />
-                    <span className={`text-[11px] font-bold uppercase tracking-widest ${c.text}`}>{cat.label}</span>
-                  </div>
-                  <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                    {cat.items.map((item) => {
-                      const isActive = tab === item.name;
-                      return (
-                        <button
-                          key={item.name}
-                          type="button"
-                          onClick={() => loadTab(item.name)}
-                          title={item.detail}
-                          className={`group relative flex min-h-11 flex-col justify-center rounded-xl border-2 p-3 text-left transition-all duration-150 ${
-                            isActive
-                              ? `${c.activeBorder} ${c.activeBg} ${c.activeText} shadow-sm ring-1 ring-inset ${c.activeBorder.replace('border-', 'ring-')}`
-                              : `border-slate-200 bg-white text-slate-700 ${c.hover}`
-                          }`}
-                        >
-                          {isActive && (
-                            <span className={`absolute right-2 top-2 h-2 w-2 rounded-full ${c.dot} ring-2 ring-white`} />
-                          )}
-                          {(() => { const SectionIcon = dashboardIconFor(item.label); return <SectionIcon aria-hidden="true" className={`mb-1 text-lg ${c.text}`} />; })()}
-                            <span className={`text-sm font-semibold leading-tight ${isActive ? '' : 'group-hover:' + c.text}`}>
-                              {item.label}
-                            </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
           </section>
         )}
 
