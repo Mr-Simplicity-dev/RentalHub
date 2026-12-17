@@ -499,6 +499,7 @@ export const SocketProvider = ({ children }) => {
       if (passiveCallRef.current?.callId === call.callId) return;
       if (call.roomInvite && (activeMediaCallRef.current || Number(call.expiresAt) <= Date.now())) return;
       setIncomingCall(call);
+      try { window.focus(); } catch {}
       if (call.isSupport) {
         toast.info(`Support call from ${call.caller?.full_name || 'a user'}`);
       } else {
