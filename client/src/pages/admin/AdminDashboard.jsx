@@ -98,6 +98,7 @@ const AdminDashboard = () => {
     <div className="min-h-screen bg-gradient-to-br from-admin-50 via-white to-admin-100/40 p-4 sm:p-6">
       <div className="mx-auto max-w-7xl">
 <DashboardKit
+          activeValue={activeTab}
           title={dashboardTitle}
           scope={scope.assignedZone || scope.assignedState || user?.assigned_state || ''}
           actions={[{ label: 'Users', to: '/admin/users' }, { label: 'Properties', to: '/admin/properties' }, { label: 'Applications', to: '/admin/applications' }, { label: 'Verifications', to: '/admin/verifications' }]}
