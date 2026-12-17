@@ -3,7 +3,8 @@ import '../StaffWorkspace.css';
 import { NotificationDayGroups, NotificationSearchField, useNotificationSearch } from '../../components/common/NotificationSearch';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import BackToSuperAdminOverview from '../../components/admin/BackToSuperAdminOverview';
 import { FaBell, FaChevronDown, FaClipboardCheck, FaCopy, FaCheck, FaEnvelope, FaFileAlt, FaHome, FaIdCard, FaMoneyBillWave, FaPhone, FaShareAlt, FaSignOutAlt, FaTimes, FaUserCircle, FaWallet } from "react-icons/fa";
 import { toast } from 'react-toastify';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
@@ -36,6 +37,9 @@ const MarketingAgentDashboard = () => {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isOverviewPage = !location.pathname.startsWith('/marketing-agent/dashboard/');
+  const breadcrumbLabel = location.pathname.split('/').filter(Boolean).pop()?.replace(/[-_]+/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
 
   const [data, setData] = useState(null);
   const [invite, setInvite] = useState(null);
@@ -309,7 +313,7 @@ const MarketingAgentDashboard = () => {
           {/* Utility Controls: Messages + Headphone + Bell + Profile Dropdown (matches AdminLayout) */}
           <div className="flex items-center gap-1.5 sm:gap-2">
             <Link
-              to="/messages"
+              to="/marketing-agent/dashboard/messages"
               data-tour-id="header-messages"
               aria-label="Messages"
               className="relative shrink-0 rounded-xl p-2.5 text-slate-600 transition hover:bg-primary-50 hover:text-primary-600"
@@ -448,7 +452,7 @@ const MarketingAgentDashboard = () => {
                   </Link>
 
                   <Link
-                    to="/messages"
+                    to="/marketing-agent/dashboard/messages"
                     className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 hover:text-gray-900"
                     onClick={() => setProfileMenuOpen(false)}
                     role="menuitem"
@@ -458,7 +462,7 @@ const MarketingAgentDashboard = () => {
                   </Link>
 
                   <Link
-                    to="/profile"
+                    to="/marketing-agent/dashboard/profile"
                     className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 hover:text-gray-900"
                     onClick={() => setProfileMenuOpen(false)}
                     role="menuitem"
@@ -468,7 +472,7 @@ const MarketingAgentDashboard = () => {
                   </Link>
 
                   <Link
-                    to="/my-staff-identity"
+                    to="/marketing-agent/dashboard/my-staff-identity"
                     className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-primary-800 transition hover:bg-primary-50 hover:text-primary-900"
                     onClick={() => setProfileMenuOpen(false)}
                     role="menuitem"
@@ -497,14 +501,23 @@ const MarketingAgentDashboard = () => {
         </div>
       </header>
 
-      {/* Main Content */}
+      {/* Main Content: overview, or a shell child (messages/profile/identity)
+          rendered under the same persistent header + breadcrumb. */}
+      {!isOverviewPage ? (
+        <main className="staff-content mx-auto max-w-6xl px-4 py-6 sm:px-6">
+          <div className="mb-3 border-b border-slate-200/70 pb-2">
+            <BackToSuperAdminOverview to="/marketing-agent/dashboard" currentLabel={breadcrumbLabel} />
+          </div>
+          <Outlet />
+        </main>
+      ) : (
       <main className="staff-content mx-auto max-w-6xl px-4 py-6 sm:px-6">
 <DashboardKit
           title="Marketing Agent"
           scope={territoryLabel || ""}
-          actions={[{ label: 'Survey', detail: stats.captured ? `${stats.captured} captured` : 'Field survey', badge: stats.in_progress || undefined, onClick: () => navigate('/survey?agent=1') }, { label: 'Properties', detail: 'Browse listings', to: '/properties' }, { label: 'Messages', detail: notifUnreadCount ? `${notifUnreadCount} unread` : 'Chats and enquiries', badge: notifUnreadCount || undefined, to: '/messages' }, { label: 'Profile', detail: territoryLabel || 'Your account', to: '/profile' }]}
+          actions={[{ label: 'Survey', detail: stats.captured ? `${stats.captured} captured` : 'Field survey', badge: stats.in_progress || undefined, onClick: () => navigate('/survey?agent=1') }, { label: 'Properties', detail: 'Browse listings', to: '/properties' }, { label: 'Messages', detail: notifUnreadCount ? `${notifUnreadCount} unread` : 'Chats and enquiries', badge: notifUnreadCount || undefined, to: '/marketing-agent/dashboard/messages' }, { label: 'Profile', detail: territoryLabel || 'Your account', to: '/marketing-agent/dashboard/profile' }]}
           alert={{ title: 'Grow your commissions', body: stats.in_progress ? `${stats.in_progress} survey${stats.in_progress === 1 ? '' : 's'} in progress. Conduct a field survey to grow your commissions.` : 'Conduct a field survey and grow your commissions.', onClick: () => navigate('/survey?agent=1') }}
-          services={[{ label: 'Staff Identity', description: 'Your verified staff identity card', to: '/my-staff-identity' }, { label: 'Refresh', description: 'Reload surveys and commissions', onClick: () => loadDashboard(true) }]}
+          services={[{ label: 'Staff Identity', description: 'Your verified staff identity card', to: '/marketing-agent/dashboard/my-staff-identity' }, { label: 'Refresh', description: 'Reload surveys and commissions', onClick: () => loadDashboard(true) }]}
           servicesViewAll={{ to: '/properties' }}
           balance={{ label: 'Commission Wallet', value: formatNaira(commissions.wallet_balance), detail: `${commissions.qualified_count || 0} qualified`, testId: 'marketing-wallet-balance', cta: { label: 'Withdraw', onClick: () => setWithdrawOpen(true) } }}
         />
@@ -831,6 +844,7 @@ const MarketingAgentDashboard = () => {
           </div>
         )}
       </main>
+      )}
 
       {/* Commission Withdrawal Modal */}
       <div className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
