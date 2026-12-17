@@ -937,6 +937,8 @@ function App() {
                 <Route path="support-languages" element={<SupportLanguages />} />
                 <Route path="background-jobs" element={<BackgroundJobs />} />
                 <Route path="assisted-registration" element={<AssistedRegistration />} />
+                <Route path="verification-status" element={<VerificationStatus />} />
+                <Route path="profile/devices" element={<DevicesAndSessions />} />
               </Route>
               <Route
                 path="/super-admin/transportation"
@@ -956,6 +958,8 @@ function App() {
                 <Route path="support-languages" element={<SupportLanguages />} />
                 <Route path="background-jobs" element={<BackgroundJobs />} />
                 <Route path="assisted-registration" element={<AssistedRegistration />} />
+                <Route path="verification-status" element={<VerificationStatus />} />
+                <Route path="profile/devices" element={<DevicesAndSessions />} />
               </Route>
               <Route
                 path="/admin/seo"
@@ -976,6 +980,12 @@ function App() {
                 }
               >
                 <Route index element={<LawyerDashboard />} />
+                <Route path="messages" element={<Messages />} />
+                <Route path="profile" element={<Profile />} />
+                <Route path="profile/devices" element={<DevicesAndSessions />} />
+                <Route path="verification-status" element={<VerificationStatus />} />
+                <Route path="verify-case" element={<VerifyCase />} />
+                <Route path="assistance" element={<LegalSupport />} />
               </Route>
               <Route
                 path="/lawyer/state"
@@ -986,6 +996,12 @@ function App() {
                 }
               >
                 <Route index element={<StateLawyerDashboard />} />
+                <Route path="messages" element={<Messages />} />
+                <Route path="profile" element={<Profile />} />
+                <Route path="profile/devices" element={<DevicesAndSessions />} />
+                <Route path="verification-status" element={<VerificationStatus />} />
+                <Route path="verify-case" element={<VerifyCase />} />
+                <Route path="assistance" element={<LegalSupport />} />
               </Route>
               <Route
                 path="/lawyer/zonal"
@@ -996,6 +1012,12 @@ function App() {
                 }
               >
                 <Route index element={<ZonalLawyerDashboard />} />
+                <Route path="messages" element={<Messages />} />
+                <Route path="profile" element={<Profile />} />
+                <Route path="profile/devices" element={<DevicesAndSessions />} />
+                <Route path="verification-status" element={<VerificationStatus />} />
+                <Route path="verify-case" element={<VerifyCase />} />
+                <Route path="assistance" element={<LegalSupport />} />
               </Route>
               <Route
                 path="/lawyer/super"
@@ -1006,9 +1028,21 @@ function App() {
                 }
               >
                 <Route index element={<SuperLawyerDashboard />} />
+                <Route path="messages" element={<Messages />} />
+                <Route path="profile" element={<Profile />} />
+                <Route path="profile/devices" element={<DevicesAndSessions />} />
+                <Route path="verification-status" element={<VerificationStatus />} />
+                <Route path="verify-case" element={<VerifyCase />} />
+                <Route path="assistance" element={<LegalSupport />} />
               </Route>
               <Route path="/agent/dashboard" element={<AgentRoute><AgentDashboard /></AgentRoute>} />
-              <Route path="/marketing-agent/dashboard" element={<MarketingAgentRoute><MarketingAgentDashboard /></MarketingAgentRoute>} />
+              <Route path="/marketing-agent/dashboard" element={<MarketingAgentRoute><MarketingAgentDashboard /></MarketingAgentRoute>}>
+                <Route path="messages" element={<Messages />} />
+                <Route path="profile" element={<Profile />} />
+                <Route path="profile/devices" element={<DevicesAndSessions />} />
+                <Route path="verification-status" element={<VerificationStatus />} />
+                <Route path="my-staff-identity" element={<MyStaffIdentity />} />
+              </Route>
               <Route path="/agent/earnings" element={<AgentRoute><AgentEarningsPage /></AgentRoute>} />
                             <Route path="/agent/withdrawals" element={<AgentRoute><AgentWithdrawalPage /></AgentRoute>} />
               <Route path="/verify" element={<VerifyCase />} />
@@ -1146,6 +1180,8 @@ function App() {
                 <Route path="support-languages" element={<SupportLanguages />} />
                 <Route path="background-jobs" element={<BackgroundJobs />} />
                 <Route path="assisted-registration" element={<AssistedRegistration />} />
+                <Route path="verification-status" element={<VerificationStatus />} />
+                <Route path="profile/devices" element={<DevicesAndSessions />} />
               </Route>
 
               <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
