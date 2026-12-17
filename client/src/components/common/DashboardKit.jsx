@@ -210,19 +210,60 @@ const StatCard = ({ item, index }) => {
 };
 
 const ChartPanel = ({ chart }) => {
-  const data = (chart?.data || []).filter((d) => d && Number.isFinite(Number(d.value)));
-  if (!data.length) return null;
+  const all = (chart?.data || []).filter((d) => d && Number.isFinite(Number(d.value)));
+  const [months, setMonths] = useState(12);
+  if (!all.length) return null;
+  const data = all.slice(-months);
   const max = Math.max(...data.map((d) => Number(d.value)), 1);
   const fmt = chart.formatValue || ((v) => Number(v).toLocaleString('en-NG'));
-  const w = 640; const h = 150; const pad = 28; const bw = (w - pad * 2) / data.length;
+  const compact = (v) => {
+    const n = Number(v);
+    const s = Math.abs(n) >= 1e6 ? `${(n/1e6).toFixed(n%1e6?1:0)}m` : Math.abs(n) >= 1e3 ? `${Math.round(n/1e3)}k` : `${Math.round(n)}`;
+    return chart.currency ? `₦${s}` : s;
+  };
+  // % change: second half of shown period vs first half (real data only)
+  const half = Math.floor(data.length / 2) || 1;
+  const prev = data.slice(0, half).reduce((s,d)=>s+Number(d.value),0);
+  const curr = data.slice(half).reduce((s,d)=>s+Number(d.value),0);
+  const pct = prev > 0 ? ((curr - prev) / prev) * 100 : null;
+  const w = 640; const h = 190; const padL = 52; const padR = 16; const padT = 26;
+  const pts = data.map((d,i)=>[padL + (data.length===1 ? (w-padL-padR)/2 : i*(w-padL-padR)/(data.length-1)), padT + (1 - Number(d.value)/max) * (h-padT-8)]);
+  const smooth = pts.map((p,i)=>{
+    if (!i) return `M ${p[0]} ${p[1]}`;
+    const [x0,y0]=pts[i-1]; const dx=(p[0]-x0)/3;
+    return `C ${x0+dx} ${y0}, ${p[0]-dx} ${p[1]}, ${p[0]} ${p[1]}`;
+  }).join(' ');
+  const shortMonth = (l) => String(l||'').split(' ')[0].slice(0,3);
   return (
     <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-      <h3 className="text-[15px] font-extrabold text-blue-950">{chart.title}</h3>
-      {chart.subtitle ? <p className="mt-0.5 text-xs font-medium text-slate-500">{chart.subtitle}</p> : null}
-      <svg viewBox={`0 0 ${w} ${h + 34}`} className="mt-2 w-full" role="img" aria-label={`${chart.title}: ${data.map((d) => `${d.label} ${fmt(d.value)}`).join(', ')}`}>
-        {[0.25, 0.5, 0.75, 1].map((f) => <line key={f} x1={pad} x2={w - pad} y1={h - h * f} y2={h - h * f} stroke="#e2e8f0" strokeDasharray="3 4" />)}
-        {(()=>{const pts=data.map((d,i)=>[pad+(data.length===1?(w-pad*2)/2:i*(w-pad*2)/(data.length-1)),h-Math.max((Number(d.value)/max)*(h-24),Number(d.value)>0?3:0)]);return(<><polygon points={`${pad},${h} ${pts.map(p=>p.join(',')).join(' ')} ${w-pad},${h}`} fill="#0a2a5e" opacity="0.14"/><polyline points={pts.map(p=>p.join(',')).join(' ')} fill="none" stroke="#0a2a5e" strokeWidth="2.5"/>{pts.map((p,i)=>(<g key={i}><circle cx={p[0]} cy={p[1]} r="3.5" fill="#f59e0b"/><text x={p[0]} y={p[1]-8} textAnchor="middle" fontSize="11" fontWeight="700" fill="#0a2a5e">{fmt(data[i].value)}</text><text x={p[0]} y={h+18} textAnchor="middle" fontSize="11" fill="#64748b">{data[i].label}</text></g>))}</>);})()}
-        <line x1={pad} x2={w - pad} y1={h} y2={h} stroke="#cbd5e1" />
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-[15px] font-extrabold text-blue-950">{chart.title}</h3>
+          <p className="mt-0.5 text-xs font-medium text-slate-500">Last {months} months</p>
+        </div>
+        <select aria-label="Chart period" value={months} onChange={(e)=>setMonths(Number(e.target.value))}
+          className="min-h-9 rounded-lg bg-white px-2 text-xs font-bold text-slate-600 ring-1 ring-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">
+          <option value={12}>Last 12 months</option>
+          <option value={6}>Last 6 months</option>
+          <option value={3}>Last 3 months</option>
+        </select>
+      </div>
+      {pct !== null && (
+        <span className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-[11px] font-extrabold ${pct>=0?'bg-teal-50 text-teal-700':'bg-red-50 text-red-600'}`}>
+          {pct>=0?'+':''}{pct.toFixed(1)}% vs last period
+        </span>
+      )}
+      <svg viewBox={`0 0 ${w} ${h + 30}`} className="mt-1 w-full" role="img" aria-label={`${chart.title}: ${data.map((d) => `${d.label} ${fmt(d.value)}`).join(', ')}`}>
+        <defs>
+          <linearGradient id="revenueTeal" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#14b8a6" stopOpacity="0.45" />
+            <stop offset="100%" stopColor="#14b8a6" stopOpacity="0.04" />
+          </linearGradient>
+        </defs>
+        {[0,0.25,0.5,0.75,1].map((f)=>{const y=padT+(1-f)*(h-padT-8);return(<g key={f}><line x1={padL} x2={w-padR} y1={y} y2={y} stroke="#eef2f7" /><text x={padL-8} y={y+4} textAnchor="end" fontSize="11" fill="#94a3b8">{compact(max*f)}</text></g>);})}
+        <path d={`${smooth} L ${pts[pts.length-1][0]} ${h} L ${pts[0][0]} ${h} Z`} fill="url(#revenueTeal)" />
+        <path d={smooth} fill="none" stroke="#0d9488" strokeWidth="2.5" strokeLinecap="round" />
+        {pts.map((p,i)=>(<g key={i}><circle cx={p[0]} cy={p[1]} r={i===pts.length-1?5:3.5} fill="#fff" stroke="#0d9488" strokeWidth="2.5" /><text x={p[0]} y={h+20} textAnchor="middle" fontSize="11" fill="#64748b">{shortMonth(data[i].label)}</text></g>))}
       </svg>
     </div>
   );
