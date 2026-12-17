@@ -1,4 +1,5 @@
 import DashboardKit from '../../components/common/DashboardKit';
+import { byDateDesc, categoryChart, fmtCount, recentActivity, seriesChart, shortcutCards } from '../../components/common/dashboardOverview';
 import TransportWorkspace from '../../components/admin/TransportWorkspace';
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
@@ -287,13 +288,45 @@ const TransportationAdminDashboard = () => {
 <DashboardKit
           activeValue={activeTab}
           title="Transportation Admin"
+          subtitle="Move bookings, services and alerts in your assigned area."
+          heroStats={[
+            { label: 'Bookings (30 days)', value: fmtCount(overview.total_bookings), detail: 'transportation bookings' },
+            { label: 'Revenue', value: formatCurrency(overview.total_revenue), detail: 'completed payments' },
+            { label: 'Open Alerts', value: fmtCount(alerts.length), detail: 'unresolved' },
+          ]}
+          statCards={[
+            { label: 'Bookings (30 days)', value: fmtCount(overview.total_bookings), detail: 'transportation bookings', onClick: () => setActiveTab('bookings') },
+            { label: 'Revenue', value: formatCurrency(overview.total_revenue), detail: 'completed payments', onClick: () => setActiveTab('analytics') },
+            { label: 'Pending Payments', value: fmtCount(overview.pending_payments), detail: 'awaiting payment', onClick: () => setActiveTab('bookings') },
+            { label: 'Unique Tenants', value: fmtCount(overview.unique_tenants), detail: 'using transportation', onClick: () => setActiveTab('analytics') },
+            { label: 'Recent Bookings', value: fmtCount(bookings.length), detail: 'latest loaded', onClick: () => setActiveTab('bookings') },
+            { label: 'Services', value: fmtCount(services.length), detail: 'transport services', onClick: () => setActiveTab('services') },
+            { label: 'Open Alerts', value: fmtCount(alerts.length), detail: 'unresolved alerts', onClick: () => setActiveTab('alerts') },
+            ...shortcutCards([
+              { label: 'Live Tracking', description: 'Vehicles on the move', onClick: () => setActiveTab('tracking') },
+              { label: 'Analytics', description: 'Bookings, revenue and tenant trends', badge: analytics?.revenue_trends?.length, onClick: () => setActiveTab('analytics') },
+            ]),
+          ]}
+          chart={analytics?.revenue_trends?.length
+            ? seriesChart('Revenue Trend', analytics.revenue_trends, (d) => formatDateTime(d.date), (d) => d.daily_revenue,
+              { subtitle: 'Completed transportation revenue', currency: true, formatValue: (v) => formatCurrency(v) })
+            : categoryChart('Service Mix', (dashboard?.service_analytics || []).map((x) => ({ label: x.service_name, value: x.booking_count })), 'Bookings by service')}
+          activity={recentActivity(
+            byDateDesc(dashboard?.recent_bookings || bookings, (b) => b.created_at).map((b) => ({
+              type: 'application',
+              title: `${b.tenant_name || 'Tenant'} · ${b.property_title || 'Property'}`,
+              detail: [b.service_name, formatCurrency(b.total_price), String(b.booking_status || '').replace(/_/g, ' ')].filter(Boolean).join(' · '),
+              date: b.created_at,
+            })),
+            { label: 'View all', onClick: () => setActiveTab('bookings') },
+          )}
           scope="Assigned area"
           actions={[{ label: 'Overview', detail: overview.total_bookings ? `${overview.total_bookings} bookings (30 days)` : 'Your area at a glance', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'Live Tracking', detail: 'Vehicles on the move', value: 'tracking', onClick: () => setActiveTab('tracking') }, { label: 'Bookings', detail: bookings.length ? `${bookings.length} recent` : 'Move bookings', badge: bookings.length || undefined, value: 'bookings', onClick: () => setActiveTab('bookings') }, { label: 'Services', detail: services.length ? `${services.length} services` : 'Transport services', badge: services.length || undefined, value: 'services', onClick: () => setActiveTab('services') }]}
           alert={{ title: 'Transportation alerts', body: alerts.length ? `${alerts.length} unresolved alert${alerts.length === 1 ? '' : 's'} need review.` : 'Review transportation alerts in your area.', onClick: () => setActiveTab('alerts') }}
-          services={[{ label: 'Alerts', description: 'Unresolved transport alerts and incidents', badge: alerts.length || undefined, value: 'alerts', onClick: () => setActiveTab('alerts') }, { label: 'Analytics', description: 'Bookings, revenue and tenant trends', value: 'analytics', onClick: () => setActiveTab('analytics') }, { label: 'Refresh', description: 'Reload transportation data', onClick: () => loadPage(true) }]}
+          services={[{ label: 'Refresh', description: 'Reload transportation data', onClick: () => loadPage(true) }]}
           servicesViewAll={{ onClick: () => setActiveTab('bookings') }}
         />
-      <TransportWorkspace />
+      {activeTab === 'overview' && <TransportWorkspace />}
 
       {/* Commission Withdrawal Banner */}
       <div className="mb-6">
@@ -302,54 +335,7 @@ const TransportationAdminDashboard = () => {
 
       {activeTab === 'overview' ? (
         <div className="space-y-6">
-          <div className="trans-admin-revenue-section grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <MetricCard label="Bookings (30 days)" value={overview.total_bookings || 0} tone="cyan" />
-            <MetricCard label="Revenue" value={formatCurrency(overview.total_revenue)} tone="emerald" />
-            <MetricCard label="Pending Payments" value={overview.pending_payments || 0} tone="amber" />
-            <MetricCard label="Unique Tenants" value={overview.unique_tenants || 0} tone="slate" />
-          </div>
-
           <div className="grid gap-6 xl:grid-cols-[1.2fr,0.8fr]">
-            <SectionCard
-              title="Recent bookings"
-              description="Latest transportation requests from tenants moving into their rented properties."
-              className="trans-admin-bookings-section"
-            >
-              {dashboard?.recent_bookings?.length ? (
-                <div className="space-y-3">
-                  {dashboard.recent_bookings.map((booking) => (
-                    <div
-                      key={booking.id}
-                      className="rounded-2xl border border-slate-200 bg-slate-50 p-4"
-                    >
-                      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                        <div>
-                          <p className="font-semibold text-slate-900">
-                            {booking.tenant_name || 'Unknown tenant'} · {booking.property_title || 'Unknown property'}
-                          </p>
-                          <p className="mt-1 text-sm text-slate-500">
-                            {booking.service_name || 'Service unavailable'} · {formatCurrency(booking.total_price)}
-                          </p>
-                          <p className="mt-2 text-xs text-slate-500">
-                            Created {formatDateTime(booking.created_at)}
-                          </p>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          <StatusPill value={booking.booking_status} />
-                          <StatusPill value={booking.payment_status} />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <EmptyState
-                  title="No transportation bookings yet"
-                  description="Bookings will appear here as tenants schedule logistics for their move."
-                />
-              )}
-            </SectionCard>
-
             <SectionCard
               title="Service mix"
               description="What providers and service types are carrying the current booking load."
