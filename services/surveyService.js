@@ -364,7 +364,9 @@ const ensureSchema = async () => {
     ALTER TABLE users
       ADD COLUMN IF NOT EXISTS survey_part_a_completed_at TIMESTAMP,
       ADD COLUMN IF NOT EXISTS survey_completed_at TIMESTAMP,
-      ADD COLUMN IF NOT EXISTS survey_exempt BOOLEAN NOT NULL DEFAULT FALSE
+      ADD COLUMN IF NOT EXISTS survey_exempt BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN IF NOT EXISTS survey_chunk_push_count INTEGER NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS survey_chunk_pushed_at TIMESTAMP
   `);
   await db.query(`
     ALTER TABLE survey_responses
@@ -469,20 +471,30 @@ exports.getMySurveyStatus = async (req, res) => {
     await ensureSchema();
 
     const userResult = await db.query(
-      `SELECT survey_part_a_completed_at, survey_completed_at, survey_exempt, created_at
+      `SELECT survey_part_a_completed_at, survey_completed_at, survey_exempt, survey_chunk_push_count, survey_chunk_pushed_at, created_at
        FROM users WHERE id = $1`,
       [req.user.id]
     );
     const row = userResult.rows[0] || {};
 
     const existing = await db.query(
-      `SELECT id, survey_type, source, part_a_completed_at, completed_at
+      `SELECT id, survey_type, source, part_a_completed_at, completed_at, answers
        FROM survey_responses WHERE user_id = $1 AND superseded_at IS NULL AND survey_version = ${survey.SURVEY_VERSION} ORDER BY id DESC LIMIT 1`,
       [req.user.id]
     );
 
     const exempt = row.survey_exempt === true;
     const response = existing.rows[0] || null;
+    const surveyType = req.user.user_type === 'landlord' ? 'landlord' : 'tenant';
+    const completed = Boolean(row.survey_completed_at || (response && response.completed_at));
+    const answers = (response && response.answers) || {};
+    const missing = completed ? [] : survey.getMissingQuestions(surveyType, answers);
+    const totalQuestions = survey.getQuestions(surveyType).length;
+    const answeredCount = Math.max(0, totalQuestions - missing.length);
+    const pushCount = Number(row.survey_chunk_push_count || 0);
+    const requiredAnswered = Math.min(totalQuestions, pushCount * 5);
+    const chunkGate = !exempt && !completed && pushCount > 0 && answeredCount < requiredAnswered;
+    const chunk = { push_count: pushCount, pushed_at: row.survey_chunk_pushed_at || null, chunk_size: 5, gate: chunkGate, answered_count: answeredCount, required_answered: requiredAnswered, total_questions: totalQuestions, next_keys: chunkGate ? missing.slice(0, Math.min(5, requiredAnswered - answeredCount)) : [], remaining_in_chunk: chunkGate ? Math.min(5, requiredAnswered - answeredCount) : 0 };
 
     return res.json({
       success: true,
@@ -497,6 +509,7 @@ exports.getMySurveyStatus = async (req, res) => {
         completed: Boolean(row.survey_completed_at || (response && response.completed_at)),
         response_id: response ? response.id : null,
         survey_version: survey.SURVEY_VERSION,
+        chunk,
         created_at: row.created_at,
       },
     });
