@@ -44,6 +44,7 @@ const FumigationCleaningAdmin = ({
   title,
   subtitle,
   scopeLabel = '',
+  hideOverviewStats = false,
 }) => {
   const { t } = useTranslation();
   const pageTitle = title || t('fumigation_admin.title', 'Fumigation & Cleaning Admin');
@@ -80,6 +81,13 @@ const FumigationCleaningAdmin = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('date_desc');
   
+  // Sidebar deep links (#fumigation-bookings etc.) open the bookings tab.
+  useEffect(() => {
+    if (['#fumigation-bookings', '#fumigation-filters', '#support-escalations'].includes(location.hash)) {
+      setActiveTab('bookings');
+    }
+  }, [location.hash]);
+
   // Load admin data
   useEffect(() => {
     const loadAdminData = async () => {
@@ -500,8 +508,8 @@ const FumigationCleaningAdmin = ({
           <FumigationFleetTracker adminScope={scopeLabel || 'Fumigation Operations'} />
         ) : (
           <>
-        {/* Stats Cards */}
-        <div id="fumigation-overview" className="fum-admin-payments-section grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        {/* Stats Cards (hidden when the dashboard hero already shows them) */}
+        {!hideOverviewStats && (<div id="fumigation-overview" className="fum-admin-payments-section grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <div className="fum-admin-providers-section bg-white rounded-lg shadow p-6">
             <div className="flex items-center justify-between">
               <div>
@@ -551,7 +559,7 @@ const FumigationCleaningAdmin = ({
               </div>
             </div>
           </div>
-        </div>
+        </div>)}
 
         <div id="support-escalations" className="mb-8">
           <DepartmentSupportEscalations department="fumigation" title={t('fumigation_admin.support_escalations', 'Fumigation Support Escalations')} />
