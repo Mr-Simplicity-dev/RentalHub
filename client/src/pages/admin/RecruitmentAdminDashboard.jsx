@@ -1,3 +1,4 @@
+import DashboardKit from '../../components/common/DashboardKit';
 import VolunteerRecruitmentControls from '../../components/admin/VolunteerRecruitmentControls';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -141,7 +142,15 @@ export default function RecruitmentAdminDashboard() {
 
       <div className="mx-auto max-w-7xl">
         <div className="space-y-6">
-          <Link to="/admin/code-of-conduct" className="inline-block rounded border p-3">Review admin Code of Conduct submissions</Link>
+<DashboardKit
+          title="Recruitment Admin"
+          scope="National"
+          actions={[{ label: 'Overview', onClick: () => setActiveTab('overview') }, { label: 'Cycles', onClick: () => setActiveTab('cycles') }, { label: 'Applicants', onClick: () => setActiveTab('applicants') }, { label: 'Interviews', onClick: () => setActiveTab('interviews') }]}
+          alert={{ message: 'Review applicants waiting for processing', onClick: () => setActiveTab('applicants') }}
+          services={[{ label: 'Roles & Fees', onClick: () => setActiveTab('roles') }, { label: 'Locations', onClick: () => setActiveTab('locations') }, { label: 'Code of Conduct', to: '/admin/code-of-conduct' }, { label: 'Refresh', onClick: () => loadCore(true) }]}
+          promo={{ title: 'Grow the RentalHub team', body: 'Cycles, applicants and interviews from one recruitment console.', cta: 'View applicants', onClick: () => setActiveTab('applicants') }}
+        />
+                  <Link to="/admin/code-of-conduct" className="inline-block rounded border p-3">Review admin Code of Conduct submissions</Link>
           <VolunteerRecruitmentControls status={status} analytics={analytics} onUpdated={loadCore} disabled={loading} />
           {/* ── Page Header ────────────────────────────── */}
           <PageHeader
