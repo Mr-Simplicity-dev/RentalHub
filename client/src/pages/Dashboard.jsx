@@ -1420,6 +1420,24 @@ const Dashboard = () => {
         { label: 'More', description: 'Explore more services', icon: FaThLarge, scrollTo: 'dashboard-more-services' },
       ];
 
+  const ACTIVITY_TITLES = {
+    application: 'New application', unlock: 'Property unlocked', message: 'New message',
+    dispute: 'Dispute update', damage_report: 'Maintenance report',
+    support_ticket: 'Support ticket', fumigation_booking: 'Fumigation booking',
+    transport_booking: 'Transport booking', payment: 'Payment received',
+    lease: 'New lease signed', agreement: 'New lease signed',
+  };
+  const dashboardActivity = {
+    title: 'Recent Activity',
+    viewAll: { label: 'View all', to: isTenant ? '/applications' : '/applications' },
+    items: (recentActivities || []).slice(0, 4).map((a) => ({
+      type: a.type,
+      title: ACTIVITY_TITLES[a.type] || String(a.type || 'Activity').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()),
+      detail: [a.user_name, a.property_title].filter(Boolean).join(' · ') || (a.status ? String(a.status).replace(/_/g, ' ') : undefined),
+      date: a.activity_date || a.created_at,
+    })),
+  };
+
   return (
     <div className="rental-workspace bg-gray-50 min-h-screen py-5 sm:py-8">
       {surveyGate && surveyStatus?.chunk?.gate && (
@@ -1473,6 +1491,7 @@ const Dashboard = () => {
           actions={dashboardActions}
           alert={dashboardAlert}
           services={dashboardServices}
+          activity={dashboardActivity}
         />
 
         {user?.diaspora_country && (
@@ -1868,22 +1887,6 @@ const Dashboard = () => {
             <ListingAssistancePanel />
           </div>
         ) : null}
-
-        {/* Recent Activities */}
-        <section className="dashboard-analytics-section tour-recent-activity card">
-          <h2 className="text-xl font-bold mb-4 text-center">{t('dashboard.recent')}</h2>
-          {recentActivities.length === 0 ? (
-            <p className="text-gray-600 text-center py-8">
-              {t('dashboard.no_recent')}
-            </p>
-          ) : (
-            <div className="space-y-4">
-              {recentActivities.map((activity, index) => (
-                <ActivityItem key={index} activity={activity} />
-              ))}
-            </div>
-          )}
-        </section>
 
         <AdSpace placement="dashboard_inline" contained={false} className="mt-8" />
 
