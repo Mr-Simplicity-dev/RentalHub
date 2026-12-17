@@ -16,7 +16,7 @@ import { NotificationDayGroups, NotificationSearchField, useNotificationSearch }
  * DashboardShell — the shared Super-Admin-standard workspace shell for the
  * Agent, Lawyer (base/state/zonal/super) and Marketing Agent dashboards:
  * white sidebar (brand, role pill, scope, own nav, help card, user/logout),
- * sticky header with one global search (/api/search, role-scoped on the
+ * sticky header with one dashboard-scoped search (/api/search?scope=, validated on the
  * server; typing never hides nav), headphone support, notification bell
  * (notifications only), help, scope pill and profile menu; a mobile header
  * + drawer with the same search/help; and the "← Overview › Current Page"
@@ -37,7 +37,7 @@ export default function DashboardShell({
   helpPath,
   profilePath,
   identityPath,
-  searchPlaceholder = 'Search properties, users, reports...',
+  searchPlaceholder = 'Search this dashboard...',
   testIdPrefix,
   children,
 }) {
@@ -68,7 +68,20 @@ export default function DashboardShell({
   const displayName = user?.full_name?.trim() || roleLabel || 'RentalHub';
   const tid = (name) => (testIdPrefix ? `${testIdPrefix}-${name}` : undefined);
 
-  // One header search for the entire dashboard: global records only.
+  // Header search scoped to THIS dashboard only: its own pages + records,
+  // no universal/outside results and no outside fallback endpoints.
+  const searchScope = (() => {
+    const role = String(user?.user_type || '').toLowerCase();
+    if (/lawyer/.test(role)) return 'lawyer';
+    if (/marketing/.test(role)) return 'marketing';
+    if (['tenant','landlord','agent'].includes(role)) return role;
+    const label = String(roleLabel || '').toLowerCase();
+    if (label.includes('lawyer')) return 'lawyer';
+    if (label.includes('marketing')) return 'marketing';
+    if (label.includes('tenant')) return 'tenant';
+    if (label.includes('landlord')) return 'landlord';
+    return 'agent';
+  })();
   useEffect(() => {
     const q = query.trim();
     if (q.length < 2) { setResults([]); setSearchOpen(false); return undefined; }
@@ -78,28 +91,21 @@ export default function DashboardShell({
     const seq = ++searchSeq.current;
     const pageResults = navItems
       .filter((item) => item.label && item.label.toLowerCase().includes(q.toLowerCase()))
-      .map((item) => ({ type: 'page', id: item.to, title: item.label, subtitle: 'Dashboard page', path: item.to }));
+      .map((item) => ({ type: 'page', id: item.to, title: item.label, subtitle: 'This dashboard', path: item.to }));
     setResults(pageResults);
     const timer = setTimeout(async () => {
       try {
-        const res = await api.get('/search', { params: { q } });
+        const res = await api.get('/search', { params: { q, scope: searchScope, base: homePath || location.pathname } });
         if (seq !== searchSeq.current) return;
         const records = res.data?.data?.results || res.data?.results || (Array.isArray(res.data?.data) ? res.data.data : []);
         setResults([...pageResults, ...records]);
       } catch {
-        try {
-          const pr = await api.get('/properties/browse', { params: { search: q, limit: 6 } });
-          if (seq !== searchSeq.current) return;
-          const props = pr.data?.data?.properties || pr.data?.properties || pr.data?.data || [];
-          const fb = (Array.isArray(props)?props:[]).slice(0,6).map(x=>({type:'property',id:x.id,title:x.title||`Property #${x.id}`,subtitle:[x.area,x.city].filter(Boolean).join(', '),path:`/properties/${x.id}`}));
-          setResults([...pageResults, ...fb]);
-          if (!fb.length && !pageResults.length) setSearchError(true);
-        } catch { if (seq === searchSeq.current) setSearchError(true); }
+        if (seq === searchSeq.current && !pageResults.length) setSearchError(true);
       }
       finally { if (seq === searchSeq.current) setSearchLoading(false); }
     }, 300);
     return () => clearTimeout(timer);
-  }, [query, navItems]);
+  }, [query, navItems, searchScope, homePath, location.pathname]);
 
   useEffect(() => {
     const onKey = (event) => {
@@ -246,7 +252,7 @@ export default function DashboardShell({
     </>
   );
 
-  const searchForm = (className, inputRef, label = 'Search entire dashboard') => (
+  const searchForm = (className, inputRef, label = 'Search this dashboard') => (
     <form
       role="search"
       className={className}
@@ -451,7 +457,7 @@ export default function DashboardShell({
               <UserAvatar aria-hidden="true" photo={user?.profile_picture_url || user?.passport_photo_url || user?.avatar_url || user?.profile_image_url || user?.photo_url || user?.official_photo_url} name={displayName} className="h-9 w-9 text-xs shrink-0 rounded-full object-cover font-bold bg-[#0a2a5e]" />
             )}
           </div>
-          {searchForm('relative mt-3 w-full', null, 'Search entire dashboard on mobile')}
+          {searchForm('relative mt-3 w-full', null, 'Search this dashboard on mobile')}
         </header>
 
         <main ref={mainRef} className="staff-content min-w-0 flex-1">
