@@ -28,7 +28,6 @@ import {
   formatDate,
   formatDateTime,
   LoadingState,
-  MetricCard,
   SectionCard,
   StatusPill,
 } from './RecruitmentAdminUi';
@@ -147,57 +146,7 @@ export function RecruitmentOverviewTab({ analytics, cycles, roles, locations, ac
 
   return (
     <div className="space-y-6">
-      {/* ── Quick metrics ──────────────────────────── */}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <MetricCard
-          label="Total Applicants"
-          value={analytics?.total_applicants || 0}
-          tone="blue"
-        />
-        <MetricCard
-          label="Fees Collected"
-          value={formatCurrency(analytics?.total_fees_collected || 0)}
-          tone="emerald"
-        />
-        <MetricCard
-          label="Interviews Completed"
-          value={analytics?.interview?.completed || 0}
-          tone="blue"
-        />
-        <MetricCard
-          label="Active Locations"
-          value={activeLocations.length}
-          subtext={`${locations.length - activeLocations.length} inactive`}
-          tone="amber"
-        />
-      </div>
-
-      {/* ── Cycle analytics ────────────────────────── */}
       <div className="grid gap-6 xl:grid-cols-2">
-        <SectionCard
-          title="Cycle analytics"
-          description="Applicants per recruitment cycle."
-        >
-          {cycleStats.length > 0 ? (
-            <div className="space-y-3">
-              {cycleStats.map((item) => (
-                <div
-                  key={item.label}
-                  className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-4 py-3"
-                >
-                  <p className="text-sm font-medium text-slate-700 capitalize">{item.label}</p>
-                  <p className="text-lg font-bold text-blue-700">{item.value}</p>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <EmptyState
-              title="No cycle data"
-              description="Applicant distribution across cycles will appear here."
-            />
-          )}
-        </SectionCard>
-
         <SectionCard
           title="Role distribution"
           description="How applicants are distributed across roles."
