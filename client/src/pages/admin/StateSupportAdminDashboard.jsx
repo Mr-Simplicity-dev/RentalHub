@@ -1,9 +1,10 @@
 import DashboardKit from '../../components/common/DashboardKit';
+import { byDateDesc, countWhere, fmtCount, recentActivity, shortcutCards, statusChart } from '../../components/common/dashboardOverview';
 import CustomerSupportTicketReport from '../../components/admin/CustomerSupportTicketReport';
 import PropertyProtectionEntry from '../../components/common/PropertyProtectionEntry';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { FaArrowDown, FaArrowUp, FaCheckCircle, FaTimesCircle } from 'react-icons/fa';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import InputDialog from '../../components/common/InputDialog';
 import ApprovalTimeline from '../../components/common/ApprovalTimeline';
@@ -43,6 +44,7 @@ const StateSupportAdminDashboard = () => {
   const { user } = useAuth();
   const { socket } = useSocket();
   const location = useLocation();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [stage, setStage] = useState('all');
   const [queue, setQueue] = useState([]);
@@ -212,10 +214,42 @@ const StateSupportAdminDashboard = () => {
 <DashboardKit
           activeValue={activeTab}
           title="State Support"
+          subtitle="Migration queue, tickets and tenancy cases in your state."
+          heroStats={[
+            { label: 'Migration Requests', value: fmtCount(stats.total), detail: 'visible in queue' },
+            { label: 'Tickets', value: fmtCount(tickets.length), detail: 'in your inbox' },
+            { label: 'Pending Reviews', value: fmtCount(stats.incomingPending + stats.outgoingPending), detail: 'need your decision' },
+          ]}
+          statCards={[
+            { label: 'Visible Requests', value: fmtCount(stats.total), detail: 'migration queue', to: '/admin/state-support-dashboard?tab=queue' },
+            { label: 'Outgoing Pending', value: fmtCount(stats.outgoingPending), detail: 'leaving your state', to: '/admin/state-support-dashboard?tab=queue' },
+            { label: 'Incoming Pending', value: fmtCount(stats.incomingPending), detail: 'arriving into your state', to: '/admin/state-support-dashboard?tab=queue' },
+            { label: 'Tickets', value: fmtCount(tickets.length), detail: 'in your inbox', to: '/admin/state-support-dashboard?tab=tickets' },
+            { label: 'Open Tickets', value: fmtCount(countWhere(tickets, (t) => t.status === 'open')), detail: 'waiting for action', to: '/admin/state-support-dashboard?tab=tickets' },
+            { label: 'Escalated', value: fmtCount(countWhere(tickets, (t) => t.escalation_status && t.escalation_status !== 'none')), detail: 'needing senior action', to: '/admin/state-support-dashboard?tab=escalations' },
+            ...shortcutCards([
+              { label: 'Property Requests', description: 'Tenant requests in your state', to: '/admin/state-support-dashboard?tab=property_requests' },
+              { label: 'Tenancy', description: 'Tenancy grace and refund enablement', to: '/admin/state-support-dashboard?tab=tenancy' },
+              { label: 'Voice Desk', description: 'Voice support calls and follow-ups', to: '/admin/state-support-dashboard?tab=voice' },
+              { label: 'Lawyers', description: 'Lawyers covering your state', to: '/admin/state-support-dashboard?tab=lawyers' },
+            ]),
+          ]}
+          chart={statusChart('Tickets by status', tickets, (t) => t.status,
+            [['Open', ['open']], ['In Progress', ['in_progress']], ['Resolved', ['resolved']], ['Closed', ['closed']]],
+            'Real tickets in your inbox')}
+          activity={recentActivity(
+            byDateDesc(tickets, (t) => t.created_at).map((t) => ({
+              type: 'support_ticket',
+              title: t.subject || `Ticket #${t.id}`,
+              detail: [t.user_name || t.user_email, String(t.status || '').replace(/_/g, ' ')].filter(Boolean).join(' · '),
+              date: t.created_at,
+            })),
+            { label: 'View all', to: '/admin/state-support-dashboard?tab=tickets' },
+          )}
           scope={user?.assigned_state || 'Your state'}
           actions={[{ label: 'Overview', detail: 'Your state at a glance', to: '/admin/state-support-dashboard?tab=overview' }, { label: 'Migration Queue', detail: queue.length ? `${queue.length} in queue` : 'State migrations', badge: queue.length || undefined, to: '/admin/state-support-dashboard?tab=queue' }, { label: 'Property Requests', detail: 'Tenant requests', to: '/admin/state-support-dashboard?tab=property_requests' }, { label: 'Tickets', detail: tickets.length ? `${tickets.length} in inbox` : 'Support inbox', badge: tickets.length || undefined, to: '/admin/state-support-dashboard?tab=tickets' }]}
           alert={{ title: 'Support inbox for your state', body: tickets.length ? `${tickets.length} ticket${tickets.length === 1 ? '' : 's'} in the inbox waiting for attention.` : 'Open the support inbox for your state.', to: '/admin/state-support-dashboard?tab=tickets' }}
-          services={[{ label: 'Tenancy', description: 'Tenancy grace and refund enablement', to: '/admin/state-support-dashboard?tab=tenancy' }, { label: 'Escalations', description: 'Escalated cases needing senior action', to: '/admin/state-support-dashboard?tab=escalations' }, { label: 'Voice Desk', description: 'Voice support calls and follow-ups', to: '/admin/state-support-dashboard?tab=voice' }, { label: 'Lawyers', description: 'Lawyers covering your state', to: '/admin/state-support-dashboard?tab=lawyers' }, { label: 'Refresh', description: 'Reload the migration queue', onClick: loadQueue }, { label: 'Incoming Reviews', description: 'Reviews arriving into your state', onClick: () => setStage('incoming') }]}
+          services={[{ label: 'Refresh', description: 'Reload the migration queue', onClick: loadQueue }, { label: 'Incoming Reviews', description: 'Reviews arriving into your state', onClick: () => { setStage('incoming'); navigate('/admin/state-support-dashboard?tab=queue'); } }]}
           servicesViewAll={{ to: '/admin/state-support-dashboard?tab=tickets' }}
         />
                 <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
@@ -226,46 +260,9 @@ const StateSupportAdminDashboard = () => {
       <PropertyProtectionEntry />
       </section>
 
-      {activeTab === 'overview' && (stats.incomingPending > 0 || stats.outgoingPending > 0) && (
-        <section className="rounded-xl border-l-4 border-red-500 bg-red-50 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-red-800">
-                {stats.incomingPending + stats.outgoingPending} migration request action{stats.incomingPending + stats.outgoingPending === 1 ? '' : 's'} pending
-              </p>
-              <p className="mt-1 text-xs text-red-700">
-                Review pending outgoing and incoming stages to avoid escalation delays.
-              </p>
-            </div>
-            <Link
-              to="/admin/state-support-dashboard?tab=queue"
-              onClick={() => setStage('incoming')}
-              className="rounded-md bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700"
-            >
-              Review Pending
-            </Link>
-          </div>
-        </section>
-      )}
-
       {activeTab === 'overview' && (
       <>
       <CustomerSupportTicketReport />
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <article className="rounded-xl bg-white p-5 shadow">
-          <p className="text-xs uppercase tracking-wide text-gray-500">Visible Requests</p>
-          <p className="mt-2 text-2xl font-bold text-gray-900">{stats.total}</p>
-        </article>
-        <article className="rounded-xl bg-white p-5 shadow">
-          <p className="text-xs uppercase tracking-wide text-gray-500">Outgoing Pending</p>
-          <p className="mt-2 text-2xl font-bold text-gray-900">{stats.outgoingPending}</p>
-        </article>
-        <article className="rounded-xl bg-white p-5 shadow">
-          <p className="text-xs uppercase tracking-wide text-gray-500">Incoming Pending</p>
-          <p className="mt-2 text-2xl font-bold text-gray-900">{stats.incomingPending}</p>
-        </article>
-      </section>
-
             {/* Commission Withdrawal Banner */}
       <div className="mb-6">
         <CommissionWithdrawalBanner />
