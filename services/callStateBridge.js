@@ -15,6 +15,13 @@ const FIELDS = [
   "supportTier",
   "createdAt",
   "acceptedAt",
+  "answeredAt",
+  "endedAt",
+  "durationSeconds",
+  "callerDeviceId",
+  "receiverDeviceId",
+  "answeredByDeviceId",
+  "answeredBySocketId",
 ];
 const serialize = (call) =>
   Object.fromEntries(

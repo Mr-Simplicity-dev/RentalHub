@@ -81,6 +81,62 @@ const guestSocketAuthCleanup = setInterval(() => {
 if (typeof guestSocketAuthCleanup.unref === 'function') guestSocketAuthCleanup.unref();
 
 const toUserRoom = (userId) => `user:${userId}`;
+// Multi-device: every socket carries a stable deviceId (handshake auth, sent by
+// web/APK/iOS; legacy clients without one fall back to their socket id, which
+// still gives them a single-device claim for that connection).
+const sanitizeDeviceId = (value) => {
+  const id = String(value || '').trim().slice(0, 128);
+  return /^[A-Za-z0-9._:-]+$/.test(id) ? id : null;
+};
+const socketDeviceId = (socket) => socket.data?.deviceId || socket.id;
+const toDeviceRoom = (userId, deviceId) => `user:${userId}:device:${deviceId}`;
+// The device that may handle media/signaling for a participant: the initiating
+// device for the caller, the answering device for the receiver (null until answered).
+const ownerDeviceFor = (call, userId) => {
+  if (!call) return null;
+  if (Number(call.caller?.id) === Number(userId)) return call.callerDeviceId || null;
+  if (Number(call.receiver?.id) === Number(userId)) return call.answeredByDeviceId || call.receiverDeviceId || null;
+  return null;
+};
+// True when this socket is the owning device for its user on this call.
+// Calls created before device claims existed have no owner recorded: allow
+// (legacy behaviour) rather than breaking an in-flight call.
+const isOwnerSocket = (call, socket) => {
+  const owner = ownerDeviceFor(call, socket.user?.id);
+  if (!owner) return true;
+  return owner === socketDeviceId(socket);
+};
+const computeDurationSeconds = (answeredAt, endedAt) => {
+  const start = Date.parse(answeredAt || '');
+  const end = Date.parse(endedAt || '');
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0;
+  return Math.round((end - start) / 1000);
+};
+const buildCallRecord = (call, status, endedAt) => ({
+  callId: call.id,
+  status,
+  callType: call.callType,
+  propertyId: call.propertyId || null,
+  callerId: call.caller?.id || null,
+  receiverId: call.receiver?.id || null,
+  caller: call.caller,
+  receiver: call.receiver,
+  requestedAt: call.createdAt || null,
+  createdAt: call.createdAt || null,
+  answeredAt: call.acceptedAt || call.answeredAt || null,
+  startedAt: call.acceptedAt || call.answeredAt || null,
+  endedAt: endedAt || call.endedAt || null,
+  durationSeconds: call.durationSeconds ?? computeDurationSeconds(call.acceptedAt || call.answeredAt, endedAt || call.endedAt),
+});
+// Persisted record is broadcast to every device of both users so call history
+// is identical on web, APK and iOS without a refetch.
+const emitCallRecordUpdated = (io, call, status, endedAt) => {
+  const record = buildCallRecord(call, status, endedAt);
+  for (const id of new Set([call.caller?.id, call.receiver?.id].filter(Boolean))) {
+    io.to(toUserRoom(id)).emit('call:record-updated', record);
+  }
+  return record;
+};
 
 const getPublicUser = (user) => ({
   id: user.id,
@@ -541,6 +597,11 @@ const ensureCallHistorySchema = async () => {
     CREATE INDEX IF NOT EXISTS idx_call_sessions_call_type ON call_sessions(call_type);
     CREATE INDEX IF NOT EXISTS idx_call_sessions_status ON call_sessions(status);
     CREATE INDEX IF NOT EXISTS idx_call_sessions_requested_at ON call_sessions(requested_at DESC);
+    ALTER TABLE call_sessions ADD COLUMN IF NOT EXISTS answered_at TIMESTAMPTZ;
+    ALTER TABLE call_sessions ADD COLUMN IF NOT EXISTS duration_seconds INTEGER;
+    ALTER TABLE call_sessions ADD COLUMN IF NOT EXISTS caller_device_id VARCHAR(128);
+    ALTER TABLE call_sessions ADD COLUMN IF NOT EXISTS answered_by_device_id VARCHAR(128);
+    ALTER TABLE call_sessions ADD COLUMN IF NOT EXISTS answered_by_socket_id VARCHAR(128);
   `);
 
   callHistorySchemaReady = true;
@@ -620,7 +681,9 @@ const recordCallSession = async (call, status, timestamps = {}) => {
   try {
     await ensureCallHistorySchema();
     if (['accepted', 'rejected'].includes(status)) {
-      const changed = await db.query("UPDATE call_sessions SET status=$2, started_at=COALESCE($3,started_at), ended_at=COALESCE($4,ended_at), updated_at=NOW(), room_state=$5 WHERE id=$1 AND status='ringing' RETURNING id", [call.id, status, timestamps.startedAt || null, timestamps.endedAt || null, JSON.stringify(require('../../services/callStateBridge').serialize(call))]);
+      // Atomic claim: only the first device to move the session out of
+      // 'ringing' wins; every other device of that account loses the race here.
+      const changed = await db.query("UPDATE call_sessions SET status=$2, started_at=COALESCE($3,started_at), answered_at=COALESCE($3,answered_at), ended_at=COALESCE($4,ended_at), duration_seconds=COALESCE($6,duration_seconds), caller_device_id=COALESCE($7,caller_device_id), answered_by_device_id=COALESCE($8,answered_by_device_id), answered_by_socket_id=COALESCE($9,answered_by_socket_id), updated_at=NOW(), room_state=$5 WHERE id=$1 AND status='ringing' RETURNING id", [call.id, status, timestamps.startedAt || null, timestamps.endedAt || null, JSON.stringify(require('../../services/callStateBridge').serialize(call)), timestamps.durationSeconds ?? null, call.callerDeviceId || null, call.answeredByDeviceId || null, call.answeredBySocketId || null]);
       if (!changed.rows.length) return false;
       await db.query("SELECT pg_notify('rentalhub_call_state',$1)", [call.id]);
       return true;
@@ -637,13 +700,18 @@ const recordCallSession = async (call, status, timestamps = {}) => {
          support_tier,
          requested_at,
          started_at,
-         ended_at,dispute_id,protection_property_id
+         ended_at,dispute_id,protection_property_id,answered_at,duration_seconds,caller_device_id,answered_by_device_id,answered_by_socket_id
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,$12,$13)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,$12,$13,$14,$15,$16,$17,$18)
        ON CONFLICT (id) DO UPDATE SET
          status = EXCLUDED.status,
          started_at = COALESCE(EXCLUDED.started_at, call_sessions.started_at),
+         answered_at = COALESCE(EXCLUDED.answered_at, call_sessions.answered_at),
          ended_at = COALESCE(EXCLUDED.ended_at, call_sessions.ended_at),
+         duration_seconds = COALESCE(EXCLUDED.duration_seconds, call_sessions.duration_seconds),
+         caller_device_id = COALESCE(EXCLUDED.caller_device_id, call_sessions.caller_device_id),
+         answered_by_device_id = COALESCE(EXCLUDED.answered_by_device_id, call_sessions.answered_by_device_id),
+         answered_by_socket_id = COALESCE(EXCLUDED.answered_by_socket_id, call_sessions.answered_by_socket_id),
          updated_at = NOW()`,
       [
         call.id,
@@ -655,10 +723,15 @@ const recordCallSession = async (call, status, timestamps = {}) => {
         call.isSupport === true,
         call.supportTier || null,
         call.createdAt || new Date().toISOString(),
-        timestamps.startedAt || null,
+        timestamps.startedAt || call.acceptedAt || null,
         timestamps.endedAt || null,
         call.disputeId||null,
         call.protectionPropertyId||null,
+        call.acceptedAt || call.answeredAt || null,
+        timestamps.durationSeconds ?? call.durationSeconds ?? null,
+        call.callerDeviceId || null,
+        call.answeredByDeviceId || null,
+        call.answeredBySocketId || null,
       ]
     );
     await require('../../services/callStateBridge').getBridge().save(call);
@@ -801,6 +874,7 @@ const configureRealtimeSocket = (io) => {
 
       socket.user = await fetchSocketUser(token,socket.handshake?.auth?.sessionId);
       socket.data.callConference = socket.handshake?.auth?.callConference === 1;
+      socket.data.deviceId = sanitizeDeviceId(socket.handshake?.auth?.deviceId) || socket.id;
       return next();
     } catch (error) {
       return next(new Error(error.message || 'Socket authentication failed'));
@@ -813,6 +887,7 @@ const configureRealtimeSocket = (io) => {
     const wasOffline = addOnlineSocket(socket);
 
     socket.join(toUserRoom(user.id));
+    socket.join(toDeviceRoom(user.id, socketDeviceId(socket)));
     if (socket.data.callConference) {
       socket.join(conferenceRoom(user.id));
       const recoverConference = async () => {
@@ -1156,6 +1231,7 @@ const configureRealtimeSocket = (io) => {
           protectionPropertyId:caseContext?.protection_property_id||null,
           propertyTitle: caseContext?.title||payload.propertyTitle || '',
           status: 'ringing',
+          callerDeviceId: socketDeviceId(socket),
           createdAt: new Date().toISOString(),
         };
 
@@ -1177,6 +1253,7 @@ const configureRealtimeSocket = (io) => {
           emitCallEvent(io, currentCall, 'call:missed', {
             endedAt,
           });
+          emitCallRecordUpdated(io, currentCall, 'missed', endedAt);
         }, CALL_RING_TIMEOUT_MS);
 
         call.participants = normalizeRoomParticipants([
@@ -1288,6 +1365,7 @@ const configureRealtimeSocket = (io) => {
           status: 'ringing',
           isSupport: true,
           supportTier: target.tier,
+          callerDeviceId: socketDeviceId(socket),
           createdAt: new Date().toISOString(),
         };
 
@@ -1301,6 +1379,7 @@ const configureRealtimeSocket = (io) => {
           void recordCallSession(currentCall, 'missed', { endedAt });
           void notifyMissedCall(io, currentCall, endedAt);
           emitCallEvent(io, currentCall, 'call:missed', { endedAt });
+          emitCallRecordUpdated(io, currentCall, 'missed', endedAt);
         }, CALL_RING_TIMEOUT_MS);
 
         activeCalls.set(call.id, call);
@@ -1430,6 +1509,14 @@ const configureRealtimeSocket = (io) => {
       if (call?.status === 'accepted' && !isCallParticipant(call, user.id)) {
         return respondToConference(call, true, callback);
       }
+      if (call?.status === 'accepted' && Number(call.receiver.id) === Number(user.id) && !isOwnerSocket(call, socket)) {
+        // Another device of this account already answered: stop ringing here.
+        socket.emit('call:answered-elsewhere', { callId: call.id, acceptedAt: call.acceptedAt || null });
+        if (typeof callback === 'function') {
+          callback({ success: false, code: 'ANSWERED_ELSEWHERE', message: 'Answered on another device' });
+        }
+        return;
+      }
       if (!call || call.status !== 'ringing') {
         if (typeof callback === 'function') {
           callback({ success: false, message: 'Call is no longer available' });
@@ -1444,13 +1531,15 @@ const configureRealtimeSocket = (io) => {
         return;
       }
 
-      call = { ...call, status: 'accepted', acceptedAt: new Date().toISOString() };
+      call = { ...call, status: 'accepted', acceptedAt: new Date().toISOString(), answeredAt: new Date().toISOString(), answeredByDeviceId: socketDeviceId(socket), receiverDeviceId: socketDeviceId(socket), answeredBySocketId: socket.id };
+      call.answeredAt = call.acceptedAt;
       call.participants = ensureCallRoom(call)?.participants || call.participants || normalizeRoomParticipants([
         { id: call.caller.id, name: call.caller.full_name || call.caller.name || 'Caller', role: 'caller', status: 'connected' },
         { id: call.receiver.id, name: call.receiver.full_name || call.receiver.name || 'Receiver', role: 'receiver', status: 'connected' },
       ]);
       if (await recordCallSession(call, 'accepted', { startedAt: call.acceptedAt }) === false) {
-        if (typeof callback === 'function') callback({ success: false, message: 'This call has already changed. Please try again.' });
+        socket.emit('call:answered-elsewhere', { callId: call.id });
+        if (typeof callback === 'function') callback({ success: false, code: 'ANSWERED_ELSEWHERE', message: 'Answered on another device' });
         return;
       }
       clearCallTimer(call);
@@ -1464,11 +1553,20 @@ const configureRealtimeSocket = (io) => {
         },
       });
       await logVirtualTourAudit(call, 'VIRTUAL_TOUR_ACCEPTED', user.id);
-      emitCallEvent(io, call, 'call:accepted', { acceptedAt: call.acceptedAt });
+      // Only the initiating and answering devices enter the media call; every
+      // other device of both accounts stops ringing and stays passive.
+      const acceptedPayload = { ...buildSignalPayload(call, user.id), status: 'accepted', acceptedAt: call.acceptedAt, connectedAt: call.acceptedAt, participants: call.participants };
+      if (call.callerDeviceId) io.to(toDeviceRoom(call.caller.id, call.callerDeviceId)).emit('call:accepted', acceptedPayload);
+      else io.to(toUserRoom(call.caller.id)).emit('call:accepted', acceptedPayload);
+      socket.emit('call:accepted', acceptedPayload);
+      for (const id of [call.caller.id, call.receiver.id]) {
+        const owner = ownerDeviceFor(call, id);
+        if (owner) io.to(toUserRoom(id)).except(toDeviceRoom(id, owner)).emit('call:answered-elsewhere', { callId: call.id, acceptedAt: call.acceptedAt });
+      }
       emitCallRoomUpdate(io, call, { status: 'accepted', action: 'accept' });
 
       if (typeof callback === 'function') {
-        callback({ success: true, callId: call.id });
+        callback({ success: true, callId: call.id, acceptedAt: call.acceptedAt, connectedAt: call.acceptedAt });
       }
     });
 
@@ -1490,10 +1588,15 @@ const configureRealtimeSocket = (io) => {
         }
         return;
       }
+      if (call.status === 'accepted' && !isOwnerSocket(call, socket)) {
+        socket.emit('call:answered-elsewhere', { callId: call.id, acceptedAt: call.acceptedAt || null });
+        if (typeof callback === 'function') callback({ success: false, code: 'ANSWERED_ELSEWHERE', message: 'Answered on another device' });
+        return;
+      }
 
-      call = { ...call, status: 'rejected' };
+      call = { ...call, status: 'rejected', durationSeconds: 0 };
       const endedAt = new Date().toISOString();
-      if (await recordCallSession(call, 'rejected', { endedAt }) === false) {
+      if (await recordCallSession(call, 'rejected', { endedAt, durationSeconds: 0 }) === false) {
         if (typeof callback === 'function') callback({ success: false, message: 'This call has already changed.' });
         return;
       }
@@ -1505,6 +1608,7 @@ const configureRealtimeSocket = (io) => {
         endedAt,
         ...(declineMessage ? { declineMessage } : {}),
       });
+      emitCallRecordUpdated(io, call, 'rejected', endedAt);
 
       if (typeof callback === 'function') {
         callback({ success: true, callId: call.id });
@@ -1540,6 +1644,12 @@ const configureRealtimeSocket = (io) => {
         return;
       }
 
+      if (!isOwnerSocket(call, socket)) {
+        // Passive device of a participant: never end/interfere with the call
+        // being handled on the answering/initiating device.
+        if (typeof callback === 'function') callback({ success: false, code: 'ANSWERED_ELSEWHERE', message: 'This call is active on another device' });
+        return;
+      }
       clearCallTimer(call);
       const wasUnanswered = call.status === 'ringing' && !call.acceptedAt;
       const finalStatus = wasUnanswered ? 'missed' : 'ended';
@@ -1552,15 +1662,18 @@ const configureRealtimeSocket = (io) => {
           io.to(toUserRoom(person.id)).emit('call:ended', { callId: call.id });
         }
       }
-      await recordCallSession(call, finalStatus, { endedAt });
+      call.endedAt = endedAt;
+      call.durationSeconds = computeDurationSeconds(call.acceptedAt || call.answeredAt, endedAt);
+      await recordCallSession(call, finalStatus, { endedAt, startedAt: call.acceptedAt || null, durationSeconds: call.durationSeconds });
       if (wasUnanswered) {
         void notifyMissedCall(io, call, endedAt);
         await logVirtualTourAudit(call, 'VIRTUAL_TOUR_MISSED', user.id);
-        emitCallEvent(io, call, 'call:missed', { endedAt });
+        emitCallEvent(io, call, 'call:missed', { endedAt, durationSeconds: 0 });
       } else {
         await logVirtualTourAudit(call, 'VIRTUAL_TOUR_ENDED', user.id);
-        emitCallEvent(io, call, 'call:ended', { endedAt });
+        emitCallEvent(io, call, 'call:ended', { endedAt, acceptedAt: call.acceptedAt || null, durationSeconds: call.durationSeconds });
       }
+      emitCallRecordUpdated(io, call, finalStatus, endedAt);
 
       if (typeof callback === 'function') {
         callback({ success: true, callId: call.id });
@@ -1575,6 +1688,9 @@ const configureRealtimeSocket = (io) => {
         }
         if (!isCallParticipant(call, user.id) && !call.participants?.some((participant) => Number(participant.id) === Number(user.id))) {
           throw new Error('You are not a participant in this call');
+        }
+        if (isCallParticipant(call, user.id) && !isOwnerSocket(call, socket)) {
+          throw new Error('This call is active on another device');
         }
 
         const room = ensureCallRoom(call);
@@ -1880,7 +1996,7 @@ const configureRealtimeSocket = (io) => {
 
     let lastCallQualityAt=0;
     socket.on('call:quality',async(payload={},callback)=>{
-      const call=activeCalls.get(payload?.callId);const allowed=call?.status==='accepted'&&getOtherParticipantId(call,user.id);
+      const call=activeCalls.get(payload?.callId);const allowed=call?.status==='accepted'&&getOtherParticipantId(call,user.id)&&isOwnerSocket(call,socket);
       if(!allowed||Date.now()-lastCallQualityAt<20000){if(typeof callback==='function')callback({success:false});return;}
       lastCallQualityAt=Date.now();
       try{const recorded=await require('../../services/callCapacityService').recordSample(payload.callId,user.id,payload);if(typeof callback==='function')callback({success:recorded});}
@@ -1889,11 +2005,11 @@ const configureRealtimeSocket = (io) => {
     socket.on('call:signal:media-state', (payload = {}, callback) => {
       const call = activeCalls.get(payload.callId);
       const targetUserId = getOtherParticipantId(call, user.id);
-      if (!call || call.status !== 'accepted' || !targetUserId || !['camera', 'screen', 'off', 'hold'].includes(payload.mode)) {
+      if (!call || call.status !== 'accepted' || !targetUserId || !isOwnerSocket(call, socket) || !['camera', 'screen', 'off', 'hold'].includes(payload.mode)) {
         if (typeof callback === 'function') callback({ success: false, message: 'Cannot relay media state for this call' });
         return;
       }
-      io.to(toUserRoom(targetUserId)).emit('call:signal:media-state',
+      io.to(ownerDeviceFor(call, targetUserId) ? toDeviceRoom(targetUserId, ownerDeviceFor(call, targetUserId)) : toUserRoom(targetUserId)).emit('call:signal:media-state',
         buildSignalPayload(call, user.id, { mode: payload.mode }));
       if (typeof callback === 'function') callback({ success: true });
     });
@@ -1902,14 +2018,14 @@ const configureRealtimeSocket = (io) => {
       const call = activeCalls.get(payload.callId);
       const targetUserId = getOtherParticipantId(call, user.id);
 
-      if (!call || call.status !== 'accepted' || !targetUserId || !payload.description) {
+      if (!call || call.status !== 'accepted' || !targetUserId || !isOwnerSocket(call, socket) || !payload.description) {
         if (typeof callback === 'function') {
           callback({ success: false, message: 'Cannot relay offer for this call' });
         }
         return;
       }
 
-      io.to(toUserRoom(targetUserId)).emit(
+      io.to(ownerDeviceFor(call, targetUserId) ? toDeviceRoom(targetUserId, ownerDeviceFor(call, targetUserId)) : toUserRoom(targetUserId)).emit(
         'call:signal:offer',
         buildSignalPayload(call, user.id, { description: payload.description })
       );
@@ -1923,14 +2039,14 @@ const configureRealtimeSocket = (io) => {
       const call = activeCalls.get(payload.callId);
       const targetUserId = getOtherParticipantId(call, user.id);
 
-      if (!call || call.status !== 'accepted' || !targetUserId || !payload.description) {
+      if (!call || call.status !== 'accepted' || !targetUserId || !isOwnerSocket(call, socket) || !payload.description) {
         if (typeof callback === 'function') {
           callback({ success: false, message: 'Cannot relay answer for this call' });
         }
         return;
       }
 
-      io.to(toUserRoom(targetUserId)).emit(
+      io.to(ownerDeviceFor(call, targetUserId) ? toDeviceRoom(targetUserId, ownerDeviceFor(call, targetUserId)) : toUserRoom(targetUserId)).emit(
         'call:signal:answer',
         buildSignalPayload(call, user.id, { description: payload.description })
       );
@@ -1944,14 +2060,14 @@ const configureRealtimeSocket = (io) => {
       const call = activeCalls.get(payload.callId);
       const targetUserId = getOtherParticipantId(call, user.id);
 
-      if (!call || !isCallParticipant(call, user.id) || !targetUserId || !payload.candidate) {
+      if (!call || !isCallParticipant(call, user.id) || !targetUserId || !isOwnerSocket(call, socket) || !payload.candidate) {
         if (typeof callback === 'function') {
           callback({ success: false, message: 'Cannot relay ICE candidate for this call' });
         }
         return;
       }
 
-      io.to(toUserRoom(targetUserId)).emit(
+      io.to(ownerDeviceFor(call, targetUserId) ? toDeviceRoom(targetUserId, ownerDeviceFor(call, targetUserId)) : toUserRoom(targetUserId)).emit(
         'call:signal:ice-candidate',
         buildSignalPayload(call, user.id, { candidate: payload.candidate })
       );
@@ -2058,6 +2174,10 @@ const configureRealtimeSocket = (io) => {
 };
 
 module.exports = Object.assign(configureRealtimeSocket, {
+  sanitizeDeviceId,
+  ownerDeviceFor,
+  computeDurationSeconds,
+  buildCallRecord,
   addParticipantToRoom,
   removeParticipantFromRoom,
   transferCallHost,

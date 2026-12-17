@@ -22,6 +22,21 @@ import { createConferencePeers, conferencePeerIds } from '../utils/callConferenc
 
 export const SocketContext = createContext(null);
 
+// Stable per-browser device id so the server can claim a call for exactly one
+// device of an account (web vs APK vs iOS) and keep the others passive.
+export const getCallDeviceId = () => {
+  try {
+    let id = window.localStorage.getItem('rentalhub:deviceId');
+    if (!id) {
+      id = window.crypto?.randomUUID ? window.crypto.randomUUID() : `web-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      window.localStorage.setItem('rentalhub:deviceId', id);
+    }
+    return id;
+  } catch {
+    return 'web-ephemeral';
+  }
+};
+
 const getSocketUrl = () => {
   const configured =
     process.env.REACT_APP_SOCKET_URL ||
@@ -61,6 +76,11 @@ export const SocketProvider = ({ children }) => {
   }, [incomingCall?.callId, socket, connected]);
   const [activeCallNotice, setActiveCallNotice] = useState(null);
   const [activeMediaCall, setActiveMediaCall] = useState(null);
+  const [callConnectedAt, setCallConnectedAt] = useState(null);
+  const [passiveCall, setPassiveCall] = useState(null);
+  const [lastCallRecord, setLastCallRecord] = useState(null);
+  const passiveCallRef = useRef(null);
+  passiveCallRef.current = passiveCall;
   const [mediaCallStatus, setMediaCallStatus] = useState('idle');
   const [callQuality,setCallQuality]=useState(null);
   const qualityRef=useRef(null);
@@ -121,6 +141,7 @@ export const SocketProvider = ({ children }) => {
     setRemoteStream(null);
     setRemoteMediaMode(null);
     setActiveMediaCall(null);
+    setCallConnectedAt(null);
     setMediaCallStatus('idle');
     setMicrophoneEnabled(true);
     setCameraEnabled(false);
@@ -432,13 +453,13 @@ export const SocketProvider = ({ children }) => {
     if (!token) return undefined;
 
     const nextSocket = io(getSocketUrl(), {
-      auth: { token, sessionId:getWebSessionId(), callConference: 1 },
+      auth: { token, sessionId:getWebSessionId(), callConference: 1, deviceId: getCallDeviceId() },
       withCredentials: true,
       transports: ['websocket'],
     });
 
     let disposed=false,recovering=false;
-    const reauthenticate=()=>{if(disposed||!getAuthToken())return;nextSocket.auth={token:getAuthToken(),sessionId:getWebSessionId(),callConference:1};nextSocket.disconnect();nextSocket.connect();};
+    const reauthenticate=()=>{if(disposed||!getAuthToken())return;nextSocket.auth={token:getAuthToken(),sessionId:getWebSessionId(),callConference:1,deviceId:getCallDeviceId()};nextSocket.disconnect();nextSocket.connect();};
     const recover=async()=>{if(disposed||recovering)return;recovering=true;try{await api.get('/auth/me');reauthenticate();}catch{}finally{recovering=false;}};
     window.addEventListener('rentalhub:access-token-changed',reauthenticate);
     nextSocket.on('connect_error',error=>{if(/token|session|authentication/i.test(error.message||''))void recover();});
@@ -475,6 +496,7 @@ export const SocketProvider = ({ children }) => {
     });
 
     nextSocket.on('call:incoming', (call) => {
+      if (passiveCallRef.current?.callId === call.callId) return;
       if (call.roomInvite && (activeMediaCallRef.current || Number(call.expiresAt) <= Date.now())) return;
       setIncomingCall(call);
       if (call.isSupport) {
@@ -498,8 +520,11 @@ export const SocketProvider = ({ children }) => {
     });
 
     nextSocket.on('call:accepted', (call) => {
+      if (passiveCallRef.current?.callId === call.callId) return;
+      setPassiveCall(null);
       setIncomingCall(null);
       setOutgoingCall(null);
+      setCallConnectedAt(call.connectedAt || call.acceptedAt || new Date().toISOString());
       if (['audio', 'video', 'virtual_tour'].includes(call.callType)) {
         const initiator = !call.roomGuest && Number(call.caller?.id) === Number(user.id);
         beginMediaCall(call, { initiator, activeSocket: nextSocket });
@@ -515,6 +540,7 @@ export const SocketProvider = ({ children }) => {
     });
 
     nextSocket.on('call:rejected', (call) => {
+      if (passiveCallRef.current?.callId === call.callId) setPassiveCall(null);
       setIncomingCall(null);
       setOutgoingCall(null);
       setActiveCallNotice(null);
@@ -523,6 +549,7 @@ export const SocketProvider = ({ children }) => {
     });
 
     nextSocket.on('call:missed', (call) => {
+      if (passiveCallRef.current?.callId === call.callId) setPassiveCall(null);
       const outgoing = outgoingCallRef.current?.callId === call.callId ? outgoingCallRef.current : null;
       setIncomingCall(null);
       setOutgoingCall(null);
@@ -534,6 +561,7 @@ export const SocketProvider = ({ children }) => {
     });
 
     nextSocket.on('call:ended', (call = {}) => {
+      if (passiveCallRef.current?.callId === call.callId) setPassiveCall(null);
       if (call.callId && activeMediaCallRef.current && activeMediaCallRef.current.callId !== call.callId) return;
       setIncomingCall(null);
       setOutgoingCall(null);
@@ -542,10 +570,28 @@ export const SocketProvider = ({ children }) => {
       toast.info('Call ended');
     });
 
+    nextSocket.on('call:answered-elsewhere', (call = {}) => {
+      // Answered/initiated on another device of this account: stop ringing,
+      // stay passive — no media, no signaling from this device.
+      setIncomingCall(current => current?.callId === call.callId ? null : current);
+      setOutgoingCall(current => current?.callId === call.callId ? null : current);
+      if (activeMediaCallRef.current?.callId !== call.callId) {
+        setPassiveCall({ callId: call.callId, acceptedAt: call.acceptedAt || null });
+        toast.info('Call answered on another device');
+      }
+    });
+
+    nextSocket.on('call:record-updated', (record = {}) => {
+      setLastCallRecord(record);
+      if (passiveCallRef.current?.callId === record.callId) setPassiveCall(null);
+      try { window.dispatchEvent(new CustomEvent('rentalhub:call-record-updated', { detail: record })); } catch {}
+    });
+
     nextSocket.on('call:conference:invite-expired', ({ callId, expiresAt } = {}) => {
       setIncomingCall(current => current?.roomInvite && current.callId === callId && (!expiresAt || current.expiresAt === expiresAt) ? null : current);
     });
     nextSocket.on('call:conference:state', room => {
+      if (passiveCallRef.current?.callId === room.callId) return;
       if (activeMediaCallRef.current?.callId !== room.callId || !additionalPeers.current) return;
       setActiveMediaCall(current => current?.callId === room.callId ? { ...current, participants: room.people } : current);
       void additionalPeers.current.sync(conferencePeerIds(room, user.id), user.id).catch(() => {});
@@ -556,6 +602,8 @@ export const SocketProvider = ({ children }) => {
     });
 
     nextSocket.on('call:room:updated', (room = {}) => {
+      if (passiveCallRef.current?.callId === room.callId) return;
+      if (!activeMediaCallRef.current || activeMediaCallRef.current.callId !== room.callId) return;
       setActiveMediaCall((current) => {
         const merged = {
           ...(current || {}),
@@ -580,9 +628,9 @@ export const SocketProvider = ({ children }) => {
 
     nextSocket.on('call:signal:offer', async (payload) => {
       try {
-        const call = activeMediaCallRef.current?.callId === payload.callId
-          ? activeMediaCallRef.current
-          : payload;
+        if (passiveCallRef.current?.callId === payload.callId) return;
+        if (activeMediaCallRef.current?.callId !== payload.callId) return;
+        const call = activeMediaCallRef.current;
         const peer = await beginMediaCall(call, {
           initiator: false,
           activeSocket: nextSocket,
@@ -687,7 +735,7 @@ export const SocketProvider = ({ children }) => {
         return;
       }
 
-      socket.timeout(8000).emit('call:invite', payload, (error, response) => {
+      socket.timeout(8000).emit('call:invite', { ...payload, deviceId: getCallDeviceId() }, (error, response) => {
         if (error || !response?.success) {
           toast.error(response?.message || 'Could not send call notification');
           resolve({ success: false, message: response?.message });
@@ -818,7 +866,7 @@ export const SocketProvider = ({ children }) => {
         return;
       }
 
-      socket.timeout(5000).emit('call:accept', { callId }, (error, response) => {
+      socket.timeout(5000).emit('call:accept', { callId, deviceId: getCallDeviceId() }, (error, response) => {
         if (error || !response?.success) {
           toast.error(response?.message || 'Could not accept call');
           resolve({ success: false });
@@ -880,6 +928,9 @@ export const SocketProvider = ({ children }) => {
       outgoingCall,
       activeCallNotice,
       activeMediaCall,
+      callConnectedAt,
+      passiveCall,
+      lastCallRecord,
       activeAudioCall: activeMediaCall,
       mediaCallStatus,
       audioCallStatus: mediaCallStatus,
@@ -912,6 +963,9 @@ export const SocketProvider = ({ children }) => {
       outgoingCall,
       activeCallNotice,
       activeMediaCall,
+      callConnectedAt,
+      passiveCall,
+      lastCallRecord,
       mediaCallStatus,
       microphoneEnabled,
       cameraEnabled,
@@ -956,6 +1010,7 @@ export const SocketProvider = ({ children }) => {
           'financial_admin', 'super_lawyer', 'super_fumigation_admin', 'super_transportation_admin'].includes(user?.user_type)}
         onSearchParticipants={searchCallParticipants}
         status={mediaCallStatus}
+        connectedAt={callConnectedAt}
         callQuality={callQuality}
         microphoneEnabled={microphoneEnabled}
         cameraEnabled={cameraEnabled}

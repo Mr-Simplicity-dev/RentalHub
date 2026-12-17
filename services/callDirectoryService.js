@@ -790,6 +790,8 @@ const getCallHistory = async (caller, filters = {}, db, isUserOnline) => {
          cs.requested_at,
          cs.started_at,
          cs.ended_at,
+         to_jsonb(cs)->>'answered_at' AS answered_at,
+         (to_jsonb(cs)->>'duration_seconds')::int AS stored_duration_seconds,
          cu.full_name AS caller_name,
          cu.user_type AS caller_user_type,
          cu.assigned_state AS caller_state,
@@ -847,7 +849,7 @@ const getCallHistory = async (caller, filters = {}, db, isUserOnline) => {
 
       const status = String(row.status || 'ended').toLowerCase();
       const isMissed = status === 'missed';
-      const durationSeconds = computeCallDurationSeconds(row.started_at, row.ended_at);
+      const durationSeconds = Number.isFinite(Number(row.stored_duration_seconds)) && row.stored_duration_seconds !== null && row.stored_duration_seconds !== undefined ? Number(row.stored_duration_seconds) : computeCallDurationSeconds(row.answered_at || row.started_at, row.ended_at);
 
       records.push({
         id: row.id,
@@ -861,6 +863,7 @@ const getCallHistory = async (caller, filters = {}, db, isUserOnline) => {
         property_id: row.property_id || null,
         requested_at: row.requested_at,
         started_at: row.started_at || null,
+        answered_at: row.answered_at || row.started_at || null,
         ended_at: row.ended_at || null,
         duration_seconds: durationSeconds,
         caller: {

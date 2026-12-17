@@ -35,6 +35,7 @@ const AudioCallPanel = ({
   canSearchParticipants,
   onSearchParticipants,
   status,
+  connectedAt,
   callQuality,
   microphoneEnabled,
   cameraEnabled,
@@ -59,6 +60,20 @@ const AudioCallPanel = ({
   const [showAddParticipant, setShowAddParticipant] = useState(false);
   const [participantUserId, setParticipantUserId] = useState('');
   const [maximized, setMaximized] = useState(false);
+  // Timer counts from pickup (server acceptedAt/connectedAt), not from ringing.
+  const connectedAtMs = connectedAt ? Date.parse(connectedAt) : (call?.connectedAt ? Date.parse(call.connectedAt) : (call?.acceptedAt ? Date.parse(call.acceptedAt) : null));
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (!connectedAtMs) return undefined;
+    setNowMs(Date.now());
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [connectedAtMs, call?.callId]);
+  const elapsedSeconds = connectedAtMs ? Math.max(0, Math.floor((nowMs - connectedAtMs) / 1000)) : 0;
+  const elapsedLabel = [Math.floor(elapsedSeconds / 3600), Math.floor((elapsedSeconds % 3600) / 60), elapsedSeconds % 60]
+    .filter((value, index) => index > 0 || value > 0)
+    .map((value) => String(value).padStart(2, '0'))
+    .join(':');
 
   const statusText = {
     requesting_microphone: t('audio_call.requesting_microphone', 'Requesting microphone access'),
@@ -151,6 +166,7 @@ const AudioCallPanel = ({
             {callOnHold ? t('audio_call.on_hold', 'Call on hold') : statusText[status] ||
               t('audio_call.preparing_call', 'Preparing {{label}} call', { label: mediaLabel.toLowerCase() })}
           </p>
+          {connectedAtMs ? <p className="mt-0.5 text-xs font-medium tabular-nums text-gray-700" role="timer" aria-label={t('audio_call.duration', 'Call duration {{duration}}', { duration: elapsedLabel })}>{elapsedLabel}</p> : null}
           {callQuality?.poor && cameraEnabled && <p role="status" className="text-xs text-amber-700">{t('audio_call.weak_connection','Weak connection. Turn off your camera for clearer audio.')}</p>}
         </div>
         {isVideoCall && <button type="button" aria-pressed={expanded}
