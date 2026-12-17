@@ -34,9 +34,10 @@ router.get('/', authenticate, async (req, res) => {
   const results = [];
   const push = (type, rows, map) => rows.forEach((r) => results.push({ type, ...map(r) }));
 
+  const section = async (name, fn) => { try { await fn(); } catch (e) { console.error(`[globalSearch] ${name} failed:`, e.message); } };
   try {
     // Properties
-    {
+    await section('properties', async () => {
       const params = [like];
       let where = `(p.title ILIKE $1 OR p.city ILIKE $1 OR p.area ILIKE $1 OR p.full_address ILIKE $1 OR CAST(p.id AS TEXT) = $2)`;
       params.push(q);
@@ -50,10 +51,10 @@ router.get('/', authenticate, async (req, res) => {
         subtitle: [r.area, r.city, r.state_name].filter(Boolean).join(', '),
         path: scope.kind === 'all' || scope.kind === 'area' ? `/admin/properties/${r.id}` : `/properties/${r.id}`,
       }));
-    }
+    });
 
     // Users / tenants (admin scopes only; never expose sensitive fields)
-    if (scope.kind === 'all' || scope.kind === 'area') {
+    if (scope.kind === 'all' || scope.kind === 'area') await section('users', async () => {
       const params = [like, q];
       let where = `(full_name ILIKE $1 OR email ILIKE $1 OR phone ILIKE $1 OR CAST(id AS TEXT) = $2) AND deleted_at IS NULL`;
       if (scope.kind === 'area' && scope.state) { params.push(scope.state); where += ` AND (assigned_state ILIKE $${params.length} OR assigned_city ILIKE $${params.length})`; }
@@ -64,10 +65,10 @@ router.get('/', authenticate, async (req, res) => {
         subtitle: `${String(r.user_type || '').replace(/_/g, ' ')} · ${r.email || ''}`,
         path: `/admin/users/${r.id}`,
       }));
-    }
+    });
 
     // Payments (own for non-admins, all/area for admins)
-    {
+    await section('payments', async () => {
       const params = [like, q];
       let where = `(pay.transaction_reference ILIKE $1 OR CAST(pay.id AS TEXT) = $2 OR CAST(pay.amount AS TEXT) = $2)`;
       if (scope.kind === 'self' || scope.kind === 'owner') { params.push(uid); where += ` AND pay.user_id = $${params.length}`; }
@@ -79,10 +80,10 @@ router.get('/', authenticate, async (req, res) => {
         subtitle: `${r.payment_status || ''} ${r.transaction_reference || ''}`.trim(),
         path: scope.kind === 'all' || scope.kind === 'area' ? '/admin/ledger' : '/payment-history',
       }));
-    }
+    });
 
     // Applications
-    {
+    await section('applications', async () => {
       const params = [like, q];
       let where = `(p.title ILIKE $1 OR CAST(a.id AS TEXT) = $2 OR a.status ILIKE $1)`;
       if (scope.kind === 'self') { params.push(uid); where += ` AND a.tenant_id = $${params.length}`; }
@@ -95,7 +96,7 @@ router.get('/', authenticate, async (req, res) => {
         subtitle: r.status || '',
         path: scope.kind === 'all' || scope.kind === 'area' ? `/admin/applications/${r.id}` : '/applications',
       }));
-    }
+    });
 
     return res.json({ success: true, data: { results: results.slice(0, 20) } });
   } catch (error) {
