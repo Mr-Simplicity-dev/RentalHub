@@ -202,13 +202,10 @@ const AdminLayoutContent = () => {
     scrollDashboardToTarget(location.hash, mainContentRef.current);
   }, [location.hash, location.pathname, location.search]);
 
-  // One header search for the entire dashboard: global records + menu filter.
+  // One header search for the entire dashboard: global records only.
+  // Typing must never hide sidebar navigation links.
   useEffect(() => {
     const query = navSearchQuery.trim().toLowerCase();
-    sidebarRef.current?.querySelectorAll('a').forEach((link) => {
-      if (link.getAttribute('aria-label') === 'RentalHub home') return;
-      link.style.display = !query || link.textContent.toLowerCase().includes(query) ? '' : 'none';
-    });
     if (query.length < 2) { setGlobalResults([]); setSearchOpen(false); return undefined; }
     setSearchLoading(true);
     const timer = setTimeout(async () => {
@@ -561,8 +558,8 @@ const AdminLayoutContent = () => {
   );
   const settingsNavLink = (
     <NavLink to={`${shellBase}/profile`} className={navItem} data-tour-id="sidebar-settings">
-      <FaCog className="mr-3 shrink-0" />
-      Settings
+      <FaUserCircle className="mr-3 shrink-0" />
+      Profile
     </NavLink>
   );
 
@@ -817,12 +814,12 @@ const AdminLayoutContent = () => {
 
                 <NavLink to="/super-admin?tab=bank_transfers" className={() => superAdminNavItem('bank_transfers')}>
                   <FaCreditCard className="mr-3 shrink-0" />
-                  Payments
+                  Bank Transfers
                 </NavLink>
 
                 <NavLink to="/super-admin/fumigation-cleaning" className={() => superAdminNavItem('fumigation-cleaning')}>
-                  <FaTools className="mr-3 shrink-0" />
-                  Maintenance
+                  <FaSprayCan className="mr-3 shrink-0" />
+                  Fumigation & Cleaning
                 </NavLink>
 
                 {messagesNavLink}
@@ -834,7 +831,7 @@ const AdminLayoutContent = () => {
 
                 <NavLink to="/super-admin?tab=flags" className={() => superAdminNavItem('flags')}>
                   <FaCog className="mr-3 shrink-0" />
-                  Settings
+                  Flags
                 </NavLink>
               </div>
               <p className="px-4 pb-1 pt-5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">More tools</p>
@@ -1080,12 +1077,12 @@ const AdminLayoutContent = () => {
 
                 <NavLink to="/admin?tab=transactions" className={() => stateOpsNavItem('transactions')}>
                   <FaCreditCard className="mr-3 shrink-0" />
-                  Payments
+                  Transactions
                 </NavLink>
 
                 <NavLink to="/admin/transportation/state" className={navItem}>
-                  <FaTools className="mr-3 shrink-0" />
-                  Maintenance
+                  <FaTruck className="mr-3 shrink-0" />
+                  Transportation
                 </NavLink>
 
                 {messagesNavLink}
@@ -1134,8 +1131,8 @@ const AdminLayoutContent = () => {
                 </NavLink>
                 {/* No payments destination exists for zonal admin; omitted rather than mislabelled. */}
                 <NavLink to="/admin/transportation/zonal" className={navItem}>
-                  <FaTools className="mr-3 shrink-0" />
-                  Maintenance
+                  <FaTruck className="mr-3 shrink-0" />
+                  Transportation
                 </NavLink>
                 {messagesNavLink}
                 <NavLink to="/admin/applications" className={navItem}>
@@ -1236,7 +1233,7 @@ const AdminLayoutContent = () => {
 
               <NavLink to="/admin/ledger" className={navItem} data-tour-id="sidebar-ledger-integrity">
                 <FaCreditCard className="mr-3 shrink-0" />
-                Payments
+                Ledger
                 {!ledgerIntegrity && (
                   <span className="ml-auto bg-red-600 text-white text-xs px-2 py-0.5 rounded-full animate-pulse">
                     !
@@ -1245,8 +1242,8 @@ const AdminLayoutContent = () => {
               </NavLink>
 
               <NavLink to="/admin/fumigation-cleaning" className={navItem} data-tour-id="sidebar-fumigation">
-                <FaTools className="mr-3 shrink-0" />
-                Maintenance
+                <FaSprayCan className="mr-3 shrink-0" />
+                Fumigation & Cleaning
               </NavLink>
 
               {messagesNavLink}
@@ -1772,9 +1769,12 @@ const AdminLayoutContent = () => {
             className="relative min-w-[150px] flex-1 max-w-xl"
             onSubmit={(event) => {
               event.preventDefault();
-              const firstMatch = [...(sidebarRef.current?.querySelectorAll('a') || [])]
-                .find((link) => link.style.display !== 'none' && link.getAttribute('aria-label') !== 'RentalHub home');
-              if (navSearchQuery.trim() && firstMatch) firstMatch.click();
+              const topResult = globalResults[0];
+              if (navSearchQuery.trim() && topResult?.path) {
+                setSearchOpen(false);
+                setNavSearchQuery('');
+                navigate(topResult.path);
+              }
             }}
           >
             <FaSearch aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400" />

@@ -9,25 +9,32 @@ import OnlineStatusBadge from "../calls/OnlineStatusBadge";
 const ROLE_TABS = [
   { id: "all", label: "All Users" },
   { id: "admin", label: "Admins" },
-  { id: "manager", label: "Managers" },
+  { id: "landlord", label: "Landlords" },
   { id: "agent", label: "Agents" },
-  { id: "viewer", label: "Viewers" },
+  { id: "tenant", label: "Tenants" },
 ];
 
-// Mockup role groups mapped onto real RentalHub user types.
+// Real RentalHub user types, labelled as what they are. Types outside the
+// tabs (e.g. lawyer) still appear under All Users with their real label.
 const roleGroup = (u) => {
   const t = String(u?.user_type || "").toLowerCase();
   if (t.includes("admin")) return "admin";
+  if (t === "landlord") return "landlord";
   if (t === "agent" || t === "marketing_agent") return "agent";
-  if (t === "tenant") return "viewer";
-  return "manager"; // landlord, lawyer and other staff/manager types
+  if (t === "tenant") return "tenant";
+  return "other";
 };
-const ROLE_LABEL = { admin: "Admin", manager: "Manager", agent: "Agent", viewer: "Viewer" };
+const roleLabel = (u) => {
+  const t = String(u?.user_type || "").trim().toLowerCase();
+  if (!t) return "User";
+  return t.replace(/_/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase());
+};
 const ROLE_PILL = {
   admin: "bg-blue-50 text-blue-700",
-  manager: "bg-teal-50 text-teal-700",
+  landlord: "bg-teal-50 text-teal-700",
   agent: "bg-sky-50 text-sky-700",
-  viewer: "bg-slate-100 text-slate-600",
+  tenant: "bg-slate-100 text-slate-600",
+  other: "bg-amber-50 text-amber-700",
 };
 const AVATAR_BG = ["bg-teal-600","bg-orange-500","bg-sky-600","bg-emerald-600","bg-rose-500","bg-indigo-500","bg-amber-600","bg-cyan-700"];
 const userStatus = (u) => (!u.is_active ? "suspended" : u.approval_status === "pending" ? "invited" : "active");
@@ -85,7 +92,7 @@ const UsersTab = ({
   });
   const [accountActionError, setAccountActionError] = useState("");
   const [accountActionBusy, setAccountActionBusy] = useState(false);
-  const [roleTab, setRoleTab] = useState(() => { const t = new URLSearchParams(window.location.search).get("user_type"); return ({tenant:"viewer",landlord:"manager",agent:"agent",admin:"admin",viewer:"viewer",manager:"manager"})[t] || "all"; });
+  const [roleTab, setRoleTab] = useState(() => { const t = new URLSearchParams(window.location.search).get("user_type"); return ({tenant:"tenant",landlord:"landlord",agent:"agent",admin:"admin",viewer:"tenant",manager:"landlord"})[t] || "all"; });
   const [statusFilter, setStatusFilter] = useState("all");
   const [verifiedFilter, setVerifiedFilter] = useState("all");
   const [page, setPage] = useState(1);
@@ -196,7 +203,7 @@ const UsersTab = ({
   const baseUsers = useMemo(() => users || [], [users]);
 
   const roleCounts = useMemo(() => {
-    const counts = { all: baseUsers.length, admin: 0, manager: 0, agent: 0, viewer: 0 };
+    const counts = { all: baseUsers.length, admin: 0, landlord: 0, agent: 0, tenant: 0, other: 0 };
     baseUsers.forEach((u) => { counts[roleGroup(u)] += 1; });
     return counts;
   }, [baseUsers]);
@@ -376,9 +383,9 @@ const UsersTab = ({
         <select value={roleTab} onChange={(event) => setRoleTab(event.target.value)} aria-label="All Roles" className="input w-auto rounded-lg">
           <option value="all">All Roles</option>
           <option value="admin">Admins</option>
-          <option value="manager">Managers</option>
+          <option value="landlord">Landlords</option>
           <option value="agent">Agents</option>
-          <option value="viewer">Viewers</option>
+          <option value="tenant">Tenants</option>
         </select>
         <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="All Status" className="input w-auto rounded-lg">
           <option value="all">All Status</option>
@@ -496,7 +503,7 @@ const UsersTab = ({
                 </td>
                 <td className="px-4 py-3">
                   <span title={String(u.user_type || "").replace(/_/g, " ")} className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${ROLE_PILL[group]}`}>
-                    <span className="h-1.5 w-1.5 rounded-full bg-current" />{ROLE_LABEL[group]}
+                    <span className="h-1.5 w-1.5 rounded-full bg-current" />{roleLabel(u)}
                   </span>
                 </td>
                 <td className="px-4 py-3">
@@ -505,7 +512,7 @@ const UsersTab = ({
                   </span>
                 </td>
                 <td className="px-4 py-3 text-slate-700">
-                  {u.user_type === "super_admin" ? `All (${u.total_properties_count ?? 0})` : group === "viewer" ? "—" : (u.properties_count ?? 0)}
+                  {u.user_type === "super_admin" ? `All (${u.total_properties_count ?? 0})` : group === "tenant" ? "—" : (u.properties_count ?? 0)}
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap text-slate-600">{fmtDate(u.created_at)}</td>
                 <td className="px-4 py-3 whitespace-nowrap text-slate-600">{timeAgo(u.last_active_at)}</td>

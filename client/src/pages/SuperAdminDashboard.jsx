@@ -1529,12 +1529,7 @@ function SuperAdminDashboardContent() {
 
       {tab === "overview" && (
 
-          <ModerationOverview
-            reports={reports}
-            verifications={verifications}
-            fraud={fraud}
-            loadTab={loadTab}
-          />
+          <ModerationOverview reports={reports} />
 
         )}
 
