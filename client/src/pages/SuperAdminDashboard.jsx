@@ -296,7 +296,6 @@ function SuperAdminDashboardContent() {
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [selectedProps, setSelectedProps] = useState([]);
   const [userLookup, setUserLookup] = useState("");
-  const [usersPage, setUsersPage] = useState(1);
   const [propertiesPage, setPropertiesPage] = useState(1);
   const [propertiesTotal, setPropertiesTotal] = useState(0);
   const [reportsPage, setReportsPage] = useState(1);
@@ -884,6 +883,20 @@ function SuperAdminDashboardContent() {
     }
   };
 
+  // Overview hero, stat cards, chart and recent activity use the same
+  // real analytics / logs / counts as their tabs — load them on overview
+  // too (allSettled: one failing source hides only its own panel).
+  const loadOverview = useCallback(async () => {
+    await Promise.allSettled([
+      loadAnalytics(),
+      loadLogs(),
+      loadProperties(1),
+      loadReports(),
+      loadFraud(),
+      loadVerifications(1),
+    ]);
+  }, [loadAnalytics, loadLogs, loadProperties, loadReports, loadFraud, loadVerifications]);
+
   const loadTab = useCallback((name) => {
   if (!tabs.includes(name)) return;
   skipUrlSyncRef.current = true;
@@ -896,6 +909,7 @@ function SuperAdminDashboardContent() {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
   }, 0);
 
+  if (name === "overview") guardedLoad(loadOverview, "Failed loading overview");
   if (name === "users") guardedLoad(loadUsers, "Failed loading users");
   if (name === "properties") guardedLoad(loadProperties, "Failed loading properties");
   if (name === "logs") guardedLoad(loadLogs, "Failed loading logs");
@@ -908,6 +922,7 @@ function SuperAdminDashboardContent() {
 
 }, [
   guardedLoad,
+  loadOverview,
   loadUsers,
   loadProperties,
   loadLogs,
@@ -1174,8 +1189,6 @@ function SuperAdminDashboardContent() {
     }
   }, [searchParams, tab, loadTab]);
 
-  const usersTotalPages = getTotalPages(users.length, PAGE_LIMITS.users);
-  const pagedUsers = getPageSlice(users, usersPage, PAGE_LIMITS.users);
 
   const propertiesTotalPages = getTotalPages(
     propertiesTotal,
@@ -1188,6 +1201,52 @@ function SuperAdminDashboardContent() {
 
   const logsTotalPages = getTotalPages(logs.length, PAGE_LIMITS.logs);
   const pagedLogs = getPageSlice(logs, logsPage, PAGE_LIMITS.logs);
+
+  // Mockup hero data — real values only. Analytics carries no revenue
+  // series today, so the chart uses its user-growth series (titled as
+  // such) and only becomes a revenue chart if the API returns one.
+  const greetingHour = new Date().getHours();
+  const greeting = greetingHour < 12 ? "Good morning" : greetingHour < 17 ? "Good afternoon" : "Good evening";
+  const firstName = String(user?.full_name || "").trim().split(/\s+/)[0];
+  const heroTitle = firstName ? `${greeting}, ${firstName}` : "National Admin Control Center";
+  const totalUsersByRole = (analytics?.usersByRole || []).reduce((sum, r) => sum + (Number(r.count) || 0), 0);
+  const pendingReportsCount = reports.filter((r) => r.status === "pending").length;
+  const revenueSeries = analytics?.revenueByMonth || analytics?.monthlyRevenue || analytics?.revenueGrowth || analytics?.revenue_trends || null;
+  const overviewChart = Array.isArray(revenueSeries) && revenueSeries.length
+    ? {
+        title: "Revenue",
+        subtitle: "Platform revenue by month",
+        data: revenueSeries.map((d) => ({ label: d.month || d.label || d.period || "", value: Number(d.revenue ?? d.amount ?? d.total ?? d.value) })),
+        formatValue: (v) => formatCurrency(v),
+      }
+    : (analytics?.userGrowth || []).length
+      ? {
+          title: "User growth",
+          subtitle: "Registered users by month, from platform analytics",
+          data: analytics.userGrowth.map((d) => ({ label: d.month || d.label || "", value: Number(d.users ?? d.count ?? d.value) })),
+        }
+      : null;
+  const overviewActivity = {
+    title: "Recent activity",
+    viewAll: { label: "View All", onClick: () => loadTab("logs") },
+    items: logs.slice(0, 6).map((l) => ({
+      title: `${l.actor_name || "System"} — ${String(l.action || "activity").replace(/_/g, " ")}`,
+      detail: l.target_type ? `${l.target_type}${l.target_id ? ` #${l.target_id}` : ""}` : undefined,
+      time: l.created_at ? new Date(l.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : undefined,
+    })),
+  };
+  const heroStats = analytics ? [
+    { label: "Properties", value: (analytics.totalProperties ?? propertiesTotal)?.toLocaleString?.("en-NG") ?? analytics.totalProperties ?? propertiesTotal, detail: "listings on platform" },
+    { label: "Verified users", value: analytics.verifiedUsers?.toLocaleString?.("en-NG") ?? analytics.verifiedUsers },
+    { label: "Pending reports", value: pendingReportsCount.toLocaleString("en-NG") },
+    { label: "Fraud alerts", value: fraud.length.toLocaleString("en-NG") },
+  ] : [];
+  const statCards = analytics ? [
+    { label: "Total users", value: totalUsersByRole ? totalUsersByRole.toLocaleString("en-NG") : null, detail: "across all roles", onClick: () => loadTab("users") },
+    { label: "Total properties", value: analytics.totalProperties?.toLocaleString?.("en-NG") ?? analytics.totalProperties, detail: "listings on platform", onClick: () => loadTab("properties") },
+    { label: "Applications", value: analytics.totalApplications?.toLocaleString?.("en-NG") ?? analytics.totalApplications, detail: "rental applications", onClick: () => loadTab("analytics") },
+    { label: "Verified users", value: analytics.verifiedUsers?.toLocaleString?.("en-NG") ?? analytics.verifiedUsers, detail: "identity verified", onClick: () => loadTab("verifications") },
+  ] : [];
 
   const fraudTotalPages = getTotalPages(fraud.length, PAGE_LIMITS.fraud);
   const pagedFraud = getPageSlice(fraud, fraudPage, PAGE_LIMITS.fraud);
@@ -1209,23 +1268,28 @@ function SuperAdminDashboardContent() {
         />
 
         <DashboardKit
-          title="National Admin Control Center"
+          title={heroTitle}
           subtitle="Manage the entire RentalHub ecosystem from one powerful dashboard."
           scope="National Admin Control Center"
           activeValue={tab}
+          heroStats={heroStats}
+          statCards={statCards}
+          chart={overviewChart}
+          activity={overviewActivity}
           actions={[
-            { label: 'Approvals', value: 'pending_approvals', onClick: () => loadTab('pending_approvals') },
-            { label: 'Properties', value: 'properties', onClick: () => loadTab('properties') },
-            { label: 'Users', value: 'users', onClick: () => loadTab('users') },
-            { label: 'Reports', value: 'reports', onClick: () => loadTab('reports') },
+            { label: 'Approvals', detail: 'Pending admin approvals', value: 'pending_approvals', onClick: () => loadTab('pending_approvals') },
+            { label: 'Properties', detail: propertiesTotal ? `${propertiesTotal} listings` : 'All listings', badge: propertiesTotal || undefined, value: 'properties', onClick: () => loadTab('properties') },
+            { label: 'Users', detail: 'Roles and bans', value: 'users', onClick: () => loadTab('users') },
+            { label: 'Reports', detail: 'Platform reports', value: 'reports', onClick: () => loadTab('reports') },
           ]}
-          alert={{ message: 'GO: Review pending approvals and verifications to keep the platform moving.', onClick: () => loadTab('pending_approvals') }}
+          alert={{ title: 'Pending approvals need review', body: 'Review pending approvals and verifications to keep the platform moving.', onClick: () => loadTab('pending_approvals') }}
           services={[
-            { label: 'Verifications', value: 'verifications', onClick: () => loadTab('verifications') },
-            { label: 'Analytics', value: 'analytics', onClick: () => loadTab('analytics') },
-            { label: 'Broadcasts', value: 'broadcast', onClick: () => loadTab('broadcast') },
-            { label: 'Service Ratings', value: 'platform_ratings', onClick: () => loadTab('platform_ratings') },
+            { label: 'Verifications', description: 'Review identity and document verifications', badge: verificationPagination?.total || undefined, value: 'verifications', onClick: () => loadTab('verifications') },
+            { label: 'Analytics', description: 'Platform analytics and usage insights', value: 'analytics', onClick: () => loadTab('analytics') },
+            { label: 'Broadcasts', description: 'Send platform-wide email and SMS broadcasts', value: 'broadcast', onClick: () => loadTab('broadcast') },
+            { label: 'Service Ratings', description: 'Moderate ratings, reviews, and location rules', value: 'platform_ratings', onClick: () => loadTab('platform_ratings') },
           ]}
+          servicesViewAll={{ onClick: () => loadTab('verifications') }}
         >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
@@ -1290,9 +1354,16 @@ function SuperAdminDashboardContent() {
             <button
               type="button"
               onClick={() => setShowPersonalWithdrawDialog(true)}
-              className="min-h-11 rounded-full bg-amber-400 px-5 text-sm font-bold text-blue-950 transition hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
+              className="min-h-11 rounded-full bg-white px-6 text-sm font-extrabold text-blue-950 shadow transition hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
             >
-              Request Personal Withdrawal
+              Withdraw
+            </button>
+            <button
+              type="button"
+              onClick={() => loadTab('analytics')}
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-sm font-bold text-amber-300 underline-offset-4 transition hover:text-amber-200 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+            >
+              View breakdown <span aria-hidden="true">→</span>
             </button>
           </div>
         </DashboardKit>
@@ -1389,7 +1460,7 @@ function SuperAdminDashboardContent() {
               try { await loadUsers(userLookup); }
               catch { toast.error("Could not search users. Please try again."); }
             }}
-            users={pagedUsers}
+            users={users}
             selectedUsers={selectedUsers}
             setSelectedUsers={setSelectedUsers}
             bulkUsers={bulkUsers}
@@ -1404,12 +1475,6 @@ function SuperAdminDashboardContent() {
                 "Revalidation was created, but the dashboard could not refresh"
               );
             }}
-          />
-          <PaginationControls
-            currentPage={usersPage}
-            totalPages={usersTotalPages}
-            onPageChange={setUsersPage}
-            summary={getPageSummary(usersPage, PAGE_LIMITS.users, users.length)}
           />
         </div>
       )}
