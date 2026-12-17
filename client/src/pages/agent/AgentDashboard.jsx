@@ -1,3 +1,4 @@
+import DashboardKit from '../../components/common/DashboardKit';
 import '../StaffWorkspace.css';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -120,7 +121,15 @@ const AgentDashboard = () => {
   return (
     <div className="staff-workspace min-h-screen bg-gray-50">
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8">
-            <div className="agent-profile-section relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-700 p-6 text-white shadow-lg sm:p-8">
+<DashboardKit
+          title="Agent Workspace"
+          scope={profile?.assigned_state || ""}
+          actions={[{ label: 'Properties', to: '/my-properties' }, { label: 'Add Property', to: '/add-property' }, { label: 'Earnings', to: '/agent/earnings' }, { label: 'Messages', to: '/messages' }]}
+          alert={{ message: 'Review your assigned properties and messages', to: '/my-properties' }}
+          services={[{ label: 'Withdrawals', to: '/agent/withdrawals' }, { label: 'Inspections', to: '/property-protection?view=assigned' }, { label: 'Staff Identity', to: '/my-staff-identity' }, { label: 'Messages', to: '/messages' }]}
+          promo={{ title: 'Grow your landlord portfolio', body: 'Managed properties, earnings and withdrawals in one workspace.', cta: 'Add property', to: '/add-property' }}
+        />
+                    <div className="agent-profile-section relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-700 p-6 text-white shadow-lg sm:p-8">
           <div className="absolute right-0 top-0 h-32 w-32 translate-x-8 -translate-y-8 rounded-full bg-white/5" />
           <div className="absolute bottom-0 left-1/3 h-24 w-24 translate-y-4 rounded-full bg-white/5" />
           <div className="relative flex items-start justify-between gap-4">
