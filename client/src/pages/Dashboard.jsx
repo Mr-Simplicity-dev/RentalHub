@@ -204,6 +204,10 @@ const Dashboard = () => {
   const [surveyStatus, setSurveyStatus] = useState(null);
   const [surveyGate, setSurveyGate] = useState(false);
   const [surveyModalOpen, setSurveyModalOpen] = useState(false);
+  const [surveyDismissed, setSurveyDismissed] = useState(false);
+  const [cardErrors, setCardErrors] = useState({});
+  useEffect(()=>{const h=e=>{if(e.key==='Escape'){setSurveyModalOpen(false);}};window.addEventListener('keydown',h);return()=>window.removeEventListener('keydown',h);},[]);
+  const setCardError=(k,v)=>setCardErrors(p=>({...p,[k]:v}));
 
   // Refund state
   const [showRefundModal, setShowRefundModal] = useState(false);
@@ -307,7 +311,7 @@ const Dashboard = () => {
         setPaidPropertyLocations([]);
       }
     } catch (error) {
-      console.error('Error loading paid property locations:', error);
+      setCardError('locations',true); console.error('Error loading paid property locations:', error);
       setPaidPropertyLocations([]);
     }
   }, [user]);
@@ -331,7 +335,7 @@ const Dashboard = () => {
         setUpcomingTransportBookings(upcomingRes.data.data);
       }
     } catch (error) {
-      console.error('Error loading transportation data:', error);
+      setCardError('transport',true); console.error('Error loading transportation data:', error);
     } finally {
       setTransportLoading(false);
     }
@@ -357,7 +361,7 @@ const Dashboard = () => {
         setTenantProperties(propertiesRes.data);
       }
     } catch (error) {
-      console.error('Error loading rent savings data:', error);
+      setCardError('savings',true); console.error('Error loading rent savings data:', error);
     }
   }, [user]);
 
@@ -640,7 +644,7 @@ const Dashboard = () => {
       const histRes = await api.get('/payments/wallet/withdrawals');
       if (histRes.data?.success) setWithdrawHistory(histRes.data.data || []);
     } catch (err) {
-      console.error('Failed to load wallet data', err);
+      setCardError('wallet',true); console.error('Failed to load wallet data', err);
     }
   };
 
@@ -658,7 +662,7 @@ const Dashboard = () => {
         }
       }
     } catch (err) {
-      console.error('Failed to load wallet data', err);
+      setCardError('wallet',true); console.error('Failed to load wallet data', err);
     }
   };
 
@@ -1267,7 +1271,7 @@ const Dashboard = () => {
   }
 
   if (loading) {
-    return <Loader fullScreen />;
+    return (<div className="rental-workspace bg-gray-50 min-h-screen py-8" aria-busy="true" aria-label="Loading dashboard"><div className="workspace-frame animate-pulse"><div className="h-10 w-64 rounded bg-gray-200 mb-6"/><div className="h-28 rounded-2xl bg-gray-200 mb-6"/><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">{[1,2,3,4].map(i=><div key={i} className="h-28 rounded-2xl bg-gray-200"/>)}</div></div></div>);
   }
 
   const lawyerInviteSummary = getLawyerInviteSummary();
@@ -1300,27 +1304,23 @@ const Dashboard = () => {
 
   return (
     <div className="rental-workspace bg-gray-50 min-h-screen py-5 sm:py-8">
-      {surveyGate && (
-        <div className="fixed inset-0 z-[100] overflow-y-auto bg-white"><div className="mx-auto max-w-3xl px-4 pt-4"><EmailVerificationNotice /></div>
-          <SurveyWizard
-            surveyType={surveyStatus?.survey_type || 'tenant'}
-            mode="partA"
-            onComplete={() => {
-              setSurveyGate(false);
-              window.location.reload();
-            }}
-          />
+      {surveyGate && !surveyDismissed && (
+        <div className="workspace-frame mb-4 flex flex-col gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" role="region" aria-label="Survey">
+          <p className="text-sm text-indigo-900">{t('dashboard.survey_reminder_body','Your answers help us improve Amana RentalHub NG.')}</p>
+          <div className="flex gap-2">
+            <button type="button" className="min-h-11 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white" onClick={() => setSurveyModalOpen(true)}>{t('dashboard.survey_continue','Continue Survey')}</button>
+            <button type="button" className="min-h-11 rounded-lg border border-indigo-300 px-4 text-sm font-semibold text-indigo-800" onClick={() => setSurveyDismissed(true)}>Later</button>
+          </div>
         </div>
       )}
 
       {surveyModalOpen && (
-        <div className="fixed inset-0 z-[100] overflow-y-auto bg-white">
+        <div className="fixed inset-0 z-[100] overflow-y-auto bg-white" role="dialog" aria-modal="true">
           <SurveyWizard
             surveyType={surveyStatus?.survey_type || 'tenant'}
             mode="full"
             onComplete={() => {
-              setSurveyModalOpen(false);
-              window.location.reload();
+              setSurveyModalOpen(false); setSurveyGate(false);
             }}
             onExit={() => setSurveyModalOpen(false)}
             showExit
@@ -1378,7 +1378,7 @@ const Dashboard = () => {
           </div>
         )}
 
-        <AdSpace placement="dashboard_top" contained={false} className="mb-8" />
+        
 
         {/* Verification Alert */}
         {!user?.identity_verified && verificationReviewStatus === 'revalidation_required' && (
@@ -1492,6 +1492,23 @@ const Dashboard = () => {
           </div>
         )}
 
+        {user?.user_type === 'tenant' && (
+          <section aria-labelledby="rent-due-title" className="mb-6 rounded-2xl bg-primary-900 p-5 text-white shadow-sm">
+            <h2 id="rent-due-title" className="text-sm font-semibold uppercase tracking-wide text-primary-100">Next rent</h2>
+            <p className="mt-1 text-2xl font-extrabold">{stats?.next_rent_amount ? `₦${Number(stats.next_rent_amount).toLocaleString()}` : 'No rent due shown'}</p>
+            <p className="text-sm text-primary-100">{stats?.next_rent_due_at ? `Due ${new Date(stats.next_rent_due_at).toLocaleDateString()}` : 'Browse properties or plan with rent savings.'}</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button type="button" className="min-h-11 rounded-lg bg-white px-4 text-sm font-bold text-primary-900" onClick={() => navigate('/properties')}>Pay rent</button>
+              <button type="button" className="min-h-11 rounded-lg border border-white/50 px-4 text-sm font-semibold" onClick={openRentSavingsAgreement}>Rent savings</button>
+            </div>
+          </section>
+        )}
+        {Object.keys(cardErrors).filter(k=>cardErrors[k]).length>0 && (
+          <div role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+            Some dashboard cards could not load ({Object.keys(cardErrors).filter(k=>cardErrors[k]).join(', ')}). Values shown may be incomplete.
+            <button type="button" className="ml-3 min-h-11 font-bold underline" onClick={() => { setCardErrors({}); loadDashboardData(false); }}>Retry</button>
+          </div>
+        )}
         {/* Stats Grid */}
         <section
           className="dashboard-properties-section workspace-stat-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8"
@@ -2123,7 +2140,7 @@ const Dashboard = () => {
 
       {/* PROPERTY INSPECTION FEE MODAL (tenant only) */}
       {showInspectionModal && user?.user_type === 'tenant' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b px-5 py-5 sm:px-6 border-slate-200">
               <div className="flex items-start gap-3">
@@ -2315,7 +2332,7 @@ const Dashboard = () => {
 
       {/* REFUND REQUEST MODAL (tenant only) */}
       {showRefundModal && user?.user_type === 'tenant' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" role="dialog" aria-modal="true">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-slate-200">
               <div className="flex items-center gap-3">
@@ -2571,7 +2588,7 @@ const Dashboard = () => {
 
       {/* GRACE PERIOD REQUEST MODAL (tenant only) */}
       {showGraceModal && user?.user_type === 'tenant' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" role="dialog" aria-modal="true">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-slate-200">
               <div className="flex items-center gap-3">
@@ -2728,7 +2745,7 @@ const Dashboard = () => {
 
       {/* Transportation Booking Modal */}
       {showTransportModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true">
           <div className="bg-white rounded-lg max-w-md w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
@@ -2900,7 +2917,7 @@ const Dashboard = () => {
 
       {showRentSavingsAgreementModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" role="dialog" aria-modal="true"
           onClick={() => setShowRentSavingsAgreementModal(false)}
         >
           <div
@@ -2986,7 +3003,7 @@ const Dashboard = () => {
             {/* LAWYER INVITE ACCEPTED POPUP MODAL */}
       {showLawyerAcceptedPopup && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" role="dialog" aria-modal="true"
           onClick={dismissLawyerAcceptedPopup}
         >
           <div
@@ -3016,7 +3033,7 @@ const Dashboard = () => {
 
       {/* LANDLORD REFUND MANAGEMENT MODAL */}
       {showLandlordRefundModal && user?.user_type === 'landlord' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" role="dialog" aria-modal="true">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-slate-200">
               <div className="flex items-center gap-3">
@@ -3229,7 +3246,7 @@ const Dashboard = () => {
 
       {/* LANDLORD GRACE PERIOD REVIEW MODAL */}
       {showLandlordGraceModal && user?.user_type === 'landlord' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" role="dialog" aria-modal="true">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-slate-200">
               <div className="flex items-center gap-3">
@@ -3434,7 +3451,7 @@ const LandlordPropertyFeeModal = ({
     : 'Landlord Property Charges';
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 px-4">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 px-4" role="dialog" aria-modal="true">
       <div className="w-full max-w-xl rounded-2xl bg-white shadow-2xl">
         <div className="border-b px-6 py-5 border-slate-200">
           <div className="flex items-start gap-3">
