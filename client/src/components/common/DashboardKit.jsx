@@ -354,6 +354,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
   const [balanceVisible, setBalanceVisible] = useState(false);
   const [alertDismissed, setAlertDismissed] = useState(false);
   const [cardsExpanded, setCardsExpanded] = useState(false);
+  const [gridExpanded, setGridExpanded] = useState(false);
   const allActions = actions.filter(Boolean);
   const buttons = (heroActions?.filter(Boolean).length ? heroActions.filter(Boolean) : allActions.slice(0, 4)).slice(0, 4);
   // Actions not shown as hero buttons keep their place in the service grid.
@@ -375,8 +376,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
       seenLabels.add(label);
       if (dest) seenDests.add(dest);
       return true;
-    })
-    .slice(0, 12);
+    });
   // Stats right: explicit heroStats, else only real counts already carried
   // by this dashboard's actions/services (badge or numeric detail).
   const derivedStats = [...allActions, ...services.filter(Boolean)]
@@ -397,7 +397,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
     return !statCards.some((c) => norm(c.label) === norm(s.label));
   }).slice(0, 3);
   // Cards section: two lines (8 cards at xl) first, More unveils the rest.
-  const allCards = statCards.filter(Boolean).map((c) => ({ ...c, value: c.value == null || c.value === '' ? '—' : c.value })).slice(0, 16);
+  const allCards = statCards.filter(Boolean).map((c) => ({ ...c, value: c.value == null || c.value === '' ? '—' : c.value })); // ALL cards restored, no cap
   const cards = cardsExpanded ? allCards : allCards.slice(0, 8);
   const hasMoreCards = allCards.length > 8;
   const hasChart = (chart?.data || []).some((d) => d && Number.isFinite(Number(d.value)));
@@ -487,7 +487,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
       {cards.length > 0 && (
         <>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {cards.map((item, i) => <StatCard key={item.label} item={item} index={i} />)}
+            {cards.map((item, i) => <StatCard key={`${item.label}-${i}`} item={item} index={i} />)}
           </div>
           {hasMoreCards && (
             <div className="mt-3 flex justify-center">
@@ -544,8 +544,15 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
             )}
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {grid.map((item, i) => <Action key={item.label} item={item} index={i} active={isActive(item)} />)}
+            {(gridExpanded ? grid : grid.slice(0, 8)).map((item, i) => <Action key={item.label} item={item} index={i} active={isActive(item)} />)}
           </div>
+          {grid.length > 8 && (
+            <div className="mt-3 flex justify-center">
+              <button type="button" onClick={() => setGridExpanded((v) => !v)} aria-expanded={gridExpanded} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-blue-900/20 bg-white px-6 text-sm font-extrabold text-blue-950 shadow-sm transition hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900">
+                {gridExpanded ? 'Show less' : `More (${grid.length - 8} more cards)`} <span aria-hidden="true">{gridExpanded ? '↑' : '↓'}</span>
+              </button>
+            </div>
+          )}
         </>
       )}
 
