@@ -143,6 +143,10 @@ export default function DashboardKit({ title, scope, actions = [], alert, servic
     activeValue != null &&
     (item.value === activeValue ||
       (typeof item.to === 'string' && item.to.includes(`tab=${activeValue}`)));
+  // Overview only: on any other navigation tab the navy hero/kit must not
+  // repeat above that tab's own content. Dashboards without tabs pass no
+  // activeValue and always show it.
+  if (activeValue != null && activeValue !== 'overview') return null;
   if (!main.length && !grid.length && !balance) return null;
   return (
     <section aria-label={`${title || 'Dashboard'} quick actions`} className="mb-4 rounded-3xl bg-emerald-50 p-4 text-slate-900 shadow-sm ring-1 ring-emerald-100">
