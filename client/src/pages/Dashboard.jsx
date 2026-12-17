@@ -181,9 +181,7 @@ const Dashboard = () => {
         const res = await api.get('/survey/my-status');
         const status = res.data.data;
         setSurveyStatus(status);
-        if (status.required && !status.part_a_done && !status.exempt) {
-          setSurveyGate(true);
-        }
+        if (status.chunk?.gate) setSurveyGate(true);
       } catch {
         // survey gate unavailable — don't block the dashboard
       }
@@ -1304,7 +1302,16 @@ const Dashboard = () => {
 
   return (
     <div className="rental-workspace bg-gray-50 min-h-screen py-5 sm:py-8">
-      {surveyGate && !surveyDismissed && (
+      {surveyGate && surveyStatus?.chunk?.gate && (
+        <div className="fixed inset-0 z-[100] overflow-y-auto bg-white" role="dialog" aria-modal="true" aria-label="Survey questions">
+          <div className="mx-auto flex max-w-3xl items-center justify-between px-4 pt-4">
+            <p className="text-sm font-semibold text-indigo-900">Please answer the next {surveyStatus.chunk.remaining_in_chunk} survey question(s) to continue to your dashboard. Progress: {surveyStatus.chunk.answered_count}/{surveyStatus.chunk.total_questions}</p>
+            <div className="flex gap-3 text-sm"><a className="underline" href="/contact">Help</a><a className="underline" href="/login" onClick={() => { localStorage.removeItem('token'); }}>Log out</a></div>
+          </div>
+          <SurveyWizard surveyType={surveyStatus?.survey_type || 'tenant'} mode="chunk" chunkKeys={surveyStatus.chunk.next_keys} onComplete={async () => { const res = await api.get('/survey/my-status'); setSurveyStatus(res.data.data); if (!res.data.data.chunk?.gate) setSurveyGate(false); }} />
+        </div>
+      )}
+      {!surveyGate && surveyStatus?.required && !surveyStatus.completed && !surveyDismissed && (
         <div className="workspace-frame mb-4 flex flex-col gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" role="region" aria-label="Survey">
           <p className="text-sm text-indigo-900">{t('dashboard.survey_reminder_body','Your answers help us improve Amana RentalHub NG.')}</p>
           <div className="flex gap-2">
