@@ -502,10 +502,11 @@ const MarketingAgentDashboard = () => {
 <DashboardKit
           title="Marketing Agent"
           scope={territoryLabel || ""}
-          actions={[{ label: 'Survey', onClick: () => navigate('/survey?agent=1') }, { label: 'Properties', to: '/properties' }, { label: 'Messages', to: '/messages' }, { label: 'Profile', to: '/profile' }]}
-          alert={{ message: 'Conduct a field survey and grow your commissions', onClick: () => navigate('/survey?agent=1') }}
-          services={[{ label: 'Dashboard', to: '/marketing-agent/dashboard' }, { label: 'Staff Identity', to: '/my-staff-identity' }, { label: 'Refresh', onClick: () => loadDashboard(true) }]}
-          balance={{ label: 'Commission Wallet', value: formatNaira(commissions.wallet_balance), detail: `${commissions.qualified_count || 0} qualified`, testId: 'marketing-wallet-balance' }}
+          actions={[{ label: 'Survey', detail: stats.captured ? `${stats.captured} captured` : 'Field survey', badge: stats.in_progress || undefined, onClick: () => navigate('/survey?agent=1') }, { label: 'Properties', detail: 'Browse listings', to: '/properties' }, { label: 'Messages', detail: notifUnreadCount ? `${notifUnreadCount} unread` : 'Chats and enquiries', badge: notifUnreadCount || undefined, to: '/messages' }, { label: 'Profile', detail: territoryLabel || 'Your account', to: '/profile' }]}
+          alert={{ title: 'Grow your commissions', body: stats.in_progress ? `${stats.in_progress} survey${stats.in_progress === 1 ? '' : 's'} in progress. Conduct a field survey to grow your commissions.` : 'Conduct a field survey and grow your commissions.', onClick: () => navigate('/survey?agent=1') }}
+          services={[{ label: 'Staff Identity', description: 'Your verified staff identity card', to: '/my-staff-identity' }, { label: 'Refresh', description: 'Reload surveys and commissions', onClick: () => loadDashboard(true) }]}
+          servicesViewAll={{ to: '/properties' }}
+          balance={{ label: 'Commission Wallet', value: formatNaira(commissions.wallet_balance), detail: `${commissions.qualified_count || 0} qualified`, testId: 'marketing-wallet-balance', cta: { label: 'Withdraw', onClick: () => setWithdrawOpen(true) } }}
         />
         {error && (
           <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
