@@ -1,3 +1,4 @@
+import DashboardKit from '../components/common/DashboardKit';
 import SeoIntelligencePanel from '../components/admin/SeoIntelligencePanel';
 import { useEffect, useState, useCallback } from 'react';
 import { toast } from 'react-toastify';
@@ -129,7 +130,15 @@ const SeoDashboard = () => {
 
   return (
     <div className="space-y-6">
-      <div className="staff-title flex flex-wrap items-center justify-between gap-3">
+<DashboardKit
+          title={"SEO Dashboard"}
+          scope="National"
+          actions={[{ label: 'Regenerate', onClick: handleRegenerate }, { label: 'Sitemap', onClick: handleViewSitemap }, { label: 'Ping Google', onClick: handlePingGoogle }, { label: 'Rankings', onClick: handleRankingCheck }]}
+          alert={{ message: 'Check keyword rankings and indexing health', onClick: handleRankingCheck }}
+          services={[{ label: 'Regenerate Pages', onClick: handleRegenerate }, { label: 'View Sitemap', onClick: handleViewSitemap }, { label: 'Ping Google', onClick: handlePingGoogle }, { label: 'Ranking Check', onClick: handleRankingCheck }]}
+          promo={{ title: 'Be found across Nigeria', body: 'SEO pages, sitemap and search health in one console.', cta: 'Ping Google', onClick: handlePingGoogle }}
+        />
+              <div className="staff-title flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-gray-900">{t('seo_dashboard.title')}</h1>
         <div className="flex flex-wrap items-center gap-2">
           {refreshing && <span role="status" className="text-xs text-slate-600 motion-safe:animate-pulse">{t('seo_dashboard.syncing')}</span>}
