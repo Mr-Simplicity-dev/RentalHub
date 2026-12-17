@@ -128,9 +128,13 @@ exports.sendSurveyReminders = async (req, res) => {
       )).rows;
     }
 
+    if (target !== 'test') {
+      await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS survey_chunk_push_count INTEGER NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS survey_chunk_pushed_at TIMESTAMP`);
+      await db.query(`UPDATE users SET survey_chunk_push_count = COALESCE(survey_chunk_push_count,0) + 1, survey_chunk_pushed_at = CURRENT_TIMESTAMP WHERE survey_completed_at IS NULL AND COALESCE(survey_exempt,FALSE) = FALSE AND user_type IN ('tenant','landlord','user')`);
+    }
     const payload = {
       title: 'Finish your RentalHub survey',
-      body: 'You have an unfinished survey. Tap to continue where you left off.',
+      body: 'Please answer the next 5 survey questions to continue to your dashboard.',
       icon: '/rentalhub-mark.svg',
       url: '/survey',
     };
