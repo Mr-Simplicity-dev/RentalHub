@@ -1229,7 +1229,7 @@ function SuperAdminDashboardContent() {
   const overviewActivity = {
     title: "Recent activity",
     viewAll: { label: "View All", onClick: () => loadTab("logs") },
-    items: logs.slice(0, 6).map((l) => ({
+    items: logs.filter((l)=>!/api|http|request/i.test(`${l.action||""} ${l.target_type||""}`)).slice(0, 6).map((l) => ({
       title: `${l.actor_name || "System"} — ${String(l.action || "activity").replace(/_/g, " ")}`,
       detail: l.target_type ? `${l.target_type}${l.target_id ? ` #${l.target_id}` : ""}` : undefined,
       time: l.created_at ? new Date(l.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : undefined,
@@ -1238,14 +1238,12 @@ function SuperAdminDashboardContent() {
   const heroStats = analytics ? [
     { label: "Properties", value: (analytics.totalProperties ?? propertiesTotal)?.toLocaleString?.("en-NG") ?? analytics.totalProperties ?? propertiesTotal, detail: "listings on platform" },
     { label: "Verified users", value: analytics.verifiedUsers?.toLocaleString?.("en-NG") ?? analytics.verifiedUsers },
-    { label: "Pending reports", value: pendingReportsCount.toLocaleString("en-NG") },
-    { label: "Fraud alerts", value: fraud.length.toLocaleString("en-NG") },
   ] : [];
   const statCards = analytics ? [
     { label: "Total users", value: totalUsersByRole ? totalUsersByRole.toLocaleString("en-NG") : null, detail: "across all roles", onClick: () => loadTab("users") },
-    { label: "Total properties", value: analytics.totalProperties?.toLocaleString?.("en-NG") ?? analytics.totalProperties, detail: "listings on platform", onClick: () => loadTab("properties") },
+    { label: "Pending reports", value: pendingReportsCount.toLocaleString("en-NG"), detail: "need review", onClick: () => loadTab("reports") },
     { label: "Applications", value: analytics.totalApplications?.toLocaleString?.("en-NG") ?? analytics.totalApplications, detail: "rental applications", onClick: () => loadTab("analytics") },
-    { label: "Verified users", value: analytics.verifiedUsers?.toLocaleString?.("en-NG") ?? analytics.verifiedUsers, detail: "identity verified", onClick: () => loadTab("verifications") },
+    { label: "Fraud alerts", value: fraud.length.toLocaleString("en-NG"), detail: "open alerts", onClick: () => loadTab("fraud") },
   ] : [];
 
   const fraudTotalPages = getTotalPages(fraud.length, PAGE_LIMITS.fraud);
@@ -1283,13 +1281,6 @@ function SuperAdminDashboardContent() {
             { label: 'Reports', detail: 'Platform reports', value: 'reports', onClick: () => loadTab('reports') },
           ]}
           alert={{ title: 'Pending approvals need review', body: 'Review pending approvals and verifications to keep the platform moving.', onClick: () => loadTab('pending_approvals') }}
-          services={[
-            { label: 'Verifications', description: 'Review identity and document verifications', badge: verificationPagination?.total || undefined, value: 'verifications', onClick: () => loadTab('verifications') },
-            { label: 'Analytics', description: 'Platform analytics and usage insights', value: 'analytics', onClick: () => loadTab('analytics') },
-            { label: 'Broadcasts', description: 'Send platform-wide email and SMS broadcasts', value: 'broadcast', onClick: () => loadTab('broadcast') },
-            { label: 'Service Ratings', description: 'Moderate ratings, reviews, and location rules', value: 'platform_ratings', onClick: () => loadTab('platform_ratings') },
-          ]}
-          servicesViewAll={{ onClick: () => loadTab('verifications') }}
         >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
@@ -1430,7 +1421,7 @@ function SuperAdminDashboardContent() {
 
         <React.Suspense fallback={<div className="p-6 text-sm">Loading…</div>}>
         {tab === "overview" && (
-          <section className="super-admin-platform-section mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <details className="super-admin-platform-section mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><summary className="cursor-pointer text-sm font-bold text-slate-700">More tools — call centre, property protection, operations</summary>
           <VoiceSupportOverview />
           <PropertyProtectionEntry />
           <section className="my-4 rounded-xl border border-slate-200 bg-slate-50 p-4" aria-label="Operations tools">
@@ -1442,7 +1433,7 @@ function SuperAdminDashboardContent() {
               ['/admin/support-languages', 'Support language and response review'],
             ].map(([path, label]) => <Link key={path} className="rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800" to={path}>{label}</Link>)}</div>
           </section>
-          </section>
+          </details>
         )}
 
       <div id="super-admin-content" className="scroll-mt-6" />
