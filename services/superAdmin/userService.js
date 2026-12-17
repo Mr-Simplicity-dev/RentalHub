@@ -80,6 +80,9 @@ const getAllUsers = async (req, res) => {
            ${USER_VERIFICATION_STATUS_EXPR} AS identity_verification_status,
            v.full_name AS identity_verified_by_name,
            COALESCE(vc.total_verified, 0)::INT AS credentials_verified_count,
+           COALESCE(pc.properties_count, 0)::INT AS properties_count,
+           (SELECT COUNT(*) FROM properties)::INT AS total_properties_count,
+           la.last_active_at,
            COALESCE(ops.operations, '[]'::json) AS account_operations
          FROM users u
          LEFT JOIN users v ON v.id = u.identity_verified_by
@@ -88,6 +91,12 @@ const getAllUsers = async (req, res) => {
            FROM users uv
            WHERE uv.identity_verified_by = u.id
          ) vc ON TRUE
+         LEFT JOIN LATERAL (
+           SELECT COUNT(*) AS properties_count FROM properties WHERE landlord_id = u.id
+         ) pc ON TRUE
+         LEFT JOIN LATERAL (
+           SELECT MAX(last_used_at) AS last_active_at FROM authentication_sessions WHERE user_id = u.id
+         ) la ON TRUE
          LEFT JOIN LATERAL (
            SELECT json_agg(row_to_json(operation_rows) ORDER BY operation_rows.created_at DESC, operation_rows.id DESC) AS operations
            FROM (
@@ -99,7 +108,6 @@ const getAllUsers = async (req, res) => {
            ) operation_rows
          ) ops ON TRUE
          WHERE u.deleted_at IS NULL
-           AND u.user_type IN ('tenant', 'landlord', 'agent')
            ${searchPredicate}
          ORDER BY u.created_at DESC`,
         search ? ['%' + search + '%', search, accountId] : []
