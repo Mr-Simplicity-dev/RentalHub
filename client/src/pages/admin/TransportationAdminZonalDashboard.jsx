@@ -1,3 +1,4 @@
+import DashboardKit from '../../components/common/DashboardKit';
 import TransportWorkspace from '../../components/admin/TransportWorkspace';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -162,7 +163,15 @@ const TransportationAdminZonalDashboard = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-cyan-100/40 p-4 md:p-6">
       <div className="mx-auto max-w-7xl space-y-6">
-        {/* Page Header */}
+<DashboardKit
+          title="Zonal Transportation"
+          scope={user?.assigned_zone || ""}
+          actions={[{ label: 'Overview', onClick: () => handleTabChange('overview') }, { label: 'Fleet Radar', onClick: () => handleTabChange('tracking') }, { label: 'Bookings', onClick: () => handleTabChange('bookings') }, { label: 'Incidents', onClick: () => handleTabChange('incidents') }]}
+          alert={{ message: 'Review zonal transportation incidents', onClick: () => handleTabChange('incidents') }}
+          services={[{ label: 'Member States', onClick: () => handleTabChange('states') }, { label: 'Live Tracking', onClick: () => handleTabChange('tracking') }, { label: 'Zonal Bookings', onClick: () => handleTabChange('bookings') }, { label: 'Overview', onClick: () => handleTabChange('overview') }]}
+          promo={{ title: 'Your zone on the move', body: 'Fleet, bookings and incidents across member states.', cta: 'Open bookings', onClick: () => handleTabChange('bookings') }}
+        />
+                {/* Page Header */}
         <PageHeader
           eyebrow="Zonal Transportation Logistics"
           title={`${selectedZone} Geopolitical Zone`}
