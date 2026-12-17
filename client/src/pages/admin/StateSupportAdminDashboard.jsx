@@ -1,3 +1,4 @@
+import DashboardKit from '../../components/common/DashboardKit';
 import CustomerSupportTicketReport from '../../components/admin/CustomerSupportTicketReport';
 import PropertyProtectionEntry from '../../components/common/PropertyProtectionEntry';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
@@ -218,7 +219,15 @@ const StateSupportAdminDashboard = () => {
       <div className="mx-auto max-w-7xl">
         <div className="space-y-6">
       <section className="state-support-stats-section">
-        <div className="mb-8 text-center">
+<DashboardKit
+          title="State Support"
+          scope={user?.assigned_state || 'Your state'}
+          actions={[{ label: 'Overview', to: '/admin/state-support-dashboard?tab=overview' }, { label: 'Migration Queue', to: '/admin/state-support-dashboard?tab=queue' }, { label: 'Property Requests', to: '/admin/state-support-dashboard?tab=property_requests' }, { label: 'Tickets', to: '/admin/state-support-dashboard?tab=tickets' }]}
+          alert={{ message: 'Open the support inbox for your state', to: '/admin/state-support-dashboard?tab=tickets' }}
+          services={[{ label: 'Tenancy', to: '/admin/state-support-dashboard?tab=tenancy' }, { label: 'Escalations', to: '/admin/state-support-dashboard?tab=escalations' }, { label: 'Voice Desk', to: '/admin/state-support-dashboard?tab=voice' }, { label: 'Lawyers', to: '/admin/state-support-dashboard?tab=lawyers' }]}
+          promo={{ title: 'Support for every LGA in your state', body: 'Queue, property requests, tenancy and tickets in one desk.', cta: 'Open tickets', to: '/admin/state-support-dashboard?tab=tickets' }}
+        />
+                <div className="mb-8 text-center">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">Customer Support</h1>
           <p className="mt-1 text-sm font-semibold text-gray-700">State Support</p>
