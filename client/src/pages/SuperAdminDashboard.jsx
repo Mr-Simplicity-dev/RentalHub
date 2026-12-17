@@ -1141,24 +1141,24 @@ function SuperAdminDashboardContent() {
     })),
   };
   const heroStats = analytics ? [
-    { label: "Properties", value: (analytics.totalProperties ?? propertiesTotal)?.toLocaleString?.("en-NG") ?? analytics.totalProperties ?? propertiesTotal, detail: "listings on platform" },
-    { label: "Verified users", value: analytics.verifiedUsers?.toLocaleString?.("en-NG") ?? analytics.verifiedUsers, detail: "identity verified" },
-    { label: "Applications", value: analytics.totalApplications?.toLocaleString?.("en-NG") ?? analytics.totalApplications, detail: "rental applications" },
+    { label: "Properties", value: (analytics?.totalProperties ?? propertiesTotal)?.toLocaleString?.("en-NG") ?? analytics?.totalProperties ?? propertiesTotal, detail: "listings on platform" },
+    { label: "Verified users", value: analytics?.verifiedUsers?.toLocaleString?.("en-NG") ?? analytics?.verifiedUsers, detail: "identity verified" },
+    { label: "Applications", value: analytics?.totalApplications?.toLocaleString?.("en-NG") ?? analytics?.totalApplications, detail: "rental applications" },
   ] : [];
-  const statCards = analytics ? [
+  const statCards = [
     { label: "Total users", value: totalUsersByRole ? totalUsersByRole.toLocaleString("en-NG") : null, detail: "across all roles", onClick: () => loadTab("users") },
     { label: "Pending reports", value: pendingReportsCount.toLocaleString("en-NG"), detail: "need review", onClick: () => loadTab("reports") },
     { label: "Fraud alerts", value: fraud.length.toLocaleString("en-NG"), detail: "open alerts", onClick: () => loadTab("fraud") },
     { label: "Identity checks", value: (verificationPagination?.total ?? verifications.length).toLocaleString("en-NG"), detail: "verification records", onClick: () => loadTab("verifications") },
-    { label: "Properties", value: (analytics.totalProperties ?? propertiesTotal)?.toLocaleString?.("en-NG") ?? analytics.totalProperties ?? propertiesTotal, detail: "listings on platform", onClick: () => loadTab("properties") },
-    { label: "Verified users", value: analytics.verifiedUsers?.toLocaleString?.("en-NG") ?? analytics.verifiedUsers, detail: "identity verified", onClick: () => loadTab("verifications") },
-    { label: "Applications", value: analytics.totalApplications?.toLocaleString?.("en-NG") ?? analytics.totalApplications, detail: "rental applications", onClick: () => loadTab("analytics") },
+    { label: "Properties", value: (analytics?.totalProperties ?? propertiesTotal)?.toLocaleString?.("en-NG") ?? analytics?.totalProperties ?? propertiesTotal, detail: "listings on platform", onClick: () => loadTab("properties") },
+    { label: "Verified users", value: analytics?.verifiedUsers?.toLocaleString?.("en-NG") ?? analytics?.verifiedUsers, detail: "identity verified", onClick: () => loadTab("verifications") },
+    { label: "Applications", value: analytics?.totalApplications?.toLocaleString?.("en-NG") ?? analytics?.totalApplications, detail: "rental applications", onClick: () => loadTab("analytics") },
     { label: "Reports", value: reports.length.toLocaleString("en-NG"), detail: "all platform reports", onClick: () => loadTab("reports") },
     { label: "Tenants", value: roleCount("tenant")?.toLocaleString("en-NG") ?? null, detail: "registered tenants", onClick: () => loadTab("users") },
     { label: "Landlords", value: roleCount("landlord")?.toLocaleString("en-NG") ?? null, detail: "registered landlords", onClick: () => loadTab("users") },
     { label: "Pending identity checks", value: verifications.filter((v) => String(v.status || "").toLowerCase() === "pending").length.toLocaleString("en-NG"), detail: "awaiting review", onClick: () => loadTab("verifications") },
     { label: "Activity logs", value: logs.length.toLocaleString("en-NG"), detail: "recent records loaded", onClick: () => loadTab("logs") },
-  ] : [];
+  ];
 
   const fraudTotalPages = getTotalPages(fraud.length, PAGE_LIMITS.fraud);
   const pagedFraud = getPageSlice(fraud, fraudPage, PAGE_LIMITS.fraud);
