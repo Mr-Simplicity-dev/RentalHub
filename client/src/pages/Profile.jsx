@@ -1062,7 +1062,7 @@ const Profile = () => {
           <button
             type="button"
             className="btn btn-secondary w-full sm:w-44"
-            onClick={() => navigate('/profile/devices')}
+            onClick={() => navigate('devices')}
           >
             Manage devices
           </button>
@@ -1141,7 +1141,7 @@ const Profile = () => {
             </p>
             <button
               type="button"
-              onClick={() => navigate('/verification-status')}
+              onClick={() => navigate('../verification-status')}
               className="mt-3 font-semibold text-amber-900 underline"
             >
               Return to Revalidation Request
