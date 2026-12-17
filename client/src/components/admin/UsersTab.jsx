@@ -5,6 +5,7 @@ import { FaChevronLeft, FaChevronRight, FaDownload, FaEllipsisH, FaSearch, FaSli
 import api from "../../services/api";
 import { toast } from "react-toastify";
 import OnlineStatusBadge from "../calls/OnlineStatusBadge";
+import UserAvatar from "../common/UserAvatar";
 
 const ROLE_TABS = [
   { id: "all", label: "All Users" },
@@ -493,7 +494,7 @@ const UsersTab = ({
               <tr key={u.id} className="border-b border-slate-100 transition last:border-0 hover:bg-slate-50/70">
                 <td className="px-4 py-3">
                   <span className="flex items-center gap-3">
-                    <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${AVATAR_BG[Number(u.id || 0) % AVATAR_BG.length]}`}>{initials}</span>
+                    <UserAvatar aria-hidden="true" photo={u.profile_picture_url || u.passport_photo_url} name={u.full_name} className={`h-10 w-10 shrink-0 rounded-full object-cover text-xs font-bold ${AVATAR_BG[Number(u.id || 0) % AVATAR_BG.length]}`} />
                     <span className="min-w-0">
                       <button type="button" onClick={() => setSelectedUserForModal(u)} className="block max-w-[220px] truncate text-left font-semibold text-slate-900 hover:underline">{u.full_name}</button>
                       <span className="block max-w-[220px] truncate text-xs text-slate-500">{u.email}</span>
