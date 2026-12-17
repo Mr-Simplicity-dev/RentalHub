@@ -1724,6 +1724,7 @@ const AdminLayoutContent = () => {
         </nav>
 
 
+        {!isSuperAdmin && (
         <div className="mx-3 mb-2 shrink-0 rounded-2xl border border-blue-100 bg-gradient-to-b from-blue-50 to-white px-4 py-2.5 text-center">
           <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-white text-base text-[#0a2a5e] shadow-sm ring-1 ring-blue-100">
             <FaLifeRing aria-hidden="true" />
@@ -1741,6 +1742,7 @@ const AdminLayoutContent = () => {
             Get support
           </Link>
         </div>
+        )}
         <div className="shrink-0 border-t border-slate-100 p-2.5">
           <div className="mb-1.5 flex items-center gap-3 px-1">
             <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0a2a5e] text-sm font-bold text-white">{avatarInitials}</span>
@@ -1763,10 +1765,10 @@ const AdminLayoutContent = () => {
 
       {/* MAIN CONTENT */}
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="staff-toolbar sticky top-0 z-30 hidden items-center justify-between gap-3 border-b border-gray-200 bg-white/95 px-6 py-2.5 shadow-sm backdrop-blur lg:flex xl:gap-4">
+        <header className="staff-toolbar sticky top-0 z-30 hidden items-center gap-1 border-b border-gray-200 bg-white/95 px-6 py-2.5 shadow-sm backdrop-blur lg:flex ">
           <form
             role="search"
-            className="relative min-w-[150px] flex-1 max-w-xl"
+            className="relative mr-auto min-w-[150px] flex-1 max-w-xl"
             onSubmit={(event) => {
               event.preventDefault();
               const topResult = globalResults[0];
@@ -1826,8 +1828,6 @@ const AdminLayoutContent = () => {
               </button>
             </div>
             )}
-          </div>
-
           <Link
             to={`${shellBase}/support`}
             aria-label="Help and support"
@@ -1835,6 +1835,7 @@ const AdminLayoutContent = () => {
           >
             <FaQuestionCircle className="text-lg" />
           </Link>
+          </div>
 
           <div
             className="hidden shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 shadow-sm 2xl:flex"
@@ -1925,7 +1926,7 @@ const AdminLayoutContent = () => {
           </div>
         </header>
 
-        <header className="staff-toolbar sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-gray-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur lg:hidden">
+        <header className="staff-toolbar sticky top-0 z-30 flex items-center gap-1 border-b border-gray-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur lg:hidden">
           <button
             type="button"
             aria-label="Open admin menu"
