@@ -1207,11 +1207,25 @@ function SuperAdminDashboardContent() {
           loadFraud={loadFraud}
         />
 
+        <section aria-label="National admin quick actions" className="mb-4 rounded-3xl bg-emerald-50 p-4 text-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-2"><strong>National Admin</strong><span>Nigeria</span></div>
+          <div className="mt-4 grid grid-cols-4 gap-3 text-center">
+            {[["Approvals","pending_approvals"],["Properties","properties"],["Users","users"],["Reports","reports"]].map(([label,value]) => (
+              <button key={value} type="button" onClick={() => setTab(value)} className="min-h-11"><span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 font-bold text-white">{label[0]}</span><span className="mt-1 block text-xs font-semibold">{label}</span></button>
+            ))}
+          </div>
+          <div className="mt-4 flex items-center justify-between rounded-2xl bg-amber-100 px-4 py-3"><span className="font-semibold">Review pending approvals and verifications</span><button type="button" onClick={() => setTab("pending_approvals")} className="min-h-11 rounded-full bg-emerald-600 px-5 font-bold text-white">GO</button></div>
+          <div className="mt-4 grid grid-cols-4 gap-2 rounded-3xl bg-white p-4 text-center">
+            {[["Verifications","verifications"],["Analytics","analytics"],["Broadcasts","broadcasts"],["More","overview"]].map(([label,value]) => (
+              <button key={value} type="button" onClick={() => setTab(value)} className="min-h-11 rounded-xl bg-slate-50 px-2 py-3 text-xs font-semibold">{label}</button>
+            ))}
+          </div>
+        </section>
         <section className="super-admin-hero-section staff-hero">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-indigo-200">Platform Control</p>
-              <h1 className="mt-2 text-2xl font-semibold md:text-3xl">Super Admin Control Center</h1>
+              <h1 className="mt-2 text-2xl font-semibold md:text-3xl">National Admin Control Center</h1>
               <p className="mt-2 max-w-2xl text-sm text-slate-200">
                 Find approvals, reports, staff tools and platform settings.
               </p>
