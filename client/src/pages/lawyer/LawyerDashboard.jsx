@@ -1,4 +1,5 @@
 import DashboardKit from '../../components/common/DashboardKit';
+import { monthlySeries } from '../../components/common/DashboardShell';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -165,15 +166,6 @@ const getRoleTheme = ({ showSuperLawyerPanel, showStateLawyerPanel, t }) => {
   };
 };
 
-const StatCard = ({ label, value, helper, toneClass }) => (
-  <div className={`rounded-2xl border p-4 shadow-sm ${toneClass}`}>
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-      {label}
-    </p>
-    <p className="mt-3 text-2xl font-bold text-slate-900">{value}</p>
-    {helper ? <p className="mt-2 text-sm text-slate-600">{helper}</p> : null}
-  </div>
-);
 
 const LawyerDashboardContent = ({
   dashboardTitle: dashboardTitleProp,
@@ -183,6 +175,7 @@ const LawyerDashboardContent = ({
   rolePillLabel: rolePillLabelProp,
   showSuperLawyerPanel = false,
   showStateLawyerPanel = false,
+  homePath = '/lawyer',
 }) => {
   const { t } = useTranslation();
   const dashboardTitle = dashboardTitleProp ?? t('lawyer_dashboard.dashboard_title');
@@ -501,17 +494,17 @@ const LawyerDashboardContent = ({
     const base = [
       {to:'/property-protection?view=assigned',label:'Assigned property reviews',description:'Assigned title reviews, private findings and case evidence'},
       {
-        to: '/verify-case',
+        to: `${homePath}/verify-case`,
         label: t('lawyer_dashboard.evidence_queue'),
         description: t('lawyer_dashboard.evidence_queue_desc'),
       },
       {
-        to: '/messages',
+        to: `${homePath}/messages`,
         label: t('lawyer_dashboard.messages'),
         description: t('lawyer_dashboard.messages_desc'),
       },
       {
-        to: '/assistance',
+        to: `${homePath}/assistance`,
         label: t('lawyer_dashboard.legal_support'),
         description: t('lawyer_dashboard.legal_support_desc'),
       },
@@ -520,7 +513,7 @@ const LawyerDashboardContent = ({
     if (showSuperLawyerPanel) {
       return [
         {
-          to: '/verify-case',
+          to: `${homePath}/verify-case`,
           label: t('lawyer_dashboard.cross_state_review'),
           description: t('lawyer_dashboard.cross_state_review_desc'),
         },
@@ -531,7 +524,7 @@ const LawyerDashboardContent = ({
     if (showStateLawyerPanel) {
       return [
         {
-          to: '/verify-case',
+          to: `${homePath}/verify-case`,
           label: t('lawyer_dashboard.state_evidence'),
           description: t('lawyer_dashboard.state_evidence_desc'),
         },
@@ -540,7 +533,7 @@ const LawyerDashboardContent = ({
     }
 
     return base;
-  }, [showSuperLawyerPanel, showStateLawyerPanel, t]);
+  }, [showSuperLawyerPanel, showStateLawyerPanel, homePath, t]);
 
   if (loading || profileLoading) {
     return (
@@ -563,27 +556,45 @@ const LawyerDashboardContent = ({
       animate={{ opacity: 1 }}
       className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-sky-50"
     >
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
 <DashboardKit
           title={dashboardTitle}
+          subtitle={dashboardSubtitle}
           scope={[rolePillLabel, lawyerProfile?.assigned_state, lawyerProfile?.assigned_city].filter(Boolean).join(' • ')}
-          actions={[{ label: quickActions[0]?.label || 'Reviews', detail: properties.length ? `${properties.length} properties` : 'Assigned reviews', to: quickActions[0]?.to || '/verify-case' }, { label: quickActions[1]?.label || 'Evidence', detail: evidenceVerification.length ? `${evidenceVerification.length} evidence items` : 'Evidence queue', badge: evidenceVerification.length || undefined, to: quickActions[1]?.to || '/verify-case' }, { label: quickActions[2]?.label || 'Messages', detail: 'Chats and enquiries', to: quickActions[2]?.to || '/messages' }, { label: quickActions[3]?.label || 'Support', detail: 'Legal assistance', to: quickActions[3]?.to || '/assistance' }]}
-          alert={{ title: 'Evidence verification queue', body: evidenceVerification.length ? `${evidenceVerification.length} evidence item${evidenceVerification.length === 1 ? '' : 's'} waiting for review.` : 'Review the evidence verification queue.', to: '/verify-case' }}
-          services={[{ label: 'Assigned Reviews', description: 'Property protection reviews assigned to you', to: '/property-protection?view=assigned' }]}
-          servicesViewAll={{ to: '/verify-case' }}
+          heroStats={[
+            { label: 'Properties', value: properties.length, detail: 'assigned to you' },
+            { label: 'Disputes', value: disputes.length, detail: 'active disputes' },
+            { label: 'Evidence', value: evidenceVerification.length, detail: 'items in workspace' },
+          ]}
+          statCards={[
+            ...workspaceStats.map((stat) => ({ label: stat.label, value: stat.value, detail: stat.helper, scrollTo: 'lawyer-properties' })),
+            { label: 'Evidence items', value: evidenceVerification.length, detail: 'In the selected dispute', to: `${homePath}/verify-case` },
+            { label: 'Verified evidence', value: evidenceVerification.filter((i) => i.verification_status === 'verified').length, detail: 'Verified items', to: `${homePath}/verify-case` },
+            { label: 'Flagged evidence', value: evidenceVerification.filter((i) => i.verification_status === 'flagged').length, detail: 'Flagged items', to: `${homePath}/verify-case` },
+            { label: 'Rejected evidence', value: evidenceVerification.filter((i) => i.verification_status === 'rejected').length, detail: 'Rejected items', to: `${homePath}/verify-case` },
+            { label: 'Migration requests', value: migrationRequests.length, detail: 'State migration requests', scrollTo: 'lawyer-migration' },
+            { label: quickActions[0]?.label || 'Assigned Reviews', value: properties.length, detail: quickActions[0]?.description, to: quickActions[0]?.to },
+            { label: quickActions[1]?.label || 'Evidence Queue', value: evidenceVerification.filter((i) => !i.verification_status || i.verification_status === 'pending').length, detail: quickActions[1]?.description, to: quickActions[1]?.to },
+            { label: quickActions[2]?.label || 'Messages', value: 0, detail: quickActions[2]?.description, to: quickActions[2]?.to },
+            { label: quickActions[3]?.label || 'Legal Support', value: 0, detail: quickActions[3]?.description, to: quickActions[3]?.to },
+            { label: 'Verification Status', value: 0, detail: 'Your verification status', to: `${homePath}/verification-status` },
+            { label: 'Profile', value: 0, detail: 'Your account', to: `${homePath}/profile` },
+          ]}
+          chart={{ title: 'Case activity', data: monthlySeries([...evidenceVerification, ...caseNotes], (row) => row.created_at || row.updated_at) }}
+          activity={{
+            title: 'Recent Activity',
+            viewAll: { label: 'View all', to: `${homePath}/verify-case` },
+            items: [
+              ...caseNotes.slice(0, 4).map((n) => ({ type: 'application', title: n.title || 'Case note', detail: selectedDispute ? `Dispute #${selectedDispute.id}` : undefined, date: n.created_at })),
+              ...evidenceVerification.slice(0, 4).map((e) => ({ type: 'verification', title: 'Evidence verification', detail: e.verification_status || 'pending', date: e.updated_at || e.created_at })),
+              ...migrationRequests.slice(0, 4).map((r) => ({ type: 'verification', title: `State migration ${r.from_state || ''} → ${r.to_state || ''}`.trim(), detail: r.status, date: r.requested_at || r.created_at })),
+            ].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)).slice(0, 4),
+          }}
+          actions={quickActions.map((a) => ({ label: a.label, detail: a.description, to: a.to }))}
+          alert={evidenceVerification.some((i) => !i.verification_status || i.verification_status === 'pending')
+            ? { title: 'Evidence verification queue', body: `${evidenceVerification.filter((i) => !i.verification_status || i.verification_status === 'pending').length} evidence item(s) waiting for review.`, to: `${homePath}/verify-case` }
+            : undefined}
         />
-                        <motion.div
-          variants={staggerList}
-          initial="initial"
-          animate="animate"
-          className="lawyer-earnings-section mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4"
-        >
-          {workspaceStats.map((stat) => (
-            <motion.div key={stat.label} variants={fadeUp}>
-              <StatCard {...stat} />
-            </motion.div>
-          ))}
-        </motion.div>
 
         {showStateLawyerPanel ? (
           <motion.section
@@ -644,6 +655,7 @@ const LawyerDashboardContent = ({
 
         <div className="mb-6 grid gap-6 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
           <motion.section
+            id="lawyer-migration"
             variants={fadeUp}
             initial="initial"
             animate="animate"
@@ -847,7 +859,7 @@ const LawyerDashboardContent = ({
             variants={fadeUp}
             initial="initial"
             animate="animate"
-            className="lawyer-clients-section rounded-3xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-6 lg:h-fit"
+            id="lawyer-properties" className="lawyer-clients-section rounded-3xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-6 lg:h-fit"
           >
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -1004,7 +1016,7 @@ const LawyerDashboardContent = ({
                       </Link>
                       <Link
                         className={`rounded-xl bg-gradient-to-r ${roleTheme.pill} px-3 py-2 font-medium text-white`}
-                        to={`/verify-case?dispute=${selectedDispute.id}`}
+                        to={`${homePath}/verify-case?dispute=${selectedDispute.id}`}
                       >
                         Verify Integrity
                       </Link>
@@ -1260,6 +1272,7 @@ export const LawyerDashboardView = ({
   rolePillLabel,
   showSuperLawyerPanel,
   showStateLawyerPanel,
+  homePath,
 }) => (
   <LawyerVerification>
     <LawyerDashboardContent
@@ -1270,6 +1283,7 @@ export const LawyerDashboardView = ({
       rolePillLabel={rolePillLabel}
       showSuperLawyerPanel={showSuperLawyerPanel}
       showStateLawyerPanel={showStateLawyerPanel}
+      homePath={homePath}
     />
   </LawyerVerification>
 );

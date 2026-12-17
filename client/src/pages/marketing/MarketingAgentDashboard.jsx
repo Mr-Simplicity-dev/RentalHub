@@ -1,17 +1,13 @@
 import DashboardKit from '../../components/common/DashboardKit';
+import DashboardShell, { monthlySeries } from '../../components/common/DashboardShell';
 import '../StaffWorkspace.css';
-import { NotificationDayGroups, NotificationSearchField, useNotificationSearch } from '../../components/common/NotificationSearch';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import BackToSuperAdminOverview from '../../components/admin/BackToSuperAdminOverview';
-import { FaBell, FaChevronDown, FaClipboardCheck, FaCopy, FaCheck, FaEnvelope, FaFileAlt, FaHome, FaIdCard, FaMoneyBillWave, FaPhone, FaShareAlt, FaSignOutAlt, FaTimes, FaUserCircle, FaWallet } from "react-icons/fa";
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { FaCheck, FaClipboardCheck, FaCopy, FaEnvelope, FaHome, FaIdCard, FaQuestionCircle, FaShareAlt, FaTachometerAlt, FaTimes, FaUserCircle } from "react-icons/fa";
 import { toast } from 'react-toastify';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import api from '../../services/api';
 import { useAuth } from '../../hooks/useAuth';
-import HeadphoneSupportButton from '../../components/calls/HeadphoneSupportButton';
-import RoleBadge from '../../components/common/RoleBadge';
 import MyStaffIdentityPanel from '../../components/staff/MyStaffIdentityPanel';
 
 const formatNaira = (amount) => {
@@ -35,11 +31,10 @@ const formatDate = (value) => {
 
 const MarketingAgentDashboard = () => {
   const { t } = useTranslation();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const isOverviewPage = !location.pathname.startsWith('/marketing-agent/dashboard/');
-  const breadcrumbLabel = location.pathname.split('/').filter(Boolean).pop()?.replace(/[-_]+/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
 
   const [data, setData] = useState(null);
   const [invite, setInvite] = useState(null);
@@ -50,14 +45,7 @@ const MarketingAgentDashboard = () => {
   // Copy feedback
   const [copiedField, setCopiedField] = useState('');
 
-  // Notifications
-  const [notifications, setNotifications] = useState([]);
-  const [notifUnreadCount, setNotifUnreadCount] = useState(0);
-  const [showNotifications, setShowNotifications] = useState(false);
-  const { query: notificationQuery, setQuery: setNotificationQuery, visibleNotifications, isSearching } = useNotificationSearch(notifications, showNotifications);
-  const notifRef = useRef(null);
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const profileMenuRef = useRef(null);
+  const [messagesUnread, setMessagesUnread] = useState(0);
 
   // Respondent search filter
   const [respondentQuery, setRespondentQuery] = useState('');
@@ -74,27 +62,11 @@ const MarketingAgentDashboard = () => {
     account_name: '',
   });
 
-  const loadNotifications = useCallback(async () => {
+  const loadUnreadMessages = useCallback(async () => {
     try {
-      const [listRes, countRes] = await Promise.all([
-        api.get('/notifications', { params: { limit: 10 } }),
-        api.get('/notifications/unread/count'),
-      ]);
-      const items =
-        listRes?.data?.data?.notifications ||
-        listRes?.data?.notifications ||
-        listRes?.data?.data ||
-        [];
-      setNotifications(Array.isArray(items) ? items : []);
-      const count =
-        countRes?.data?.data?.count ??
-        countRes?.data?.count ??
-        countRes?.data?.unreadCount ??
-        0;
-      setNotifUnreadCount(Number(count || 0));
-    } catch {
-      // Notification polling failures should not disrupt the dashboard
-    }
+      const res = await api.get('/messages/unread/count');
+      setMessagesUnread(Number(res.data?.data?.unread_count ?? res.data?.data?.count ?? 0));
+    } catch {}
   }, []);
 
   const loadDashboard = useCallback(async (isManualRefresh = false) => {
@@ -129,49 +101,8 @@ const MarketingAgentDashboard = () => {
 
   useEffect(() => {
     loadDashboard(false);
-    loadNotifications();
-  }, [loadDashboard, loadNotifications]);
-
-  useEffect(() => {
-    if (!showNotifications && !profileMenuOpen) return undefined;
-    const handleOutside = (event) => {
-      if (notifRef.current && !notifRef.current.contains(event.target)) {
-        setShowNotifications(false);
-      }
-      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
-        setProfileMenuOpen(false);
-      }
-    };
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setShowNotifications(false);
-        setProfileMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleOutside);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [showNotifications, profileMenuOpen]);
-
-  const markNotifAsRead = async (notifId) => {
-    try {
-      await api.patch(`/notifications/${notifId}/read`);
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === notifId ? { ...n, is_read: true } : n))
-      );
-      setNotifUnreadCount((prev) => Math.max(0, prev - 1));
-    } catch {
-      // ignore transient error
-    }
-  };
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
+    loadUnreadMessages();
+  }, [loadDashboard, loadUnreadMessages]);
 
   const handleCopy = async (value, field) => {
     if (!value) return;
@@ -280,246 +211,73 @@ const MarketingAgentDashboard = () => {
 
   const territoryLabel = [user?.assigned_lga, user?.assigned_state].filter(Boolean).join(', ');
 
+  const navItems = [
+    { to: '/marketing-agent/dashboard', label: 'Overview', icon: FaTachometerAlt, end: true, dataTourId: 'sidebar-dashboard' },
+    { to: '/survey?agent=1', label: 'Survey', icon: FaClipboardCheck, dataTourId: 'sidebar-survey' },
+    { to: '/properties', label: 'Property Market', icon: FaHome, dataTourId: 'sidebar-properties' },
+    { to: '/marketing-agent/dashboard/messages', label: 'Messages', icon: FaEnvelope, dataTourId: 'sidebar-messages' },
+    { to: '/marketing-agent/dashboard/my-staff-identity', label: 'Staff Identity', icon: FaIdCard, dataTourId: 'sidebar-staff-identity' },
+    { to: '/marketing-agent/dashboard/verification-status', label: 'Verification Status', icon: FaCheck, dataTourId: 'sidebar-verification' },
+    { to: '/marketing-agent/dashboard/profile', label: 'Profile', icon: FaUserCircle, dataTourId: 'sidebar-profile' },
+    { to: '/support', label: 'Help and support', icon: FaQuestionCircle, dataTourId: 'sidebar-help' },
+  ];
+
   return (
-    <div className="staff-workspace min-h-screen bg-slate-50">
-      {/* Dedicated Marketing Agent Top Navigation Bar (Admin-consistent Dropdown) */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-xs backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          {/* Brand */}
-          <Link to="/marketing-agent/dashboard" className="flex min-w-0 items-center gap-2.5">
-            <img
-              src="/rentalhub-mark.svg"
-              alt="RentalHub"
-              className="h-9 w-9 shrink-0 rounded-xl object-contain"
-            />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-slate-900">RentalHub</p>
-              <p className="truncate text-[11px] font-medium text-emerald-700">
-                Marketing Agent Workspace
-              </p>
-            </div>
-          </Link>
-
-          {/* Primary Desktop Shortcut */}
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Marketing Agent navigation">
-            <Link
-              to="/properties"
-              className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-primary-50 hover:text-primary-700"
-            >
-              <FaHome className="text-primary-600" /> Property Market
-            </Link>
-          </nav>
-
-          {/* Utility Controls: Messages + Headphone + Bell + Profile Dropdown (matches AdminLayout) */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <Link
-              to="/marketing-agent/dashboard/messages"
-              data-tour-id="header-messages"
-              aria-label="Messages"
-              className="relative shrink-0 rounded-xl p-2.5 text-slate-600 transition hover:bg-primary-50 hover:text-primary-600"
-            >
-              <FaEnvelope className="text-lg" />
-            </Link>
-
-            {/* Headphone icon right beside Notification Bell */}
-            <HeadphoneSupportButton />
-
-            {/* Notification Bell */}
-            <div className="relative" ref={notifRef}>
-              <button
-                type="button"
-                data-testid="marketing-notifications-button"
-                onClick={() => {
-                  setProfileMenuOpen(false);
-                  setShowNotifications((prev) => !prev);
-                }}
-                className="relative rounded-xl p-2.5 text-slate-600 transition hover:bg-primary-50 hover:text-primary-600"
-                aria-label={t('header.notifications', 'Notifications')}
-              >
-                <FaBell className="text-lg" />
-                {notifUnreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
-                    {notifUnreadCount > 99 ? '99+' : notifUnreadCount}
-                  </span>
-                )}
-              </button>
-
-              {showNotifications && (
-                <div className="fixed left-3 right-3 top-16 z-50 mx-auto flex max-h-[70vh] max-w-sm flex-col rounded-2xl border border-slate-200 bg-white py-2 shadow-2xl sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-88 sm:max-w-none">
-                  <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2">
-                    <h3 className="text-sm font-bold text-slate-900">Notifications</h3>
-                    <button
-                      type="button"
-                      onClick={() => setShowNotifications(false)}
-                      className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                      aria-label="Close notifications"
-                    >
-                      <FaTimes className="text-xs" />
-                    </button>
-                  </div>
-                  <NotificationSearchField value={notificationQuery} onChange={setNotificationQuery} />
-                  <div className="flex-1 overflow-y-auto">
-                    {visibleNotifications.length === 0 ? (
-                      <p className="px-4 py-8 text-center text-xs text-slate-500">
-                        {isSearching ? t('header.no_matching_notifications', 'No matching notifications') : "No notifications yet."}
-                      </p>
-                    ) : (
-                      <NotificationDayGroups notifications={visibleNotifications}>
-                        {notif => (
-                            <button
-                              key={notif.id}
-                              type="button"
-                              onClick={() => {
-                                if (!notif.is_read) markNotifAsRead(notif.id);
-                                setShowNotifications(false);
-                              }}
-                              className={`block w-full border-b border-slate-50 px-4 py-3 text-left transition hover:bg-slate-50 ${
-                                !notif.is_read ? 'bg-primary-50/40' : ''
-                              }`}
-                            >
-                              <p className="text-xs font-semibold text-slate-900">
-                                {notif.title || 'Update'}
-                              </p>
-                              <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">
-                                {notif.message || notif.body || ''}
-                              </p>
-                            </button>
-                        )}
-                      </NotificationDayGroups>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Profile Dropdown Menu (matches other Admin headers) */}
-            <div className="relative shrink-0" ref={profileMenuRef}>
-              <button
-                type="button"
-                data-testid="marketing-user-menu-button"
-                data-tour-id="header-user-menu"
-                onClick={() => {
-                  setShowNotifications(false);
-                  setProfileMenuOpen((open) => !open);
-                }}
-                className="flex items-center gap-2.5 rounded-xl border border-gray-200 bg-white px-2.5 py-1.5 text-left shadow-sm transition hover:bg-gray-50 sm:px-3 sm:py-2"
-                aria-expanded={profileMenuOpen}
-                aria-haspopup="menu"
-                aria-label={t('header.user_menu', 'Account menu')}
-              >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-900 text-sm font-semibold text-white sm:h-9 sm:w-9">
-                  <FaUserCircle aria-hidden="true" />
-                </span>
-                <span className="hidden min-w-0 sm:block">
-                  <span className="block max-w-[160px] truncate text-sm font-semibold text-gray-900">
-                    {user?.full_name || 'Marketing Agent'}
-                  </span>
-                  <span className="block max-w-[160px] truncate text-xs text-gray-500">
-                    {user?.email || 'Marketing Agent Workspace'}
-                  </span>
-                </span>
-                <FaChevronDown
-                  className={`text-xs text-gray-500 transition-transform ${
-                    profileMenuOpen ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-
-              {profileMenuOpen && (
-                <div
-                  data-testid="marketing-user-menu-dropdown"
-                  className="absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-gray-100 bg-white py-2 shadow-xl"
-                  role="menu"
-                >
-                  <div className="border-b border-gray-100 px-4 py-3">
-                    <p className="truncate text-sm font-semibold text-gray-900">
-                      {user?.full_name || 'Marketing Agent'}
-                    </p>
-                    {user?.email && (
-                      <p className="truncate text-xs text-gray-500">{user.email}</p>
-                    )}
-                    <RoleBadge role={user?.user_type || 'marketing_agent'} className="mt-2" />
-                  </div>
-
-                  <Link
-                    to="/properties"
-                    className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 hover:text-gray-900"
-                    onClick={() => setProfileMenuOpen(false)}
-                    role="menuitem"
-                  >
-                    <FaHome className="text-xs text-primary-600" />
-                    Property Market
-                  </Link>
-
-                  <Link
-                    to="/marketing-agent/dashboard/messages"
-                    className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 hover:text-gray-900"
-                    onClick={() => setProfileMenuOpen(false)}
-                    role="menuitem"
-                  >
-                    <FaEnvelope className="text-xs text-gray-500" />
-                    Messages
-                  </Link>
-
-                  <Link
-                    to="/marketing-agent/dashboard/profile"
-                    className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 hover:text-gray-900"
-                    onClick={() => setProfileMenuOpen(false)}
-                    role="menuitem"
-                  >
-                    <FaUserCircle className="text-xs text-gray-500" />
-                    Profile
-                  </Link>
-
-                  <Link
-                    to="/marketing-agent/dashboard/my-staff-identity"
-                    className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-primary-800 transition hover:bg-primary-50 hover:text-primary-900"
-                    onClick={() => setProfileMenuOpen(false)}
-                    role="menuitem"
-                  >
-                    <FaIdCard className="text-xs text-primary-600" />
-                    My Staff Identity
-                  </Link>
-
-                  <button
-                    type="button"
-                    data-testid="marketing-logout-button"
-                    onClick={() => {
-                      setProfileMenuOpen(false);
-                      handleLogout();
-                    }}
-                    className="flex w-full items-center gap-2 border-t border-gray-100 px-4 py-2.5 text-left text-sm text-red-600 transition hover:bg-red-50"
-                    role="menuitem"
-                  >
-                    <FaSignOutAlt className="text-xs" />
-                    {t('common.logout', 'Logout')}
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content: overview, or a shell child (messages/profile/identity)
-          rendered under the same persistent header + breadcrumb. */}
+    <DashboardShell
+      roleLabel="Marketing Agent"
+      panelTitle="Marketing Agent Workspace"
+      scopeLabel={territoryLabel || undefined}
+      homePath="/marketing-agent/dashboard"
+      navItems={navItems}
+      helpPath="/support"
+      profilePath="/marketing-agent/dashboard/profile"
+      identityPath="/marketing-agent/dashboard/my-staff-identity"
+      testIdPrefix="marketing"
+    >
       {!isOverviewPage ? (
-        <main className="staff-content mx-auto max-w-6xl px-4 py-6 sm:px-6">
-          <div className="mb-3 border-b border-slate-200/70 pb-2">
-            <BackToSuperAdminOverview to="/marketing-agent/dashboard" currentLabel={breadcrumbLabel} />
-          </div>
-          <Outlet />
-        </main>
+        <Outlet />
       ) : (
-      <main className="staff-content mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
 <DashboardKit
-          title="Marketing Agent"
-          scope={territoryLabel || ""}
-          actions={[{ label: 'Survey', detail: stats.captured ? `${stats.captured} captured` : 'Field survey', badge: stats.in_progress || undefined, onClick: () => navigate('/survey?agent=1') }, { label: 'Properties', detail: 'Browse listings', to: '/properties' }, { label: 'Messages', detail: notifUnreadCount ? `${notifUnreadCount} unread` : 'Chats and enquiries', badge: notifUnreadCount || undefined, to: '/marketing-agent/dashboard/messages' }, { label: 'Profile', detail: territoryLabel || 'Your account', to: '/marketing-agent/dashboard/profile' }]}
-          alert={{ title: 'Grow your commissions', body: stats.in_progress ? `${stats.in_progress} survey${stats.in_progress === 1 ? '' : 's'} in progress. Conduct a field survey to grow your commissions.` : 'Conduct a field survey and grow your commissions.', onClick: () => navigate('/survey?agent=1') }}
-          services={[{ label: 'Staff Identity', description: 'Your verified staff identity card', to: '/marketing-agent/dashboard/my-staff-identity' }, { label: 'Refresh', description: 'Reload surveys and commissions', onClick: () => loadDashboard(true) }]}
-          servicesViewAll={{ to: '/properties' }}
-          balance={{ label: 'Commission Wallet', value: formatNaira(commissions.wallet_balance), detail: `${commissions.qualified_count || 0} qualified`, testId: 'marketing-wallet-balance', cta: { label: 'Withdraw', onClick: () => setWithdrawOpen(true) } }}
+          title={user?.full_name ? `Good day, ${String(user.full_name).trim().split(/\s+/)[0]}` : 'Marketing Agent'}
+          subtitle="Capture field surveys, grow your commissions and track your referrals."
+          scope={territoryLabel || ''}
+          heroStats={[
+            { label: 'Captured', value: stats.captured || 0, detail: 'surveys captured' },
+            { label: 'In progress', value: stats.in_progress || 0, detail: 'surveys in progress' },
+            { label: 'Qualified', value: commissions.qualified_count || 0, detail: 'qualified commissions' },
+          ]}
+          statCards={[
+            { label: t('marketing_agent.captured', 'Captured'), value: stats.captured || 0, detail: 'Surveys captured', scrollTo: 'marketing-responses' },
+            { label: t('marketing_agent.in_progress', 'In progress'), value: stats.in_progress || 0, detail: 'Surveys in progress', onClick: () => navigate('/survey?agent=1') },
+            { label: t('marketing_agent.with_email', 'With email'), value: stats.with_email || 0, detail: 'Respondents with email', scrollTo: 'marketing-responses' },
+            { label: t('marketing_agent.with_phone', 'With phone'), value: stats.with_phone || 0, detail: 'Respondents with phone', scrollTo: 'marketing-responses' },
+            { label: 'Total earned', value: formatNaira(commissions.total_earned), detail: 'Commission earnings', scrollTo: 'marketing-commissions' },
+            { label: 'Qualified commissions', value: commissions.qualified_count || 0, detail: 'Qualified records', scrollTo: 'marketing-commissions' },
+            { label: 'Reversed commissions', value: commissions.reversed_count || 0, detail: 'Reversed records', scrollTo: 'marketing-commissions' },
+            { label: 'Commission records', value: (commissions.commissions || []).length, detail: 'Commission history', scrollTo: 'marketing-commissions' },
+            { label: 'Respondents', value: (data?.responses || []).length, detail: 'Captured respondents', scrollTo: 'marketing-responses' },
+            ...(data?.by_lga || []).map((row) => ({ label: row.lga || 'LGA', value: row.count || 0, detail: 'Responses by LGA', scrollTo: 'marketing-responses' })),
+            { label: 'Survey', value: stats.captured || 0, detail: 'Conduct a field survey', onClick: () => navigate('/survey?agent=1') },
+            { label: 'Properties', value: 0, detail: 'Browse listings', to: '/properties' },
+            { label: 'Messages', value: messagesUnread, detail: 'Chats and enquiries', to: '/marketing-agent/dashboard/messages' },
+            { label: 'Staff Identity', value: 0, detail: 'Your verified staff identity card', to: '/marketing-agent/dashboard/my-staff-identity' },
+            { label: 'Verification Status', value: 0, detail: 'Your verification status', to: '/marketing-agent/dashboard/verification-status' },
+            { label: 'Profile', value: 0, detail: territoryLabel || 'Your account', to: '/marketing-agent/dashboard/profile' },
+            { label: 'Refresh', value: 0, detail: refreshing ? 'Refreshing…' : 'Reload surveys and commissions', onClick: () => loadDashboard(true) },
+          ]}
+          chart={{ title: 'Surveys captured', data: monthlySeries(data?.responses || [], (r) => r.completed_at || r.created_at) }}
+          activity={{
+            title: 'Recent Activity',
+            viewAll: { label: 'View all', scrollTo: 'marketing-responses' },
+            items: [
+              ...(data?.responses || []).slice(0, 4).map((r) => ({ type: 'application', title: r.respondent_name || r.respondent_code || 'Survey captured', detail: r.agent_lga, date: r.completed_at || r.created_at })),
+              ...(commissions.commissions || []).slice(0, 4).map((c) => ({ type: 'payment', title: c.new_user_name || 'Commission', detail: formatNaira(c.amount), date: c.qualified_at || c.created_at })),
+            ].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)).slice(0, 4),
+          }}
+          actions={[{ label: 'Survey', detail: stats.captured ? `${stats.captured} captured` : 'Field survey', badge: stats.in_progress || undefined, onClick: () => navigate('/survey?agent=1') }, { label: 'Properties', detail: 'Browse listings', to: '/properties' }, { label: 'Messages', detail: messagesUnread ? `${messagesUnread} unread` : 'Chats and enquiries', badge: messagesUnread || undefined, to: '/marketing-agent/dashboard/messages' }, { label: 'Profile', detail: territoryLabel || 'Your account', to: '/marketing-agent/dashboard/profile' }]}
+          alert={stats.in_progress ? { title: 'Surveys in progress', body: `${stats.in_progress} survey${stats.in_progress === 1 ? '' : 's'} in progress. Conduct a field survey to grow your commissions.`, onClick: () => navigate('/survey?agent=1') } : undefined}
+          balance={{ label: 'Commission Wallet', value: formatNaira(commissions.wallet_balance), detail: `${commissions.qualified_count || 0} qualified`, testId: 'marketing-wallet-balance', cta: { label: 'Withdraw', testId: 'withdraw-commission-button', onClick: () => { setWithdrawError(''); setWithdrawOpen(true); } }, breakdown: { label: 'View breakdown', scrollTo: 'marketing-commissions' } }}
         />
         {error && (
           <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -533,48 +291,10 @@ const MarketingAgentDashboard = () => {
           </div>
         ) : (
           <div className="space-y-6">
-            {/* Commission Wallet + Referral Invite Row */}
+            {/* Referral Invite Row (wallet balance lives in the navy hero) */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-              {/* Commission Wallet Card */}
-              <section className="flex flex-col justify-between rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-sm lg:col-span-5">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-100">
-                      <FaWallet /> Commission Wallet
-                    </p>
-                    <span className="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-semibold">
-                      {commissions.qualified_count || 0} qualified
-                    </span>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-4 text-xs text-emerald-100">
-                    <span>
-                      Total Earned:{' '}
-                      <strong className="text-white">{formatNaira(commissions.total_earned)}</strong>
-                    </span>
-                    <span>
-                      Reversed:{' '}
-                      <strong className="text-white">{commissions.reversed_count || 0}</strong>
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    data-testid="withdraw-commission-button"
-                    onClick={() => {
-                      setWithdrawError('');
-                      setWithdrawOpen(true);
-                    }}
-                    className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-emerald-800 shadow-xs transition hover:bg-emerald-50"
-                  >
-                    <FaMoneyBillWave /> Withdraw Commission
-                  </button>
-                </div>
-              </section>
-
               {/* Referral & Invite Link Card */}
-              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
+              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-12">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-base font-bold text-slate-900">
@@ -628,60 +348,8 @@ const MarketingAgentDashboard = () => {
               </section>
             </div>
 
-            {/* Survey Stats Grid */}
-            <section
-              className="marketing-agent-stats-section grid grid-cols-2 gap-4 sm:grid-cols-4"
-              data-tour-id="stat-grid"
-            >
-              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase text-slate-500">
-                  <FaClipboardCheck className="text-emerald-500" />{' '}
-                  {t('marketing_agent.captured', 'Captured')}
-                </p>
-                <p className="mt-1.5 text-2xl font-bold text-slate-900">{stats.captured}</p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase text-slate-500">
-                  <FaFileAlt className="text-amber-500" />{' '}
-                  {t('marketing_agent.in_progress', 'In progress')}
-                </p>
-                <p className="mt-1.5 text-2xl font-bold text-slate-900">{stats.in_progress}</p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase text-slate-500">
-                  <FaEnvelope className="text-blue-500" />{' '}
-                  {t('marketing_agent.with_email', 'With email')}
-                </p>
-                <p className="mt-1.5 text-2xl font-bold text-slate-900">{stats.with_email}</p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase text-slate-500">
-                  <FaPhone className="text-emerald-500" />{' '}
-                  {t('marketing_agent.with_phone', 'With phone')}
-                </p>
-                <p className="mt-1.5 text-2xl font-bold text-slate-900">{stats.with_phone}</p>
-              </div>
-            </section>
-
-            {/* Responses by LGA Chart */}
-            {data?.by_lga?.length > 0 && (
-              <section className="marketing-agent-lga-chart rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                <p className="mb-3 text-sm font-bold text-slate-800">
-                  {t('marketing_agent.by_lga', 'Responses by LGA')}
-                </p>
-                <ResponsiveContainer width="100%" height={210}>
-                  <BarChart data={data.by_lga}>
-                    <XAxis dataKey="lga" tick={{ fontSize: 11 }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                    <Tooltip />
-                    <Bar dataKey="count" fill="#10b981" radius={[6, 6, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </section>
-            )}
-
             {/* Commission History Table */}
-            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <section id="marketing-commissions" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
               <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
                 <h2 className="text-sm font-bold text-slate-800">Commission History</h2>
                 <span className="text-xs font-medium text-slate-500">
@@ -756,7 +424,7 @@ const MarketingAgentDashboard = () => {
             </section>
 
             {/* Captured Respondents Table */}
-            <section className="marketing-agent-responses-table overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <section id="marketing-responses" className="marketing-agent-responses-table overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
                 <h2 className="text-sm font-bold text-slate-800">
                   {t('marketing_agent.my_responses', 'My captured respondents')}
@@ -843,13 +511,13 @@ const MarketingAgentDashboard = () => {
             </section>
           </div>
         )}
+        <div className="mt-6">
+          <MyStaffIdentityPanel compact />
+        </div>
       </main>
       )}
 
       {/* Commission Withdrawal Modal */}
-      <div className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
-        <MyStaffIdentityPanel compact />
-      </div>
 
             {withdrawOpen && (
         <div
@@ -976,7 +644,7 @@ const MarketingAgentDashboard = () => {
           </div>
         </div>
       )}
-    </div>
+    </DashboardShell>
   );
 };
 

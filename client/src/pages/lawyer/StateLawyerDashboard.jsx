@@ -15,6 +15,7 @@ const StateLawyerDashboard = () => {
       dashboardSubtitle={t('state_lawyer_dashboard.dashboard_subtitle')}
       rolePillLabel={t('state_lawyer_dashboard.role_pill_label')}
       showStateLawyerPanel
+      homePath="/lawyer/state"
     />
       </>
   );

@@ -199,7 +199,7 @@ const AgentEarningsPage = () => {
         <div className="flex items-center justify-between">
           <h2 className="text-2xl font-bold text-gray-900">{t('agent_earnings.commission_history')}</h2>
           <div className="flex gap-2">
-            <Link to="/agent/withdrawals" className="btn btn-sm btn-primary">
+            <Link to="/agent/dashboard/withdrawals" className="btn btn-sm btn-primary">
               {t('agent_earnings.request_withdrawal')}
             </Link>
             <button

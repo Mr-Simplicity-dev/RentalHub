@@ -148,18 +148,19 @@ describe('MarketingAgentDashboard', () => {
     });
   };
 
-  test('renders dedicated navbar with Property Market, Headphone beside Bell, Logout, Wallet, Invite Link, and Respondents', async () => {
+  test('renders shared shell sidebar/header with Property Market, Headphone beside Bell, Logout, Wallet, Invite Link, and Respondents', async () => {
     await mountDashboard();
 
     // Header controls
     expect(container.querySelector('a[href="/properties"]')).toBeTruthy();
-    expect(within(container).getByTestId('headphone-support-button')).toBeTruthy();
-    expect(within(container).getByTestId('marketing-notifications-button')).toBeTruthy();
+    expect(within(container).getAllByTestId('headphone-support-button').length).toBeGreaterThan(0);
+    expect(within(container).getAllByTestId('marketing-notifications-button').length).toBeGreaterThan(0);
     const userMenuBtn = within(container).getByTestId('marketing-user-menu-button');
     expect(userMenuBtn).toBeTruthy();
     expect(within(container).queryByTestId('marketing-user-menu-dropdown')).toBeNull();
 
     // Commission wallet & referral invite link
+    await act(async () => fireEvent.click(within(container).getByLabelText('Show Commission Wallet')));
     expect(within(container).getByTestId('marketing-wallet-balance').textContent).toContain('15,000');
     expect(within(container).getByTestId('marketing-invite-url').value).toBe(
       'https://rentalhub.ng/register?ref=MKT-AMINA77'
@@ -174,8 +175,8 @@ describe('MarketingAgentDashboard', () => {
     await act(async () => fireEvent.click(userMenuBtn));
     const dropdown = within(container).getByTestId('marketing-user-menu-dropdown');
     expect(dropdown.textContent).toContain('MARKETING AGENT');
-    expect(dropdown.querySelector('a[href="/profile"]')).toBeTruthy();
-    expect(dropdown.querySelector('a[href="/my-staff-identity"]')).toBeTruthy();
+    expect(dropdown.querySelector('a[href="/marketing-agent/dashboard/profile"]')).toBeTruthy();
+    expect(dropdown.querySelector('a[href="/marketing-agent/dashboard/my-staff-identity"]')).toBeTruthy();
     const logoutBtn = within(dropdown).getByTestId('marketing-logout-button');
     expect(logoutBtn).toBeTruthy();
 

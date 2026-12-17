@@ -1,13 +1,15 @@
 import DashboardKit from '../../components/common/DashboardKit';
+import DashboardShell, { monthlySeries } from '../../components/common/DashboardShell';
 import '../StaffWorkspace.css';
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { FaClipboardList, FaHome, FaShieldAlt, FaExchangeAlt, FaBuilding } from "react-icons/fa";
+import { Link, Outlet, useLocation } from 'react-router-dom';
+import { FaBuilding, FaClipboardList, FaEnvelope, FaExchangeAlt, FaHome, FaIdCard, FaMoneyBillWave, FaPlusCircle, FaQuestionCircle, FaShieldAlt, FaTachometerAlt, FaUserCircle, FaWallet } from "react-icons/fa";
 import { toast } from 'react-toastify';
 import api from '../../services/api';
 import { useTranslation } from 'react-i18next';
 import Loader from '../../components/common/Loader';
 import MyStaffIdentityPanel from '../../components/staff/MyStaffIdentityPanel';
+import { useAuth } from '../../hooks/useAuth';
 
 const PermissionBadge = ({ enabled, label }) => (
   <span
@@ -22,26 +24,17 @@ const PermissionBadge = ({ enabled, label }) => (
   </span>
 );
 
-const StatCard = ({ icon, label, value, dataTourId }) => (
-  <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm transition hover:shadow-md" data-tour-id={dataTourId}>
-    <div className="flex items-center gap-3">
-      <div className="rounded-lg bg-blue-50 p-2.5 text-blue-600">{icon}</div>
-      <div>
-        <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{label}</p>
-        <p className="mt-0.5 text-lg font-semibold text-gray-900">{value}</p>
-      </div>
-    </div>
-  </div>
-);
 
 
-const AgentDashboard = () => {
+const AgentOverview = () => {
   const { t } = useTranslation();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [migrationRequests, setMigrationRequests] = useState([]);
   const [migrationLoading, setMigrationLoading] = useState(false);
   const [migrationForm, setMigrationForm] = useState({ to_state: '', reason: '' });
+  const [earnings, setEarnings] = useState(null);
+  const [commissions, setCommissions] = useState([]);
 
   const STATES = [
     'Abia','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno','Cross River','Delta',
@@ -61,6 +54,15 @@ const AgentDashboard = () => {
         if (res.data?.success) {
           setProfile(res.data.data);
           setMigrationRequests(migrationRes.data?.data || []);
+          const agentId = res.data.data?.id;
+          if (agentId) {
+            const [earningsRes, historyRes] = await Promise.all([
+              api.get(`/commissions/agents/${agentId}/earnings`).catch(() => null),
+              api.get(`/commissions/agents/${agentId}/history?limit=100`).catch(() => null),
+            ]);
+            if (earningsRes?.data?.success) setEarnings(earningsRes.data.data?.[0] || {});
+            if (historyRes?.data?.success) setCommissions(Array.isArray(historyRes.data.data) ? historyRes.data.data : []);
+          }
         } else {
           toast.error(t('agent_dashboard.failed_load'));
         }
@@ -103,16 +105,49 @@ const AgentDashboard = () => {
 
   const assignment = profile?.agent_assignment;
 
+  const naira = (v) => `₦${Number(v || 0).toLocaleString('en-NG')}`;
+  const statCards = [
+    { label: t('agent_dashboard.assigned_state'), value: profile?.assigned_state || t('agent_dashboard.not_configured'), detail: 'Your coverage area', to: '/my-properties' },
+    { label: t('agent_dashboard.landlord'), value: assignment?.landlord_name || '—', detail: 'Assigned landlord', scrollTo: 'agent-assigned-landlord' },
+    { label: t('agent_dashboard.assignment_status'), value: assignment?.status || t('agent_dashboard.active'), detail: 'Assignment', scrollTo: 'agent-permissions' },
+    { label: t('agent_dashboard.migration_requests'), value: migrationRequests.length, detail: 'State migration requests', scrollTo: 'agent-state-migration' },
+    { label: 'Total earned', value: naira(earnings?.total_earned), detail: 'Commission earnings', to: '/agent/dashboard/earnings' },
+    { label: 'Total paid', value: naira(earnings?.total_paid), detail: 'Paid out to you', to: '/agent/dashboard/earnings' },
+    { label: 'Pending payout', value: naira(earnings?.total_pending), detail: 'Awaiting payout', to: '/agent/dashboard/withdrawals' },
+    { label: 'Transactions', value: Number(earnings?.transaction_count || 0), detail: 'Commission transactions', to: '/agent/dashboard/earnings' },
+    { label: 'Properties', value: 0, detail: profile?.assigned_state ? `In ${profile.assigned_state}` : 'Your listings', to: '/my-properties' },
+    { label: 'Add Property', value: 0, detail: 'List a new property', to: '/add-property' },
+    { label: 'Earnings', value: commissions.length, detail: 'Commissions earned', to: '/agent/dashboard/earnings' },
+    { label: 'Withdrawals', value: 0, detail: 'Withdraw your commission earnings', to: '/agent/dashboard/withdrawals' },
+    { label: 'Inspections', value: 0, detail: 'Property inspections assigned to you', to: '/property-protection?view=assigned' },
+    { label: 'Messages', value: 0, detail: 'Chats and enquiries', to: '/agent/dashboard/messages' },
+    { label: 'Staff Identity', value: 0, detail: 'Your verified staff identity card', to: '/agent/dashboard/my-staff-identity' },
+    { label: 'Profile', value: 0, detail: 'Your account', to: '/agent/dashboard/profile' },
+  ];
+
   return (
-    <div className="staff-workspace min-h-screen bg-gray-50">
-      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8">
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
 <DashboardKit
-          title="Agent Workspace"
+          title={profile?.full_name ? `Good day, ${String(profile.full_name).trim().split(/\s+/)[0]}` : 'Agent Workspace'}
+          subtitle="Manage your assigned properties, inspections and commission earnings."
           scope={[profile?.full_name, profile?.assigned_state].filter(Boolean).join(' • ')}
-          actions={[{ label: 'Properties', detail: profile?.assigned_state ? `In ${profile.assigned_state}` : 'Your listings', to: '/my-properties' }, { label: 'Add Property', detail: 'List a new property', to: '/add-property' }, { label: 'Earnings', detail: 'Commissions earned', to: '/agent/earnings' }, { label: 'Messages', detail: 'Chats and enquiries', to: '/messages' }]}
-          alert={{ title: 'Assigned properties and messages', body: 'Review your assigned properties and respond to new messages.', to: '/my-properties' }}
-          services={[{ label: 'Withdrawals', description: 'Withdraw your commission earnings', to: '/agent/withdrawals' }, { label: 'Inspections', description: 'Property inspections assigned to you', to: '/property-protection?view=assigned' }, { label: 'Staff Identity', description: 'Your verified staff identity card', to: '/my-staff-identity' }]}
-          servicesViewAll={{ to: '/my-properties' }}
+          heroStats={[
+            { label: 'Earned', value: naira(earnings?.total_earned), detail: 'commission earnings' },
+            { label: 'Pending', value: naira(earnings?.total_pending), detail: 'awaiting payout' },
+            { label: 'Migrations', value: migrationRequests.length, detail: 'state migration requests' },
+          ]}
+          statCards={statCards}
+          chart={{ title: 'Commission earnings', currency: true, data: monthlySeries(commissions, (c) => c.created_at, (c) => c.amount), formatValue: (v) => naira(v) }}
+          activity={{
+            title: 'Recent Activity',
+            viewAll: { label: 'View all', to: '/agent/dashboard/earnings' },
+            items: [
+              ...commissions.slice(0, 4).map((c) => ({ type: 'payment', title: c.description || c.transaction_type || 'Commission', detail: naira(c.amount), date: c.created_at })),
+              ...migrationRequests.slice(0, 4).map((r) => ({ type: 'verification', title: `State migration ${r.from_state || ''} → ${r.to_state || ''}`.trim(), detail: r.status, date: r.created_at || r.requested_at })),
+            ].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)).slice(0, 4),
+          }}
+          actions={[{ label: 'Properties', detail: profile?.assigned_state ? `In ${profile.assigned_state}` : 'Your listings', to: '/my-properties' }, { label: 'Add Property', detail: 'List a new property', to: '/add-property' }, { label: 'Earnings', detail: 'Commissions earned', to: '/agent/dashboard/earnings' }, { label: 'Messages', detail: 'Chats and enquiries', to: '/agent/dashboard/messages' }]}
+          alert={assignment ? undefined : { title: t('agent_dashboard.no_assignment_title'), body: t('agent_dashboard.no_assignment_desc'), to: '/support' }}
         />
         {!assignment ? (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-800">
@@ -130,14 +165,8 @@ const AgentDashboard = () => {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" data-tour-id="stat-grid">
-              <StatCard icon={<FaHome />} label={t('agent_dashboard.assigned_state')} value={profile?.assigned_state || t('agent_dashboard.not_configured')} dataTourId="stat-assigned-state" />
-              <StatCard icon={<FaClipboardList />} label={t('agent_dashboard.landlord')} value={assignment.landlord_name} dataTourId="stat-landlord" />
-              <StatCard icon={<FaShieldAlt />} label={t('agent_dashboard.assignment_status')} value={assignment.status || t('agent_dashboard.active')} dataTourId="stat-assignment" />
-              <StatCard icon={<FaExchangeAlt />} label={t('agent_dashboard.migration_requests')} value={migrationRequests.length} dataTourId="stat-migration" />
-            </div>
 
-            <div className="agent-commissions-section rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <div id="agent-state-migration" className="agent-commissions-section rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
               <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
                   <h2 className="text-lg font-semibold text-gray-900">{t('agent_dashboard.state_migration_title')}</h2>
@@ -211,7 +240,7 @@ const AgentDashboard = () => {
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
               <div className="lg:col-span-2">
-                <div className="agent-bookings-section rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+                <div id="agent-assigned-landlord" className="agent-bookings-section rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
                   <div className="flex items-center gap-3">
                     <div className="rounded-lg bg-blue-50 p-2.5 text-blue-600">
                       <FaBuilding className="text-lg" />
@@ -241,7 +270,7 @@ const AgentDashboard = () => {
 
             </div>
 
-            <div className="agent-permissions-section rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <div id="agent-permissions" className="agent-permissions-section rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
               <div className="flex items-center gap-3">
                 <div className="rounded-lg bg-blue-50 p-2.5 text-blue-600">
                   <FaShieldAlt className="text-lg" />
@@ -268,7 +297,7 @@ const AgentDashboard = () => {
             <div className="space-y-2">
               <MyStaffIdentityPanel compact />
               <div className="text-right">
-                <Link to="/my-staff-identity" className="text-xs font-semibold text-primary-700 underline underline-offset-4 hover:text-primary-900">
+                <Link to="/agent/dashboard/my-staff-identity" className="text-xs font-semibold text-primary-700 underline underline-offset-4 hover:text-primary-900">
                   Open Full My Staff Identity &amp; Verification History
                 </Link>
               </div>
@@ -276,7 +305,39 @@ const AgentDashboard = () => {
           </>
         )}
       </div>
-    </div>
+  );
+};
+
+const AGENT_NAV = [
+  { to: '/agent/dashboard', label: 'Overview', icon: FaTachometerAlt, end: true, dataTourId: 'sidebar-dashboard' },
+  { to: '/my-properties', label: 'Properties', icon: FaHome, dataTourId: 'sidebar-properties' },
+  { to: '/add-property', label: 'Add Property', icon: FaPlusCircle, dataTourId: 'sidebar-add-property' },
+  { to: '/agent/dashboard/earnings', label: 'Earnings', icon: FaWallet, dataTourId: 'sidebar-earnings' },
+  { to: '/agent/dashboard/withdrawals', label: 'Withdrawals', icon: FaMoneyBillWave, dataTourId: 'sidebar-withdrawals' },
+  { to: '/property-protection?view=assigned', label: 'Inspections', icon: FaClipboardList, dataTourId: 'sidebar-inspections' },
+  { to: '/agent/dashboard/messages', label: 'Messages', icon: FaEnvelope, dataTourId: 'sidebar-messages' },
+  { to: '/agent/dashboard/my-staff-identity', label: 'Staff Identity', icon: FaIdCard, dataTourId: 'sidebar-staff-identity' },
+  { to: '/agent/dashboard/profile', label: 'Profile', icon: FaUserCircle, dataTourId: 'sidebar-profile' },
+  { to: '/support', label: 'Help and support', icon: FaQuestionCircle, dataTourId: 'sidebar-help' },
+];
+
+const AgentDashboard = () => {
+  const location = useLocation();
+  const { user } = useAuth();
+  const isOverview = location.pathname === '/agent/dashboard';
+  return (
+    <DashboardShell
+      roleLabel="Agent"
+      panelTitle="Agent Workspace"
+      scopeLabel={user?.assigned_state || undefined}
+      homePath="/agent/dashboard"
+      navItems={AGENT_NAV}
+      helpPath="/support"
+      profilePath="/agent/dashboard/profile"
+      identityPath="/agent/dashboard/my-staff-identity"
+    >
+      {isOverview ? <AgentOverview /> : <Outlet />}
+    </DashboardShell>
   );
 };
 

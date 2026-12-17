@@ -15,6 +15,7 @@ const SuperLawyerDashboard = () => {
       dashboardSubtitle={t('super_lawyer_dashboard.dashboard_subtitle')}
       rolePillLabel={t('super_lawyer_dashboard.role_pill_label')}
       showSuperLawyerPanel
+      homePath="/lawyer/super"
     />
       </>
   );

@@ -141,9 +141,9 @@ const Action = ({ item, active, index = 0 }) => {
 
 const Cta = ({ item, children, className }) =>
   item?.to ? (
-    <Link to={item.to} className={className}>{children}</Link>
+    <Link to={item.to} className={className} data-testid={item.testId}>{children}</Link>
   ) : (
-    <button type="button" onClick={item?.onClick || (() => scrollToId(item?.scrollTo))} className={className}>{children}</button>
+    <button type="button" data-testid={item?.testId} onClick={item?.onClick || (() => scrollToId(item?.scrollTo))} className={className}>{children}</button>
   );
 
 

@@ -15,6 +15,7 @@ const ZonalLawyerDashboard = () => {
       dashboardSubtitle={t('zonal_lawyer_dashboard.dashboard_subtitle', 'Manage legal cases across your assigned zone.')}
       rolePillLabel={t('zonal_lawyer_dashboard.role_pill_label', 'Zonal Lawyer')}
       showStateLawyerPanel
+      homePath="/lawyer/zonal"
     />
       </>
   );

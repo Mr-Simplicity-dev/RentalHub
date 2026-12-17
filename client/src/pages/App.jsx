@@ -737,6 +737,9 @@ function Layout({ children }) {
     location.pathname.startsWith('/admin') ||
     location.pathname.startsWith('/super-admin') ||
     location.pathname.startsWith('/lawyer') ||
+    location.pathname.startsWith('/agent/dashboard') ||
+    location.pathname.startsWith('/agent/earnings') ||
+    location.pathname.startsWith('/agent/withdrawals') ||
     location.pathname.startsWith('/marketing-agent');
   const isMobileAppPage = location.pathname === '/mobile-app';
   const isLandingPage = location.pathname === '/download';
@@ -1035,7 +1038,15 @@ function App() {
                 <Route path="verify-case" element={<VerifyCase />} />
                 <Route path="assistance" element={<LegalSupport />} />
               </Route>
-              <Route path="/agent/dashboard" element={<AgentRoute><AgentDashboard /></AgentRoute>} />
+              <Route path="/agent/dashboard" element={<AgentRoute><AgentDashboard /></AgentRoute>}>
+                <Route path="earnings" element={<AgentEarningsPage />} />
+                <Route path="withdrawals" element={<AgentWithdrawalPage />} />
+                <Route path="messages" element={<Messages />} />
+                <Route path="profile" element={<Profile />} />
+                <Route path="profile/devices" element={<DevicesAndSessions />} />
+                <Route path="verification-status" element={<VerificationStatus />} />
+                <Route path="my-staff-identity" element={<MyStaffIdentity />} />
+              </Route>
               <Route path="/marketing-agent/dashboard" element={<MarketingAgentRoute><MarketingAgentDashboard /></MarketingAgentRoute>}>
                 <Route path="messages" element={<Messages />} />
                 <Route path="profile" element={<Profile />} />
