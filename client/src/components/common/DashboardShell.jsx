@@ -9,6 +9,7 @@ import { useAuth } from '../../hooks/useAuth';
 import HeadphoneSupportButton from '../calls/HeadphoneSupportButton';
 import BackToSuperAdminOverview from '../admin/BackToSuperAdminOverview';
 import RoleBadge from './RoleBadge';
+import UserAvatar from './UserAvatar';
 import { NotificationDayGroups, NotificationSearchField, useNotificationSearch } from './NotificationSearch';
 
 /**
@@ -63,8 +64,6 @@ export default function DashboardShell({
   const mainRef = useRef(null);
 
   const displayName = user?.full_name?.trim() || roleLabel || 'RentalHub';
-  const avatarInitials = displayName.split(/\s+/).filter(Boolean).slice(0, 2)
-    .map((word) => word.charAt(0).toUpperCase()).join('') || 'R';
   const tid = (name) => (testIdPrefix ? `${testIdPrefix}-${name}` : undefined);
 
   // One header search for the entire dashboard: global records only.
@@ -214,7 +213,7 @@ export default function DashboardShell({
 
       <div className="shrink-0 border-t border-slate-100 p-2.5">
         <div className="mb-1.5 flex items-center gap-3 px-1">
-          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0a2a5e] text-sm font-bold text-white">{avatarInitials}</span>
+          <UserAvatar aria-hidden="true" photo={user?.profile_picture_url || user?.passport_photo_url || user?.avatar_url || user?.profile_image_url || user?.photo_url || user?.official_photo_url} name={displayName} className="h-9 w-9 text-sm shrink-0 rounded-full object-cover font-bold bg-[#0a2a5e]" />
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold text-slate-900">{displayName}</span>
             <span className="block truncate text-xs text-slate-500">{user?.email || roleLabel}</span>
@@ -375,7 +374,7 @@ export default function DashboardShell({
               aria-haspopup="menu"
               aria-label="Account menu"
             >
-              <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0a2a5e] text-xs font-bold text-white">{avatarInitials}</span>
+              <UserAvatar aria-hidden="true" photo={user?.profile_picture_url || user?.passport_photo_url || user?.avatar_url || user?.profile_image_url || user?.photo_url || user?.official_photo_url} name={displayName} className="h-9 w-9 text-xs shrink-0 rounded-full object-cover font-bold bg-[#0a2a5e]" />
               <span className="hidden min-w-0 2xl:block">
                 <span className="block max-w-[160px] truncate text-sm font-semibold text-gray-900">{displayName}</span>
                 <span className="block max-w-[160px] truncate text-xs text-gray-500">{roleLabel}</span>
@@ -425,9 +424,9 @@ export default function DashboardShell({
             {bell('mobile')}
             {helpLink}
             {profilePath ? (
-              <Link to={profilePath} aria-label={`Profile: ${displayName}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0a2a5e] text-xs font-bold text-white">{avatarInitials}</Link>
+              <Link to={profilePath} aria-label={`Profile: ${displayName}`} className="shrink-0 rounded-full"><UserAvatar aria-hidden="true" photo={user?.profile_picture_url || user?.passport_photo_url || user?.avatar_url || user?.profile_image_url || user?.photo_url || user?.official_photo_url} name={displayName} className="h-9 w-9 text-xs shrink-0 rounded-full object-cover font-bold bg-[#0a2a5e]" /></Link>
             ) : (
-              <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0a2a5e] text-xs font-bold text-white">{avatarInitials}</span>
+              <UserAvatar aria-hidden="true" photo={user?.profile_picture_url || user?.passport_photo_url || user?.avatar_url || user?.profile_image_url || user?.photo_url || user?.official_photo_url} name={displayName} className="h-9 w-9 text-xs shrink-0 rounded-full object-cover font-bold bg-[#0a2a5e]" />
             )}
           </div>
           {searchForm('relative mt-3 w-full', null, 'Search entire dashboard on mobile')}
