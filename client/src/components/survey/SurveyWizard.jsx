@@ -22,6 +22,7 @@ export default function SurveyWizard({
   locationInfo = null, // { state, lga } resolved from device GPS
   onComplete,
   onExit,
+  chunkKeys = null,
   showExit = false,
 }) {
   const { t, i18n } = useTranslation();
@@ -74,13 +75,14 @@ export default function SurveyWizard({
     if (!definition) return [];
     const bySection = {};
     for (const q of definition.questions) {
+      if (mode === 'chunk' && !(chunkKeys || []).includes(q.key)) continue;
       if (mode === 'partA' && q.part !== 'A') continue;
       (bySection[q.section] = bySection[q.section] || []).push(q);
     }
     return Object.keys(bySection)
       .filter((s) => definition.sections.includes(s))
       .map((s) => ({ section: s, questions: bySection[s] }));
-  }, [definition, mode]);
+  }, [definition, mode, chunkKeys]);
 
   const currentSection = sections[sectionIndex] || null;
   const currentQuestion = currentSection?.questions[questionIndex] || null;
@@ -300,6 +302,7 @@ export default function SurveyWizard({
         }
 
         await autosave();
+        if (mode === 'chunk' && !screenedOut) { onComplete?.({ chunk: true }); return; }
         if (screenedOut || mode === 'partA') {
           await api.post('/survey/complete-part-a', { response_id: responseId });
           if (mode === 'partA') {
