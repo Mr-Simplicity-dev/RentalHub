@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import api from '../../services/api';
 import { Link } from 'react-router-dom';
 import {
   FaBalanceScale, FaBroadcastTower, FaBroom, FaBuilding, FaCalculator,
   FaCalendarAlt, FaChartLine, FaCheckCircle, FaClipboardCheck,
-  FaClipboardList, FaCog, FaDownload, FaEnvelope, FaExchangeAlt,
+  FaClipboardList, FaCog, FaDownload, FaEnvelope, FaExchangeAlt, FaFileAlt, FaFileContract,
   FaExclamationTriangle, FaEye, FaEyeSlash, FaGavel, FaHeadset, FaHistory,
   FaHome, FaIdCard, FaLock, FaMapMarkerAlt, FaMoneyBillWave, FaPhone,
   FaReceipt, FaSearch, FaSprayCan, FaStar, FaSyncAlt, FaThLarge,
-  FaChevronRight, FaTimes, FaToggleOn, FaTools, FaTruck, FaUserTie, FaUsers, FaWallet,
+  FaChevronRight, FaTimes, FaToggleOn, FaTools, FaTruck, FaUserPlus, FaUserTie, FaUsers, FaWallet,
 } from 'react-icons/fa';
 
 /**
@@ -29,7 +30,7 @@ import {
  *   up to four white cards below the hero; cards with no value hidden.
  * chart: { title, subtitle?, data: [{ label, value }], formatValue? }
  *   SVG bar chart; hidden when data has no numeric values.
- * activity: { title, items: [{ title, detail?, time? }], viewAll? }
+ * activity: { title, items: [{ type?, title, detail?, date? }], viewAll? }
  *   recent-activity list beside the chart; hidden when items empty.
  * dateLine: string override, or false to hide; default is today's date.
  * Only the overview/status area is navy. Everything below it keeps the
@@ -269,31 +270,82 @@ const ChartPanel = ({ chart }) => {
   );
 };
 
+const ACTIVITY_TYPES = {
+  lease: [FaFileContract, 'bg-emerald-100 text-emerald-600'],
+  agreement: [FaFileContract, 'bg-emerald-100 text-emerald-600'],
+  application: [FaFileAlt, 'bg-blue-100 text-blue-600'],
+  maintenance: [FaTools, 'bg-amber-100 text-amber-600'],
+  damage_report: [FaTools, 'bg-amber-100 text-amber-600'],
+  support_ticket: [FaHeadset, 'bg-amber-100 text-amber-600'],
+  payment: [FaMoneyBillWave, 'bg-teal-100 text-teal-600'],
+  unlock: [FaMoneyBillWave, 'bg-teal-100 text-teal-600'],
+  user: [FaUserPlus, 'bg-sky-100 text-sky-600'],
+  property: [FaHome, 'bg-emerald-100 text-emerald-600'],
+  dispute: [FaBalanceScale, 'bg-rose-100 text-rose-600'],
+  message: [FaEnvelope, 'bg-blue-100 text-blue-600'],
+  verification: [FaCheckCircle, 'bg-emerald-100 text-emerald-600'],
+};
+const activityType = (item) => {
+  const key = String(item.type || '').toLowerCase();
+  if (ACTIVITY_TYPES[key]) return ACTIVITY_TYPES[key];
+  const text = `${item.title || ''} ${item.detail || ''}`.toLowerCase();
+  if (/lease|agreement|move.?in/.test(text)) return ACTIVITY_TYPES.lease;
+  if (/application|applied/.test(text)) return ACTIVITY_TYPES.application;
+  if (/maintenance|repair|damage/.test(text)) return ACTIVITY_TYPES.maintenance;
+  if (/payment|paid|rent received/.test(text)) return ACTIVITY_TYPES.payment;
+  if (/user|registered|joined|tenant|landlord/.test(text)) return ACTIVITY_TYPES.user;
+  if (/property|listing/.test(text)) return ACTIVITY_TYPES.property;
+  return [FaCheckCircle, 'bg-emerald-100 text-emerald-600'];
+};
+const timeAgo = (item) => {
+  if (item.time && !item.date && !item.created_at && !item.activity_date) return item.time;
+  const raw = item.date || item.created_at || item.activity_date || item.time;
+  const then = raw ? new Date(raw).getTime() : NaN;
+  if (!Number.isFinite(then)) return item.time || '';
+  const mins = Math.max(0, Math.floor((Date.now() - then) / 60000));
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(then).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+};
+const isMeaningfulActivity = (i) => i?.title && !/api[ _-]?(request|call)|http|\b(GET|POST|PUT|DELETE) \//i.test(`${i.title} ${i.detail || ''}`);
+
 const ActivityPanel = ({ activity }) => {
-  const items = (activity?.items || []).filter((i) => i?.title && !/api[ _-]?(request|call)|http|\b(GET|POST|PUT|DELETE) \//i.test(`${i.title} ${i.detail||''}`)).slice(0, 4);
-  if (!items.length) return null;
+  const items = (activity?.items || []).filter(isMeaningfulActivity).slice(0, 4);
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+    <div className="tour-recent-activity rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-[15px] font-extrabold text-blue-950">{activity.title || 'Recent activity'}</h3>
+        <h3 className="text-base font-extrabold text-blue-950">{activity.title || 'Recent Activity'}</h3>
         {activity.viewAll && (activity.viewAll.to || activity.viewAll.onClick || activity.viewAll.scrollTo) && (
-          <Cta item={activity.viewAll} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-sm font-bold text-blue-800 transition hover:text-blue-950 hover:underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900">
-            {activity.viewAll.label || 'View All'} <span aria-hidden="true">→</span>
+          <Cta item={activity.viewAll} className="inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-bold text-blue-700 transition hover:text-blue-950 hover:underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900">
+            {activity.viewAll.label || 'View all'}
           </Cta>
         )}
       </div>
-      <ul className="mt-2 divide-y divide-slate-100">
-        {items.map((item, i) => (
-          <li key={`${item.title}-${i}`} className="flex items-start gap-3 py-2.5">
-            <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-bold text-blue-950">{item.title}</span>
-              {item.detail ? <span className="block truncate text-xs text-slate-500">{item.detail}</span> : null}
-            </span>
-            {item.time ? <span className="shrink-0 text-xs font-medium text-slate-400">{item.time}</span> : null}
-          </li>
-        ))}
-      </ul>
+      {items.length ? (
+        <ul className="mt-1">
+          {items.map((item, i) => {
+            const [Icon, tint] = activityType(item);
+            return (
+              <li key={`${item.title}-${i}`} className="flex items-center gap-3 py-3">
+                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${tint}`} aria-hidden="true">
+                  <Icon className="text-base" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold text-blue-950">{item.title}</span>
+                  {item.detail ? <span className="block truncate text-[13px] text-slate-500">{item.detail}</span> : null}
+                </span>
+                {timeAgo(item) ? <span className="shrink-0 text-xs font-medium text-slate-400">{timeAgo(item)}</span> : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="py-8 text-center text-sm text-slate-500">No recent activity yet.</p>
+      )}
     </div>
   );
 };
@@ -349,7 +401,17 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
   const cards = cardsExpanded ? allCards : allCards.slice(0, 8);
   const hasMoreCards = allCards.length > 8;
   const hasChart = (chart?.data || []).some((d) => d && Number.isFinite(Number(d.value)));
-  const hasActivity = (activity?.items || []).some((i) => i?.title && !/api[ _-]?(request|call)|http|\b(GET|POST|PUT|DELETE) \//i.test(`${i.title} ${i.detail || ''}`));
+  const [fetchedActivity, setFetchedActivity] = useState(null);
+  useEffect(() => {
+    if (activity !== undefined) return undefined;
+    let alive = true;
+    api.get('/dashboard/recent-activity')
+      .then((res) => { if (alive && res.data?.success) setFetchedActivity({ title: 'Recent Activity', items: res.data.data || [] }); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [activity]);
+  const effectiveActivity = activity !== undefined ? activity : fetchedActivity;
+  const hasActivity = activity !== undefined ? Boolean(activity) : Boolean(effectiveActivity?.items?.length);
   const isActive = (item) =>
     activeValue != null &&
     (item.value === activeValue ||
@@ -440,7 +502,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
       {(hasChart || hasActivity) && (
         <div className={`mt-3 grid grid-cols-1 gap-3 ${hasChart && hasActivity ? 'xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]' : ''}`}>
           {hasChart && <ChartPanel chart={chart} />}
-          {hasActivity && <ActivityPanel activity={activity} />}
+          {hasActivity && <ActivityPanel activity={effectiveActivity} />}
         </div>
       )}
 
