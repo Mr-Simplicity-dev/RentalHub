@@ -46,6 +46,7 @@ import {
   FaReceipt,
   FaHeadset,
   FaThLarge,
+  FaUserCircle,
 
 } from 'react-icons/fa';
 import Loader from '../components/common/Loader';
@@ -61,6 +62,7 @@ import RentSavingsModal from '../components/dashboard/RentSavingsModal';
 import AdSpace from '../components/common/AdSpace';
 import ListingAssistancePanel from '../components/properties/ListingAssistancePanel';
 import DashboardKit from '../components/common/DashboardKit';
+import DashboardShell from '../components/common/DashboardShell';
 
 const NIGERIAN_BANKS = [
   'Access Bank',
@@ -195,7 +197,19 @@ const Dashboard = () => {
   }, []);
 
   const [stats, setStats] = useState(null);
+  const [monthlyPayments, setMonthlyPayments] = useState(null);
   const [recentActivities, setRecentActivities] = useState([]);
+
+  // Chart data: own completed payments by month (real records only;
+  // a failed load hides the chart instead of inventing a series).
+  useEffect(() => {
+    if (!user || !['tenant', 'landlord'].includes(user.user_type)) return undefined;
+    let alive = true;
+    api.get('/dashboard/monthly-payments')
+      .then((res) => { if (alive && res.data?.success) setMonthlyPayments(res.data.data || []); })
+      .catch(() => { if (alive) setMonthlyPayments(null); });
+    return () => { alive = false; };
+  }, [user]);
   const [loading, setLoading] = useState(true);
 
   // Transportation state
@@ -1382,12 +1396,16 @@ const Dashboard = () => {
             : 'Cleared rent ready to withdraw'
           : undefined,
       };
+  // Hero actions, stat cards and services together carry every existing
+  // tenant/landlord destination exactly once (the old stat grid and
+  // quick-actions grid below duplicated them and are removed). Cards show
+  // two lines first; DashboardKit's More unveils the rest +8 at a time.
   const dashboardActions = isTenant
     ? [
         // Same destination the old rent-due hero's Pay rent button used.
         { label: 'Pay Rent', icon: FaWallet, onClick: () => navigate('/properties') },
-        { label: 'Browse', icon: FaHome, to: '/properties' },
         { label: 'Saved', icon: FaHeart, to: '/saved-properties' },
+        { label: 'Applications', icon: FaFileAlt, to: '/applications' },
         { label: 'Agreements', icon: FaFileSignature, to: '/tenancy-agreements' },
       ]
     : [
@@ -1396,29 +1414,116 @@ const Dashboard = () => {
         { label: 'Transactions', icon: FaReceipt, to: '/payment-history' },
         { label: 'Applications', icon: FaFileAlt, to: '/applications' },
       ];
+  const dashboardStatCards = isTenant
+    ? [
+        { label: 'Saved Properties', value: stats?.saved_properties_count || 0, detail: 'homes you saved', icon: FaHeart, to: '/saved-properties' },
+        { label: 'Unlocked Details', value: stats?.unlocked_properties_count || 0, detail: 'property details unlocked', icon: FaCheckCircle, to: '/properties' },
+        { label: 'Unread Messages', value: stats?.unread_messages || 0, detail: 'waiting in your inbox', icon: FaEnvelope, to: '/messages' },
+        { label: 'Subscription', value: getTenantSubscriptionValue(), detail: 'your access plan', icon: FaClock, to: '/subscribe' },
+        { label: 'Transport Bookings', value: transportStats?.total_bookings || 0, detail: 'moving transport', icon: FaTruck, onClick: () => setShowTransportModal(true) },
+        { label: 'Rent Savings', value: getRentSavingsValue(), detail: 'saved toward rent', icon: FaPiggyBank, onClick: openRentSavingsAgreement },
+        { label: 'Rent Calculator', value: 'Plan your rent', detail: 'work out what you can afford', icon: FaCalculator, to: '/rent-calculator' },
+        { label: t('dashboardUx.refund_requests'), value: stats?.refund_requests_count || 0, detail: refundCountdown?.label || 'refund requests', icon: FaMoneyBillWave, onClick: openRefundModal },
+        { label: t('dashboardUx.grace_requests'), value: tenantGraceStatValue, detail: graceCountdown?.label || 'grace period requests', icon: FaClock, onClick: openGraceModal },
+        { label: t('dashboardUx.available_withdraw'), value: walletBalance !== null ? `₦${Number(walletBalance).toLocaleString()}` : '—', detail: 'in your wallet', icon: FaWallet, onClick: openWithdrawModal },
+      ]
+    : [
+        { label: t('dashboard.total_props'), value: stats?.total_properties || 0, detail: 'properties listed', icon: FaHome, to: '/my-properties' },
+        { label: t('dashboard.available_props'), value: stats?.available_properties || 0, detail: 'open to tenants', icon: FaCheckCircle, to: '/my-properties?status=available' },
+        { label: t('dashboard.pending_apps'), value: stats?.pending_applications || 0, detail: 'awaiting your review', icon: FaFileAlt, to: '/applications?status=pending' },
+        { label: t('dashboard.unread'), value: stats?.unread_messages || 0, detail: 'waiting in your inbox', icon: FaEnvelope, to: '/messages' },
+        { label: 'Refund Requests', value: stats?.pending_refunds_count || 0, detail: refundCountdown?.label || 'awaiting your decision', icon: FaUndo, onClick: () => openLandlordRefundModal('pending') },
+        { label: 'Grace Requests', value: landlordPendingGraceValue, detail: graceCountdown?.label || 'awaiting your decision', icon: FaClock, onClick: () => openLandlordGraceModal('enabled') },
+        { label: 'Available to Withdraw', value: landlordWallet ? `₦${Number(landlordWallet.available_to_withdraw).toLocaleString()}` : '—', detail: 'cleared rent', icon: FaPiggyBank, onClick: openWithdrawModal },
+        { label: t('dashboardUx.subscription'), value: getTenantSubscriptionValue(), detail: 'your access plan', icon: FaClock, to: '/subscribe' },
+      ];
   const dashboardServices = isTenant
     ? [
-        { label: 'Applications', description: 'Track your applications', icon: FaFileAlt, to: '/applications' },
-        // Label + onClick differ from the Agreements circle action so
-        // DashboardKit's label/destination dedupe does not drop this service.
-        { label: 'Tenancy Agreements', description: 'View your agreements', icon: FaFileSignature, onClick: () => navigate('/tenancy-agreements') },
         { label: 'Payments', description: 'Rent and payment history', icon: FaMoneyBillWave, to: '/payment-history' },
-        { label: 'Rent Savings', description: 'Save for future rent', icon: FaPiggyBank, onClick: openRentSavingsAgreement },
-        { label: 'Transport', description: 'Book moving transport and view bookings', icon: FaTruck, onClick: () => setShowTransportModal(true) },
+        { label: t('propertyProtection.product'), description: t('propertyProtection.intro'), icon: FaBalanceScale, to: '/property-protection' },
         { label: 'Disputes', description: 'Resolve rental issues', icon: FaBalanceScale, to: '/my-disputes' },
+        { label: 'Damage Reports', description: 'View published property reports for your rented properties', icon: FaTools, to: '/my-damage-reports' },
+        { label: 'Unlocked Properties', description: 'View properties you have unlocked access to', icon: FaKey, to: '/subscribed-properties' },
+        { label: 'Legal Assistance', description: 'Request private assistance with paid coverage', icon: FaGavel, to: '/assistance' },
         { label: 'Support', description: 'Get help when you need it', icon: FaHeadset, to: '/support' },
-        { label: 'More', description: 'Explore more services', icon: FaThLarge, scrollTo: 'dashboard-more-services' },
+        { label: 'Fumigation & Cleaning', description: 'Browse certified fumigation and cleaning services for your property', icon: FaSprayCan, to: '/fumigation-cleaning/catalog' },
+        {
+          label: hasCompletedInspections ? 'Inspections' : 'Inspection Fee',
+          description: hasCompletedInspections
+            ? `${completedInspections.length} completed — tap to view reports`
+            : hasPropertyInspectionOptions
+            ? 'Let Amana RentalHub NG inspect an applied property against the landlord description'
+            : 'Activated after you apply for a property',
+          icon: FaUserCheck,
+          onClick: openInspectionModal,
+        },
+        { label: 'Fund Wallet', description: 'Add money to your wallet via Paystack', icon: FaWallet, onClick: openFundModal },
+        { label: 'Ask Someone to Pay Rent', description: 'Share a link so a friend or family member can pay your rent', icon: FaHandshake, to: '/rent-help' },
       ]
     : [
         { label: 'Agreements', description: 'View your agreements', icon: FaFileSignature, to: '/tenancy-agreements' },
-        { label: 'Withdraw Funds', description: 'Withdraw cleared rent to your bank', icon: FaUniversity, onClick: openWithdrawModal },
+        { label: t('propertyProtection.product'), description: t('propertyProtection.intro'), icon: FaBalanceScale, to: '/property-protection' },
         { label: 'Fund Wallet', description: 'Top up your wallet balance', icon: FaWallet, onClick: openFundModal },
         { label: 'Disputes', description: 'Resolve rental issues', icon: FaBalanceScale, to: '/my-disputes' },
         { label: 'Damage Reports', description: 'View property reports for your properties', icon: FaTools, to: '/my-damage-reports' },
         { label: 'Legal Assistance', description: 'Request private assistance with paid coverage', icon: FaGavel, to: '/assistance' },
         { label: 'Support', description: 'Get help when you need it', icon: FaHeadset, to: '/support' },
-        { label: 'More', description: 'Explore more services', icon: FaThLarge, scrollTo: 'dashboard-more-services' },
       ];
+  const dashboardHeroStats = isTenant
+    ? [
+        { label: 'Saved homes', value: stats?.saved_properties_count || 0, detail: 'properties saved' },
+        { label: 'Applications', value: stats?.total_applications || 0, detail: 'rental applications' },
+        { label: 'Unread', value: stats?.unread_messages || 0, detail: 'messages waiting' },
+      ]
+    : [
+        { label: 'Listings', value: stats?.total_properties || 0, detail: 'properties listed' },
+        { label: 'Applications pending', value: stats?.pending_applications || 0, detail: 'awaiting review' },
+        { label: 'Unread', value: stats?.unread_messages || 0, detail: 'messages waiting' },
+      ];
+  const dashboardChart = monthlyPayments?.length
+    ? {
+        title: isTenant ? 'Payments Overview' : 'Rent Received',
+        subtitle: 'Last 12 months',
+        currency: true,
+        data: monthlyPayments.map((d) => ({ label: d.label, value: Number(d.amount) || 0 })),
+        formatValue: (v) => `₦${Number(v).toLocaleString('en-NG')}`,
+      }
+    : null;
+  const overviewPath = isTenant ? '/tenant/dashboard' : '/dashboard';
+  const shellNavItems = isTenant
+    ? [
+        { label: 'Overview', to: overviewPath, icon: FaThLarge, end: true },
+        { label: 'Browse Properties', to: '/properties', icon: FaHome },
+        { label: 'Saved Properties', to: '/saved-properties', icon: FaHeart, badge: stats?.saved_properties_count || 0 },
+        { label: 'Applications', to: '/applications', icon: FaFileAlt, badge: stats?.total_applications || 0 },
+        { label: 'Agreements', to: '/tenancy-agreements', icon: FaFileSignature },
+        { label: 'Payments', to: '/payment-history', icon: FaReceipt },
+        { label: 'Messages', to: '/messages', icon: FaEnvelope, badge: stats?.unread_messages || 0, dataTourId: 'sidebar-messages' },
+        { label: 'Disputes', to: '/my-disputes', icon: FaBalanceScale },
+        { label: 'Support', to: '/support', icon: FaHeadset },
+        { label: 'Profile', to: '/profile', icon: FaUserCircle },
+      ]
+    : [
+        { label: 'Overview', to: overviewPath, icon: FaThLarge, end: true },
+        { label: 'Add Property', to: '/add-property', icon: FaPlusCircle },
+        { label: 'My Properties', to: '/my-properties', icon: FaHome, badge: stats?.total_properties || 0 },
+        { label: 'Applications', to: '/applications', icon: FaFileAlt, badge: stats?.pending_applications || 0 },
+        { label: 'Agreements', to: '/tenancy-agreements', icon: FaFileSignature },
+        { label: 'Payments', to: '/payment-history', icon: FaReceipt },
+        { label: 'Messages', to: '/messages', icon: FaEnvelope, badge: stats?.unread_messages || 0, dataTourId: 'sidebar-messages' },
+        { label: 'Disputes', to: '/my-disputes', icon: FaBalanceScale },
+        { label: 'Support', to: '/support', icon: FaHeadset },
+        { label: 'Profile', to: '/profile', icon: FaUserCircle },
+      ];
+  const shellProps = {
+    roleLabel: isTenant ? 'Tenant' : 'Landlord',
+    panelTitle: isTenant ? 'Tenant Workspace' : 'Landlord Workspace',
+    homePath: overviewPath,
+    navItems: shellNavItems,
+    helpPath: '/support',
+    profilePath: '/profile',
+    searchPlaceholder: 'Search properties, applications, payments...',
+  };
 
   const ACTIVITY_TITLES = {
     application: 'New application', unlock: 'Property unlocked', message: 'New message',
@@ -1439,7 +1544,7 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="rental-workspace bg-gray-50 min-h-screen py-5 sm:py-8">
+    <DashboardShell {...shellProps}>
       {surveyGate && surveyStatus?.chunk?.gate && (
         <div className="fixed inset-0 z-[100] overflow-y-auto bg-white" role="dialog" aria-modal="true" aria-label="Survey questions">
           <div className="mx-auto flex max-w-3xl items-center justify-between px-4 pt-4">
@@ -1450,7 +1555,7 @@ const Dashboard = () => {
         </div>
       )}
       {!surveyGate && verificationAlert && surveyStatus?.required && !surveyStatus.completed && !surveyDismissed && (
-        <div className="workspace-frame mb-4 flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" role="region" aria-label="Survey">
+        <div className="mx-auto mb-4 flex w-full max-w-7xl flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" role="region" aria-label="Survey">
           <p className="text-sm text-blue-900">{t('dashboard.survey_reminder_body','Your answers help us improve Amana RentalHub NG.')}</p>
           <div className="flex gap-2">
             <button type="button" className="min-h-11 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white" onClick={() => setSurveyModalOpen(true)}>{t('dashboard.survey_continue','Continue Survey')}</button>
@@ -1473,7 +1578,7 @@ const Dashboard = () => {
         </div>
       )}
 
-      <div className="workspace-frame">
+      <div className="mx-auto w-full max-w-7xl">
         <EmailVerificationNotice />
 
         {/* Navy overview: replaces the old rent-due hero, verification boxes,
@@ -1488,9 +1593,13 @@ const Dashboard = () => {
               : 'Properties, applications and earnings in one place.'
           }
           balance={dashboardBalance}
+          heroStats={dashboardHeroStats}
+          statCards={dashboardStatCards}
+          chart={dashboardChart}
           actions={dashboardActions}
           alert={dashboardAlert}
           services={dashboardServices}
+          servicesTitle="More services"
           activity={dashboardActivity}
         />
 
@@ -1523,154 +1632,6 @@ const Dashboard = () => {
             <button type="button" className="ml-3 min-h-11 font-bold underline" onClick={() => { setCardErrors({}); loadDashboardData(false); }}>Retry</button>
           </div>
         )}
-        {/* Stats Grid */}
-        <section
-          className="dashboard-properties-section workspace-stat-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8"
-          data-tour-id="stat-grid"
-        >
-          {user?.user_type === 'tenant' ? (
-            <>
-              <StatCard
-                icon={<FaHeart className="text-red-500" />}
-                title="Saved Properties"
-                value={stats?.saved_properties_count || 0}
-                onClick={() => navigate('/saved-properties')}
-                className="tour-saved-properties"
-              />
-              <StatCard
-                icon={<FaCheckCircle className="text-blue-500" />}
-                title="Unlocked Details"
-                value={stats?.unlocked_properties_count || 0}
-                onClick={() => navigate('/properties')}
-                dataTourId="stat-unlocked"
-              />
-              <StatCard
-                icon={<FaEnvelope className="text-green-500" />}
-                title="Unread Messages"
-                value={stats?.unread_messages || 0}
-                onClick={() => navigate('/messages')}
-                className="tour-messages"
-              />
-              <StatCard
-                icon={<FaClock className="text-yellow-500" />}
-                title="Subscription"
-                value={getTenantSubscriptionValue()}
-                onClick={() => navigate('/subscribe')}
-                dataTourId="stat-subscription"
-              />
-              <StatCard
-                title="Transport Bookings"
-                value={transportStats?.total_bookings || 0}
-                icon={<FaTruck className="text-sky-500" />}
-                onClick={() => setShowTransportModal(true)}
-                dataTourId="stat-transport"
-              />
-              <StatCard
-                icon={<FaPiggyBank className="text-emerald-500" />}
-                title="Rent Savings"
-                value={getRentSavingsValue()}
-                onClick={openRentSavingsAgreement}
-                dataTourId="stat-savings"
-              />
-              <StatCard
-                icon={<FaCalculator className="text-blue-500" />}
-                title="Rent Calculator"
-                value="Plan your rent"
-                onClick={() => navigate('/rent-calculator')}
-                dataTourId="stat-calculator"
-              />
-              <StatCard
-                icon={<FaMoneyBillWave className="text-orange-500" />}
-                title={t('dashboardUx.refund_requests')}
-                value={stats?.refund_requests_count || 0}
-                onClick={openRefundModal}
-                note={refundCountdown?.label}
-                noteClass={refundCountdown?.className}
-                dataTourId="stat-refunds"
-              />
-              <StatCard
-                icon={<FaClock className="text-blue-500" />}
-                title={t('dashboardUx.grace_requests')}
-                value={tenantGraceStatValue}
-                onClick={openGraceModal}
-                note={graceCountdown?.label}
-                noteClass={graceCountdown?.className}
-                dataTourId="stat-grace"
-              />
-              <StatCard
-                icon={<FaWallet className="text-teal-500" />}
-                title={t('dashboardUx.available_withdraw')}
-                className="tour-wallet"
-                value={walletBalance !== null ? `₦${Number(walletBalance).toLocaleString()}` : '—'}
-                onClick={openWithdrawModal}
-              />
-            </>
-          ) : (
-            <>
-              <StatCard
-                icon={<FaHome className="text-blue-500" />}
-                title={t('dashboard.total_props')}
-                value={stats?.total_properties || 0}
-                onClick={() => navigate('/my-properties')}
-                className="tour-saved-properties"
-              />
-              <StatCard
-                icon={<FaCheckCircle className="text-green-500" />}
-                title={t('dashboard.available_props')}
-                value={stats?.available_properties || 0}
-                onClick={() => navigate('/my-properties?status=available')}
-                dataTourId="stat-available"
-              />
-              <StatCard
-                icon={<FaFileAlt className="text-yellow-500" />}
-                title={t('dashboard.pending_apps')}
-                value={stats?.pending_applications || 0}
-                onClick={() => navigate('/applications?status=pending')}
-                dataTourId="stat-pending"
-              />
-              <StatCard
-                icon={<FaEnvelope className="text-emerald-500" />}
-                title={t('dashboard.unread')}
-                value={stats?.unread_messages || 0}
-                onClick={() => navigate('/messages')}
-                className="tour-messages"
-              />
-              <StatCard
-                icon={<FaUndo className="text-orange-500" />}
-                title="Refund Requests"
-                value={stats?.pending_refunds_count || 0}
-                onClick={() => openLandlordRefundModal('pending')}
-                note={refundCountdown?.label}
-                noteClass={refundCountdown?.className}
-                dataTourId="stat-refunds"
-              />
-              <StatCard
-                icon={<FaClock className="text-blue-500" />}
-                title="Grace Requests"
-                value={landlordPendingGraceValue}
-                onClick={() => openLandlordGraceModal('enabled')}
-                note={graceCountdown?.label}
-                noteClass={graceCountdown?.className}
-                dataTourId="stat-grace"
-              />
-              <StatCard
-                icon={<FaPiggyBank className="text-teal-500" />}
-                title="Available to Withdraw"
-                className="tour-wallet"
-                value={landlordWallet ? `₦${Number(landlordWallet.available_to_withdraw).toLocaleString()}` : '—'}
-                onClick={openWithdrawModal}
-              />
-              <StatCard
-                icon={<FaClock className="text-blue-500" />}
-                title={t('dashboardUx.subscription')}
-                value={getTenantSubscriptionValue()}
-                onClick={() => navigate('/subscribe')}
-                dataTourId="stat-subscription"
-              />
-            </>
-          )}
-        </section>
-
         {user?.user_type === 'tenant' && (
           <section
             className={`dashboard-bookings-section tour-property-location mb-8 rounded-lg border bg-white p-5 shadow-sm ${
@@ -1890,250 +1851,6 @@ const Dashboard = () => {
 
         <AdSpace placement="dashboard_inline" contained={false} className="mt-8" />
 
-        {/* Quick Actions */}
-        <section id="dashboard-more-services" className="dashboard-messages-section tour-quick-actions grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
-          {user?.user_type === 'tenant' ? (
-            <>
-              <QuickActionCard
-                title={t('dashboard.qa_browse')}
-                description={t('dashboard.qa_browse_desc')}
-                icon={<FaHome />}
-                onClick={() => navigate('/properties')}
-              />
-              <QuickActionCard
-                title={t('dashboardUx.saved_properties')}
-                description={t('dashboardUx.saved_properties_desc')}
-                icon={<FaHeart />}
-                onClick={() => navigate('/saved-properties')}
-              />
-              <QuickActionCard
-                title={t('dashboardUx.payment_history')}
-                description={t('dashboardUx.payment_history_desc')}
-                icon={<FaFileAlt />}
-                onClick={() => navigate('/payment-history')}
-              />
-              <QuickActionCard title={t('propertyProtection.product')} description={t('propertyProtection.intro')} icon={<FaBalanceScale />} onClick={()=>navigate('/property-protection')} />
-              <QuickActionCard title={t('dashboardUx.my_disputes')}
-                description={t('my_disputes.desc')}
-                icon={<FaBalanceScale />}
-                onClick={() => navigate('/my-disputes')}
-                dataTourId="action-disputes"
-              />
-              <QuickActionCard
-                title={t('dashboardUx.damage_reports')}
-                description={
-                  user?.user_type === 'landlord'
-                    ? 'View property reports for your properties'
-                    : 'View published property reports for your rented properties'
-                }
-                icon={<FaTools />}
-                onClick={() => navigate('/my-damage-reports')}
-                dataTourId="action-damage"
-              />
-              <QuickActionCard
-                title="Tenancy Agreements"
-                description="Review and electronically sign your tenancy agreements"
-                icon={<FaFileSignature />}
-                onClick={() => navigate('/tenancy-agreements')}
-                dataTourId="action-tenancy-agreements"
-              />
-              <QuickActionCard
-                title={t('dashboardUx.subscription')}
-                description="View Super Admin priced monthly access and multiple property add-on"
-                icon={<FaClock />}
-                onClick={() => navigate('/subscribe')}
-              />
-              <QuickActionCard
-                title={t('dashboardUx.saved_properties')}
-                description="View properties you have unlocked access to"
-                icon={<FaKey />}
-                onClick={() => navigate('/subscribed-properties')}
-                dataTourId="action-subscribed"
-              />
-              <QuickActionCard
-                title={t('legalCases.request')}
-                description="Request private assistance with paid coverage"
-                icon={<FaGavel />}
-                onClick={() => navigate('/assistance')}
-                className="tour-legal-help"
-              />
-              <QuickActionCard
-                title={t('dashboardUx.support')}
-                description="Submit a support ticket or view your requests"
-                icon={<FaTicketAlt />}
-                onClick={() => navigate('/support')}
-                dataTourId="action-support"
-              />
-              <QuickActionCard
-                title="Fumigation & Cleaning"
-                description="Browse certified fumigation and cleaning services for your property"
-                icon={<FaSprayCan />}
-                onClick={() => navigate('/fumigation-cleaning/catalog')}
-                dataTourId="action-fumigation"
-              />
-              <QuickActionCard
-                title={hasCompletedInspections ? 'Inspections' : 'Inspection Fee'}
-                description={
-                  hasCompletedInspections
-                    ? `${completedInspections.length} completed — tap to view reports`
-                    : hasPropertyInspectionOptions
-                    ? 'Let Amana RentalHub NG inspect an applied property against the landlord description'
-                    : 'Activated after you apply for a property'
-                }
-                icon={<FaUserCheck />}
-                onClick={openInspectionModal}
-                note={
-                  hasCompletedInspections
-                    ? 'View Reports'
-                    : hasPropertyInspectionOptions
-                    ? `₦${inspectionFeeAmount.toLocaleString()}`
-                    : 'Apply first'
-                }
-                noteClass={
-                  hasCompletedInspections
-                    ? 'bg-green-100 text-green-700 border-green-200'
-                    : hasPropertyInspectionOptions
-                    ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
-                    : 'bg-gray-100 text-gray-600 border-gray-200'
-                }
-                disabled={!hasPropertyInspectionOptions && !hasCompletedInspections}
-                dataTourId="action-inspection"
-              />
-              <QuickActionCard
-                title="Request a Refund"
-                description="Request a refund on any rent payment you made to a landlord"
-                icon={<FaUndo />}
-                onClick={openRefundModal}
-                note={refundCountdown?.label}
-                noteClass={refundCountdown?.className}
-                dataTourId="action-refund"
-              />
-              <QuickActionCard
-                title="Request Grace Period"
-                description="Ask for extra days or months after rent expiry"
-                icon={<FaClock />}
-                onClick={openGraceModal}
-                note={graceCountdown?.label}
-                noteClass={graceCountdown?.className}
-                dataTourId="action-grace"
-              />
-              <QuickActionCard
-                title="Withdraw Funds"
-                description="Withdraw approved refunds to your bank"
-                icon={<FaUniversity />}
-                onClick={openWithdrawModal}
-              />
-              <QuickActionCard
-                title="Fund Wallet"
-                description="Add money to your wallet via Paystack"
-                icon={<FaWallet />}
-                onClick={openFundModal}
-              />
-              <QuickActionCard
-                title="Ask Someone to Pay Rent"
-                description="Share a link so a friend or family member can pay your rent"
-                icon={<FaHandshake />}
-                onClick={() => navigate('/rent-help')}
-              />
-              <QuickActionCard
-                title="Rent Savings"
-                description="Save toward rent, contribute monthly, and manage withdrawals"
-                icon={<FaPiggyBank />}
-                onClick={openRentSavingsAgreement}
-                dataTourId="action-savings"
-              />
-            </>
-          ) : (
-            <>
-              <QuickActionCard
-                title={t('dashboard.qa_add')}
-                description={t('dashboard.qa_add_desc')}
-                icon={<FaHome />}
-                onClick={() => navigate('/add-property')}
-              />
-              <QuickActionCard
-                title={t('dashboard.qa_my_props')}
-                description={t('dashboard.qa_my_props_desc')}
-                icon={<FaHome />}
-                onClick={() => navigate('/my-properties')}
-              />
-              <QuickActionCard
-                title={t('dashboard.qa_apps_landlord')}
-                description={t('dashboard.qa_apps_landlord_desc')}
-                icon={<FaFileAlt />}
-                onClick={() => navigate('/applications')}
-              />
-              <QuickActionCard title={t('propertyProtection.product')} description={t('propertyProtection.intro')} icon={<FaBalanceScale />} onClick={()=>navigate('/property-protection')} />
-              <QuickActionCard title={t('dashboardUx.my_disputes')} description="Open and track disputes connected to your account." icon={<FaBalanceScale />} onClick={()=>navigate('/my-disputes')} dataTourId="action-disputes" />
-              <QuickActionCard title={t('dashboardUx.damage_reports')} description="Review property issues and submitted reports." icon={<FaHome />} onClick={()=>navigate('/my-damage-reports')} dataTourId="action-damage" />
-              <QuickActionCard
-                title={t('dashboardUx.refund_requests')}
-                description="Review and approve or reject tenant refund requests"
-                icon={<FaUndo />}
-                onClick={() => openLandlordRefundModal('pending')}
-                note={refundCountdown?.label}
-                noteClass={refundCountdown?.className}
-              />
-              <QuickActionCard
-                title={t('dashboardUx.grace_requests')}
-                description="Review tenant-requested grace periods after admin enablement"
-                icon={<FaClock />}
-                onClick={() => openLandlordGraceModal('enabled')}
-                note={graceCountdown?.label}
-                noteClass={graceCountdown?.className}
-              />
-              
-              <QuickActionCard title={t('dashboardUx.my_disputes')}
-                description="View and manage disputes you are involved in"
-                icon={<FaBalanceScale />}
-                onClick={() => navigate('/my-disputes')}
-              />
-              <QuickActionCard
-                title={t('dashboardUx.damage_reports')}
-                description="View property reports for your properties"
-                icon={<FaTools />}
-                onClick={() => navigate('/my-damage-reports')}
-              />
-              <QuickActionCard
-                title="Tenancy Agreements"
-                description="Review and electronically sign your tenancy agreements"
-                icon={<FaFileSignature />}
-                onClick={() => navigate('/tenancy-agreements')}
-              />
-              <QuickActionCard
-                title={t('legalCases.request')}
-                description="Request private assistance with paid coverage"
-                icon={<FaGavel />}
-                onClick={() => navigate('/assistance')}
-                className="tour-legal-help"
-              />
-              <QuickActionCard
-                title={t('dashboardUx.support')}
-                description="Submit a support ticket or view your requests"
-                icon={<FaTicketAlt />}
-                onClick={() => navigate('/support')}
-              />
-              <QuickActionCard
-                title="Withdraw Funds"
-                description="Withdraw cleared rent payments to your bank account"
-                icon={<FaUniversity />}
-                onClick={openWithdrawModal}
-              />
-              <QuickActionCard
-                title="Fund Wallet"
-                description="Top up your wallet balance"
-                icon={<FaWallet />}
-                onClick={openFundModal}
-              />
-              <QuickActionCard
-                title={t('dashboardUx.subscription')}
-                description="Renew your Super Admin priced monthly landlord access"
-                icon={<FaClock />}
-                onClick={() => navigate('/subscribe')}
-              />
-            </>
-          )}
-        </section>
       </div>
 
       {/* PROPERTY INSPECTION FEE MODAL (tenant only) */}
@@ -3424,7 +3141,7 @@ const Dashboard = () => {
       )}
       <WhatsAppBotWidget />
       <FloatingContactWidget />
-    </div>
+    </DashboardShell>
   );
 };
 
@@ -3566,33 +3283,6 @@ const LandlordPropertyFeeModal = ({
   );
 };
 
-// Stat Card Component
-const activateWorkspaceCard = (event, action) => {
-  if (event.currentTarget !== event.target || !['Enter', ' '].includes(event.key)) return;
-  event.preventDefault();
-  action(event);
-};
-
-const StatCard = ({ icon, title, value, onClick, note, noteClass = 'bg-gray-100 text-gray-700 border-gray-200', className = '', dataTourId }) => (
-  <div onClick={onClick}
-    role={onClick ? "button" : undefined}
-    tabIndex={onClick ? 0 : undefined}
-    onKeyDown={onClick ? (event) => activateWorkspaceCard(event, onClick) : undefined} className={`card cursor-pointer ${className}`} data-tour-id={dataTourId}>
-    <div className="flex items-center justify-between">
-      <div>
-        <p className="text-gray-600 text-sm mb-1">{title}</p>
-        <p className="text-3xl font-bold text-gray-900">{value}</p>
-        {note && (
-          <p className={`mt-3 inline-flex rounded-full border px-2.5 py-1 text-xs font-bold ${noteClass}`}>
-            {note}
-          </p>
-        )}
-      </div>
-      <div className="text-4xl">{icon}</div>
-    </div>
-  </div>
-);
-
 // Activity Item Component
 const ActivityItem = ({ activity }) => {
   const { t } = useTranslation();
@@ -3669,39 +3359,5 @@ const ActivityItem = ({ activity }) => {
     </div>
   );
 };
-
-// Quick Action Card Component
-const QuickActionCard = ({
-  title,
-  description,
-  icon,
-  onClick,
-  note,
-  noteClass = 'bg-gray-100 text-gray-700 border-gray-200',
-  disabled = false,
-  className = '',
-  dataTourId,
-}) => (
-  <div
-    onClick={onClick}
-    role={onClick ? "button" : undefined}
-    tabIndex={onClick ? 0 : undefined}
-    onKeyDown={onClick ? (event) => activateWorkspaceCard(event, onClick) : undefined}
-    className={`card cursor-pointer text-center transition ${className} ${
-      disabled ? 'border-gray-200 bg-gray-50 opacity-80' : 'hover:-translate-y-0.5'
-    }`}
-    aria-disabled={disabled}
-    data-tour-id={dataTourId}
-  >
-    <div className="text-4xl text-primary-600 mb-3">{icon}</div>
-    <h3 className="text-lg font-semibold text-gray-900 mb-1">{title}</h3>
-    <p className="text-sm text-gray-600">{description}</p>
-    {note && (
-      <p className={`mt-3 inline-flex rounded-full border px-2.5 py-1 text-xs font-bold ${noteClass}`}>
-        {note}
-      </p>
-    )}
-  </div>
-);
 
 export default Dashboard;
