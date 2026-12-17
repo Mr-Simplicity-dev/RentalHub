@@ -1,4 +1,5 @@
 import '../StaffWorkspace.css';
+import BackToSuperAdminOverview from '../../components/admin/BackToSuperAdminOverview';
 import { NotificationDayGroups, NotificationSearchField, useNotificationSearch } from '../../components/common/NotificationSearch';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -110,31 +111,31 @@ const LawyerLayout = () => {
         dataTourId: 'sidebar-dashboard',
       },
       {
-        to: '/verify-case',
+        to: `${config.homePath}/verify-case`,
         label: t('lawyer_layout.verify_evidence'),
         icon: FaCheckCircle,
         dataTourId: 'sidebar-evidence',
       },
       {
-        to: '/messages',
+        to: `${config.homePath}/messages`,
         label: t('lawyer_layout.messages'),
         icon: FaEnvelope,
         dataTourId: 'sidebar-messages',
       },
       {
-        to: '/assistance',
+        to: `${config.homePath}/assistance`,
         label: t('lawyer_layout.legal_support'),
         icon: FaGavel,
         dataTourId: 'sidebar-legal-support',
       },
       {
-        to: '/verification-status',
+        to: `${config.homePath}/verification-status`,
         label: t('lawyer_layout.verification_status'),
         icon: FaIdCard,
         dataTourId: 'sidebar-verification',
       },
       {
-        to: '/profile',
+        to: `${config.homePath}/profile`,
         label: t('lawyer_layout.profile'),
         icon: FaUserCircle,
         dataTourId: 'sidebar-profile',
@@ -340,6 +341,15 @@ const LawyerLayout = () => {
             </div>
           </header>
           <div className="staff-content min-w-0 flex-1">
+            {location.pathname !== config.homePath && (
+              <div className="border-b border-slate-200/70 px-4 pt-3 sm:px-6">
+                <BackToSuperAdminOverview
+                  to={config.homePath}
+                  currentLabel={menuItems.find((item) => item.to === location.pathname)?.label
+                    || location.pathname.split('/').filter(Boolean).pop()?.replace(/[-_]+/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase())}
+                />
+              </div>
+            )}
             <Outlet />
           </div>
         </main>
