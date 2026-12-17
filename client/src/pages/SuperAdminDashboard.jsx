@@ -1132,13 +1132,20 @@ function SuperAdminDashboardContent() {
         }
       : null;
   const overviewActivity = {
-    title: "Recent activity",
-    viewAll: { label: "View All", onClick: () => loadTab("logs") },
-    items: logs.filter((l)=>!/api|http|request/i.test(`${l.action||""} ${l.target_type||""}`)).slice(0, 6).map((l) => ({
-      title: `${l.actor_name || "System"} — ${String(l.action || "activity").replace(/_/g, " ")}`,
-      detail: l.target_type ? `${l.target_type}${l.target_id ? ` #${l.target_id}` : ""}` : undefined,
-      time: l.created_at ? new Date(l.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : undefined,
-    })),
+    title: "Recent Activity",
+    viewAll: { label: "View all", onClick: () => loadTab("logs") },
+    items: (analytics?.recentActivity?.length
+      ? analytics.recentActivity
+      : logs
+          .filter((l) => /lease|agreement|application|maintenance|payment|property|user|verif/i.test(`${l.action || ""} ${l.target_type || ""}`))
+          .slice(0, 4)
+          .map((l) => ({
+            type: String(l.target_type || l.action || "").toLowerCase(),
+            title: String(l.action || "Activity").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()),
+            detail: l.actor_name || undefined,
+            date: l.created_at,
+          }))
+    ).map((a) => ({ type: a.type, title: a.title, detail: a.detail, date: a.date || a.created_at })),
   };
   const heroStats = analytics ? [
     { label: "Properties", value: (analytics?.totalProperties ?? propertiesTotal)?.toLocaleString?.("en-NG") ?? analytics?.totalProperties ?? propertiesTotal, detail: "listings on platform" },
