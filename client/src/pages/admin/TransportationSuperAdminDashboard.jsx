@@ -1,4 +1,5 @@
 import DashboardKit from '../../components/common/DashboardKit';
+import { byDateDesc, categoryChart, fmtCount, recentActivity, shortcutCards } from '../../components/common/dashboardOverview';
 import TransportWorkspace from '../../components/admin/TransportWorkspace';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
@@ -196,24 +197,52 @@ export default function TransportationSuperAdminDashboard() {
 <DashboardKit
           activeValue={activeTab}
           title="Transportation Super Admin"
+          subtitle="National transportation bookings, alerts and state admin oversight."
+          heroStats={[
+            { label: 'National Bookings', value: fmtCount(stats.total_bookings), detail: 'across all zones' },
+            { label: 'National Revenue', value: formatCurrency(stats.total_revenue), detail: 'completed payments' },
+            { label: 'Open Alerts', value: fmtCount(alerts.length), detail: 'unresolved' },
+          ]}
+          statCards={[
+            { label: 'National Bookings', value: fmtCount(stats.total_bookings), detail: 'across all zones', onClick: () => setActiveTab('tracking') },
+            { label: 'National Revenue', value: formatCurrency(stats.total_revenue), detail: 'completed payments', onClick: () => setActiveTab('metrics') },
+            { label: 'Unique Tenants', value: fmtCount(stats.unique_tenants), detail: 'using transportation', onClick: () => setActiveTab('metrics') },
+            { label: 'Open Alerts', value: fmtCount(alerts.length), detail: 'unresolved alerts', onClick: () => setActiveTab('alerts') },
+            { label: 'State Admins', value: fmtCount(stateAdmins.length), detail: 'transportation admins by state', onClick: () => setActiveTab('state-admins') },
+            { label: 'Performance Metrics', value: fmtCount(metrics.length), detail: 'stored metric records', onClick: () => setActiveTab('metrics') },
+            { label: 'Active Bookings', value: fmtCount(systemHealth?.current_stats?.total_active_bookings), detail: 'currently in progress', onClick: () => setActiveTab('health') },
+            { label: 'Active Services', value: fmtCount(systemHealth?.current_stats?.active_services), detail: 'transport services', onClick: () => setActiveTab('health') },
+            ...shortcutCards([
+              { label: 'National Tracking', description: 'Fleet across all zones', onClick: () => setActiveTab('tracking') },
+              { label: 'Escalations', description: 'Support escalations for transport cases', onClick: () => setActiveTab('support-escalations') },
+              { label: 'System Health', description: 'Transport system status and health', onClick: () => setActiveTab('health') },
+              { label: 'Geopolitical Zones', description: 'Zonal transportation dashboards', to: '/admin/transportation/zonal' },
+            ]),
+          ]}
+          chart={categoryChart('Bookings by state',
+            (dashboard?.regional_breakdown?.length ? dashboard.regional_breakdown : dashboard?.state_breakdown || [])
+              .map((row) => ({ label: row.state || row.city, value: row.booking_count })),
+            'Transportation demand by state')}
+          activity={recentActivity(
+            byDateDesc(dashboard?.recent_alerts || alerts, (a) => a.created_at).map((a) => ({
+              type: 'support_ticket',
+              title: a.alert_title || 'Transportation alert',
+              detail: [a.alert_description, [a.state, a.city].filter(Boolean).join(' / ')].filter(Boolean).join(' · '),
+              date: a.created_at,
+            })),
+            { label: 'View all', onClick: () => setActiveTab('alerts') },
+          )}
           scope="National"
           actions={[{ label: 'Overview', detail: stats.total_bookings ? `${stats.total_bookings} national bookings` : 'National summary', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'National Tracking', detail: 'Fleet across all zones', value: 'tracking', onClick: () => setActiveTab('tracking') }, { label: 'Alerts', detail: alerts.length ? `${alerts.length} unresolved` : 'National alerts', badge: alerts.length || undefined, value: 'alerts', onClick: () => setActiveTab('alerts') }, { label: 'Metrics', detail: 'Performance metrics', value: 'metrics', onClick: () => setActiveTab('metrics') }]}
           alert={{ title: 'National transportation alerts', body: alerts.length ? `${alerts.length} unresolved alert${alerts.length === 1 ? '' : 's'} need review.` : 'Review national transportation alerts.', onClick: () => setActiveTab('alerts') }}
-          services={[{ label: 'State Admins', description: 'Transportation admins by state', badge: stateAdmins.length || undefined, value: 'state-admins', onClick: () => setActiveTab('state-admins') }, { label: 'Escalations', description: 'Support escalations for transport cases', value: 'support-escalations', onClick: () => setActiveTab('support-escalations') }, { label: 'System Health', description: 'Transport system status and health', value: 'health', onClick: () => setActiveTab('health') }, { label: 'Geopolitical Zones', description: 'Zonal transportation dashboards', to: '/admin/transportation/zonal' }, { label: 'Refresh', description: 'Reload national transportation data', onClick: () => loadPage(true) }]}
+          services={[{ label: 'Refresh', description: 'Reload national transportation data', onClick: () => loadPage(true) }]}
           servicesViewAll={{ onClick: () => setActiveTab('state-admins') }}
         />
                 <div className="space-y-6">
-      <TransportWorkspace />
+      {activeTab === 'overview' && <TransportWorkspace />}
 
       {activeTab === 'overview' ? (
         <div className="super-trans-overview-section space-y-6">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <MetricCard label="National bookings" value={stats.total_bookings || 0} tone="cyan" />
-            <MetricCard label="National revenue" value={formatCurrency(stats.total_revenue)} tone="emerald" />
-            <MetricCard label="Unique tenants" value={stats.unique_tenants || 0} tone="slate" />
-            <MetricCard label="Open alerts" value={alerts.length} tone="amber" />
-          </div>
-
           <div className="grid gap-6 xl:grid-cols-[1.05fr,0.95fr]">
             <SectionCard
               title="State breakdown"
