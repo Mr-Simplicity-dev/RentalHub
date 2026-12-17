@@ -1215,8 +1215,9 @@ function SuperAdminDashboardContent() {
   const hasRevenue = Array.isArray(revenueSeries) && revenueSeries.some((d) => Number(d.revenue ?? d.amount ?? d.total ?? d.value) > 0);
   const overviewChart = hasRevenue
     ? {
-        title: "Revenue",
-        subtitle: "Completed platform payments, last 12 months",
+        title: "Revenue Overview",
+        subtitle: "Last 12 months",
+        currency: true,
         data: revenueSeries.map((d) => ({ label: d.month || d.label || d.period || "", value: Number(d.revenue ?? d.amount ?? d.total ?? d.value) })),
         formatValue: (v) => formatCurrency(v),
       }
