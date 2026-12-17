@@ -209,6 +209,36 @@ const MarketingAgentDashboard = () => {
     }
   };
 
+
+  // Card detail rows: clicking a card opens these filtered records in a
+  // modal (DashboardKit), it does not scroll to the tables below.
+  const responseRow = (r) => ({
+    id: r.id,
+    title: r.respondent_name || r.respondent_code || 'Respondent',
+    subtitle: [r.respondent_code, r.respondent_email, r.respondent_phone, r.agent_lga].filter(Boolean).join(' · '),
+    meta: formatDate(r.completed_at || r.created_at),
+    badge: r.completed_at ? 'Completed' : 'Draft',
+  });
+  const commissionRow = (c) => ({
+    id: c.id,
+    title: c.new_user_name || 'Commission',
+    subtitle: [c.account_type, String(c.stage || '').replace(/_/g, ' ')].filter(Boolean).join(' · '),
+    meta: formatNaira(c.amount),
+    badge: c.status || 'pending',
+  });
+  const responses = data?.responses || [];
+  const commissionRecords = commissions.commissions || [];
+  const detailRows = {
+    captured: responses.filter((r) => r.completed_at).map(responseRow),
+    inProgress: responses.filter((r) => !r.completed_at).map(responseRow),
+    withEmail: responses.filter((r) => r.respondent_email).map(responseRow),
+    withPhone: responses.filter((r) => r.respondent_phone).map(responseRow),
+    respondents: responses.map(responseRow),
+    commissions: commissionRecords.map(commissionRow),
+    qualified: commissionRecords.filter((c) => c.status === 'qualified').map(commissionRow),
+    reversed: commissionRecords.filter((c) => c.status === 'reversed').map(commissionRow),
+  };
+
   const territoryLabel = [user?.assigned_lga, user?.assigned_state].filter(Boolean).join(', ');
 
   const navItems = [
@@ -248,16 +278,16 @@ const MarketingAgentDashboard = () => {
             { label: 'Qualified', value: commissions.qualified_count || 0, detail: 'qualified commissions' },
           ]}
           statCards={[
-            { label: t('marketing_agent.captured', 'Captured'), value: stats.captured || 0, detail: 'Surveys captured', scrollTo: 'marketing-responses' },
-            { label: t('marketing_agent.in_progress', 'In progress'), value: stats.in_progress || 0, detail: 'Surveys in progress', onClick: () => navigate('/survey?agent=1') },
-            { label: t('marketing_agent.with_email', 'With email'), value: stats.with_email || 0, detail: 'Respondents with email', scrollTo: 'marketing-responses' },
-            { label: t('marketing_agent.with_phone', 'With phone'), value: stats.with_phone || 0, detail: 'Respondents with phone', scrollTo: 'marketing-responses' },
-            { label: 'Total earned', value: formatNaira(commissions.total_earned), detail: 'Commission earnings', scrollTo: 'marketing-commissions' },
-            { label: 'Qualified commissions', value: commissions.qualified_count || 0, detail: 'Qualified records', scrollTo: 'marketing-commissions' },
-            { label: 'Reversed commissions', value: commissions.reversed_count || 0, detail: 'Reversed records', scrollTo: 'marketing-commissions' },
-            { label: 'Commission records', value: (commissions.commissions || []).length, detail: 'Commission history', scrollTo: 'marketing-commissions' },
-            { label: 'Respondents', value: (data?.responses || []).length, detail: 'Captured respondents', scrollTo: 'marketing-responses' },
-            ...(data?.by_lga || []).map((row) => ({ label: row.lga || 'LGA', value: row.count || 0, detail: 'Responses by LGA', scrollTo: 'marketing-responses' })),
+            { label: t('marketing_agent.captured', 'Captured'), value: stats.captured || 0, detail: 'Surveys captured', scrollTo: 'marketing-responses', details: { title: 'Captured surveys', empty: 'No surveys captured yet.', rows: detailRows.captured } },
+            { label: t('marketing_agent.in_progress', 'In progress'), value: stats.in_progress || 0, detail: 'Surveys in progress', scrollTo: 'marketing-responses', details: { title: 'Surveys in progress', empty: 'No surveys in progress.', rows: detailRows.inProgress } },
+            { label: t('marketing_agent.with_email', 'With email'), value: stats.with_email || 0, detail: 'Respondents with email', scrollTo: 'marketing-responses', details: { title: 'Respondents with email', empty: 'No respondents with email yet.', rows: detailRows.withEmail } },
+            { label: t('marketing_agent.with_phone', 'With phone'), value: stats.with_phone || 0, detail: 'Respondents with phone', scrollTo: 'marketing-responses', details: { title: 'Respondents with phone', empty: 'No respondents with phone yet.', rows: detailRows.withPhone } },
+            { label: 'Total earned', value: formatNaira(commissions.total_earned), detail: 'Commission earnings', scrollTo: 'marketing-commissions', details: { title: 'Total earned', empty: 'No commission earnings yet.', rows: detailRows.commissions } },
+            { label: 'Qualified commissions', value: commissions.qualified_count || 0, detail: 'Qualified records', scrollTo: 'marketing-commissions', details: { title: 'Qualified commissions', empty: 'No qualified commissions yet.', rows: detailRows.qualified } },
+            { label: 'Reversed commissions', value: commissions.reversed_count || 0, detail: 'Reversed records', scrollTo: 'marketing-commissions', details: { title: 'Reversed commissions', empty: 'No reversed commissions.', rows: detailRows.reversed } },
+            { label: 'Commission records', value: (commissions.commissions || []).length, detail: 'Commission history', scrollTo: 'marketing-commissions', details: { title: 'Commission records', empty: 'No commission records yet.', rows: detailRows.commissions } },
+            { label: 'Respondents', value: (data?.responses || []).length, detail: 'Captured respondents', scrollTo: 'marketing-responses', details: { title: 'Respondents', empty: 'No respondents yet.', rows: detailRows.respondents } },
+            ...(data?.by_lga || []).map((row) => ({ label: row.lga || 'LGA', value: row.count || 0, detail: 'Responses by LGA', scrollTo: 'marketing-responses', details: { title: `${row.lga || 'LGA'} respondents`, empty: 'No respondents in this LGA yet.', rows: responses.filter((r) => r.agent_lga === row.lga).map(responseRow) } })),
             { label: 'Survey', value: stats.captured || 0, detail: 'Conduct a field survey', onClick: () => navigate('/survey?agent=1') },
             { label: 'Properties', value: 0, detail: 'Browse listings', to: '/properties' },
             { label: 'Messages', value: messagesUnread, detail: 'Chats and enquiries', to: '/marketing-agent/dashboard/messages' },
