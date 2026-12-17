@@ -19,6 +19,7 @@ async function confirmAlertPresented(db, callId, receiverId, emit) {
     [callId, receiverId, Number(process.env.CALL_RING_TIMEOUT_MS || 45000)]
   )).rows[0];
   if (!row) return false;
+  try { await db.query('CREATE TABLE IF NOT EXISTS call_alert_acks (call_id TEXT PRIMARY KEY, receiver_id INTEGER, acked_at TIMESTAMPTZ NOT NULL DEFAULT NOW())'); await db.query('INSERT INTO call_alert_acks(call_id,receiver_id) VALUES($1,$2) ON CONFLICT(call_id) DO NOTHING',[callId,receiverId]); } catch {}
   const event = { callId, receiverAlerted: true };
   emit(row.caller_id, 'call:alert-presented', event);
   // Each application worker has its own socket connections.
@@ -42,7 +43,8 @@ function createHandlers({ db, emit, notifyStopped }) {
       const row = (await db.query("UPDATE call_sessions SET status='rejected', ended_at=NOW(), updated_at=NOW(), room_state=jsonb_set(COALESCE(room_state,'{}'::jsonb),'{status}','\"rejected\"'::jsonb) WHERE id=$1 AND receiver_id=$2 AND status='ringing' RETURNING caller_id, receiver_id, room_state", [req.params.callId, claims.receiverId])).rows[0];
       if (row) {
         await db.query("SELECT pg_notify('rentalhub_call_state',$1)", [req.params.callId]);
-        const payload = { callId: req.params.callId, status: 'rejected', endedAt: new Date().toISOString() };
+        const declineMessage = String(req.body?.message || '').trim().slice(0, 200);
+        const payload = { callId: req.params.callId, status: 'rejected', endedAt: new Date().toISOString(), ...(declineMessage ? { declineMessage } : {}) };
         for (const id of new Set([row.caller_id, row.receiver_id])) emit(id, 'call:rejected', payload);
         // Rejection is recorded in call_sessions, matching the existing in-app decline flow.
         await notifyStopped({ ...row.room_state, id: req.params.callId, receiver: { id: row.receiver_id }, status: 'rejected' });
