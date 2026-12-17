@@ -9,5 +9,5 @@ module.exports = function superAdminOnly(req, res, next) {
     });
   }
 
-  next();
+  return require('../utils/twoFactor').requirePrivilegedMfa(req, res, next);
 };

@@ -16,5 +16,5 @@ exports.requireAdmin = (req, res, next) => {
     });
   }
 
-  next();
+  return require('../utils/twoFactor').requirePrivilegedMfa(req, res, next);
 };

@@ -15,7 +15,7 @@ module.exports.requireStateAdmin = (req, res, next) => {
     });
   }
 
-  next();
+  return require('../utils/twoFactor').requirePrivilegedMfa(req, res, next);
 };
 
 module.exports.requireStateDashboardAccess = (req, res, next) => {
@@ -23,5 +23,5 @@ module.exports.requireStateDashboardAccess = (req, res, next) => {
   if (!roleIn(req.user.user_type, [...ROLE_GROUPS.stateOperations, ...ROLE_GROUPS.stateFinance])) {
     return res.status(403).json({ success: false, message: 'State dashboard access only' });
   }
-  return next();
+  return require('../utils/twoFactor').requirePrivilegedMfa(req, res, next);
 };

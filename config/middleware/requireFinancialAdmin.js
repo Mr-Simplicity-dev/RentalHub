@@ -19,7 +19,7 @@ module.exports.requireFinancialAdmin = (req, res, next) => {
     });
   }
 
-  next();
+  return require('../utils/twoFactor').requirePrivilegedMfa(req, res, next);
 };
 module.exports.requireSuperAdminOrDelegatedDirectWithdraw = async (req, res, next) => {
   if (!req.user) {
@@ -30,7 +30,7 @@ module.exports.requireSuperAdminOrDelegatedDirectWithdraw = async (req, res, nex
   }
 
   if (req.user.user_type === 'super_admin') {
-    return next();
+    return require('../utils/twoFactor').requirePrivilegedMfa(req, res, next);
   }
 
   if (req.user.user_type === 'super_financial_admin') {
@@ -40,7 +40,7 @@ module.exports.requireSuperAdminOrDelegatedDirectWithdraw = async (req, res, nex
     );
 
     if (perm.rows[0]?.can_direct_withdraw) {
-      return next();
+      return require('../utils/twoFactor').requirePrivilegedMfa(req, res, next);
     }
   }
 
@@ -64,5 +64,5 @@ module.exports.requireSuperAdminOrSuperFinancialAdmin = (req, res, next) => {
     });
   }
 
-  next();
+  return require('../utils/twoFactor').requirePrivilegedMfa(req, res, next);
 };
