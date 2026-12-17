@@ -549,15 +549,16 @@ const AdminLayoutContent = () => {
   // no separate tenants tab/route and the users pages do not read user_type yet,
   // so the marker only drives which of Tenants/Users is highlighted.
   const tenantViewActive = new URLSearchParams(location.search).get('user_type') === 'tenant';
+  const shellBase = location.pathname.startsWith('/super-admin') ? '/super-admin' : '/admin';
   const messagesNavLink = (
-    <NavLink to="/messages" className={navItem} data-tour-id="sidebar-messages">
+    <NavLink to={`${shellBase}/messages`} className={navItem} data-tour-id="sidebar-messages">
       <FaEnvelope className="mr-3 shrink-0" />
       Messages
       {badgePill(notifUnreadMessages)}
     </NavLink>
   );
   const settingsNavLink = (
-    <NavLink to="/profile" className={navItem} data-tour-id="sidebar-settings">
+    <NavLink to={`${shellBase}/profile`} className={navItem} data-tour-id="sidebar-settings">
       <FaCog className="mr-3 shrink-0" />
       Settings
     </NavLink>
@@ -1677,12 +1678,12 @@ const AdminLayoutContent = () => {
           )}
 
           {!isSuperAdmin && !isCoreAdmin && !isStateAdmin && !isZonalAdmin && messagesNavLink}
-          {!isSuperAdmin && <NavLink to="/admin/code-of-conduct" className={navItem}><FaFileAlt className="mr-3" />{role === "recruitment_admin" || user?.is_recruitment_admin ? "Conduct documents and reviews" : "My Code of Conduct"}</NavLink>}
+          {!isSuperAdmin && <NavLink to={`${shellBase}/code-of-conduct`} className={navItem}><FaFileAlt className="mr-3" />{role === "recruitment_admin" || user?.is_recruitment_admin ? "Conduct documents and reviews" : "My Code of Conduct"}</NavLink>}
           {['super_support_admin', 'state_support_admin', 'lga_support_admin', 'zonal_support_admin'].includes(role) && (
-            <NavLink to="/admin/whatsapp-support" className={navItem}><FaWhatsapp className="mr-3" />WhatsApp support inbox</NavLink>
+            <NavLink to={`${shellBase}/whatsapp-support`} className={navItem}><FaWhatsapp className="mr-3" />WhatsApp support inbox</NavLink>
           )}
           {['super_support_admin', 'state_support_admin', 'lga_support_admin'].includes(role) && <>
-            <NavLink to="/admin/support-languages" className={navItem}><FaHeadset className="mr-3" />Support languages and availability</NavLink>
+            <NavLink to={`${shellBase}/support-languages`} className={navItem}><FaHeadset className="mr-3" />Support languages and availability</NavLink>
           </>}
         </nav>
 
@@ -1698,7 +1699,7 @@ const AdminLayoutContent = () => {
             Systems Operational
           </p>
           <Link
-            to="/support"
+            to={`${shellBase}/support`}
             className="mt-2 inline-flex min-h-10 items-center justify-center rounded-full bg-[#0a2a5e] px-5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#123a7a]"
           >
             Get support
@@ -1789,7 +1790,7 @@ const AdminLayoutContent = () => {
           </div>
 
           <Link
-            to="/support"
+            to={`${shellBase}/support`}
             aria-label="Help and support"
             className="shrink-0 rounded-xl p-2.5 text-gray-600 transition-all duration-200 hover:bg-blue-50 hover:text-[#0a2a5e]"
           >
@@ -1847,7 +1848,7 @@ const AdminLayoutContent = () => {
                 </div>
 
                 <NavLink
-                  to="/profile"
+                  to={`${shellBase}/profile`}
                   className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 hover:text-gray-900"
                   onClick={() => {
                     setProfileMenuOpen(false);
@@ -1860,7 +1861,7 @@ const AdminLayoutContent = () => {
                 </NavLink>
 
                 {!isSuperAdmin && <NavLink
-                  to="/my-staff-identity"
+                  to={`${shellBase}/my-staff-identity`}
                   className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[#0a2a5e] transition hover:bg-blue-50"
                   onClick={() => {
                     setProfileMenuOpen(false);
@@ -1924,14 +1925,14 @@ const AdminLayoutContent = () => {
             )}
           </div>
           <Link
-            to="/support"
+            to={`${shellBase}/support`}
             aria-label="Help and support"
             className="shrink-0 rounded-xl p-2 text-gray-600 transition-all duration-200 hover:bg-blue-50 hover:text-[#0a2a5e]"
           >
             <FaQuestionCircle className="text-base" />
           </Link>
           <Link
-            to="/profile"
+            to={`${shellBase}/profile`}
             aria-label={`Profile: ${displayName}`}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0a2a5e] text-xs font-bold text-white"
           >
