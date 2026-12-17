@@ -56,7 +56,6 @@ import {
   FaChartBar,
   FaBullhorn,
   FaCreditCard,
-  FaQuestionCircle,
   FaTools,
   FaUserFriends,
 } from 'react-icons/fa';
@@ -1904,13 +1903,6 @@ const AdminLayoutContent = () => {
               </button>
             </div>
             )}
-          <Link
-            to={`${shellBase}/support`}
-            aria-label="Help and support"
-            className="shrink-0 rounded-xl p-2.5 text-gray-600 transition-all duration-200 hover:bg-blue-50 hover:text-[#0a2a5e]"
-          >
-            <FaQuestionCircle className="text-lg" />
-          </Link>
           </div>
 
           <div
@@ -2038,13 +2030,6 @@ const AdminLayoutContent = () => {
             </div>
             )}
           </div>
-          <Link
-            to={`${shellBase}/support`}
-            aria-label="Help and support"
-            className="shrink-0 rounded-xl p-2 text-gray-600 transition-all duration-200 hover:bg-blue-50 hover:text-[#0a2a5e]"
-          >
-            <FaQuestionCircle className="text-base" />
-          </Link>
           <Link
             to={`${shellBase}/profile`}
             aria-label={`Profile: ${displayName}`}
