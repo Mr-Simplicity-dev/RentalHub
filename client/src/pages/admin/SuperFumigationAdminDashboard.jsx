@@ -1,4 +1,5 @@
 import DashboardKit from '../../components/common/DashboardKit';
+import { byDateDesc, fmtCount, recentActivity, shortcutCards, statusChart } from '../../components/common/dashboardOverview';
 import TransportWorkspace from '../../components/admin/TransportWorkspace';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -99,12 +100,45 @@ const SuperFumigationAdminDashboard = () => {
 <DashboardKit
           activeValue={activeTab}
           title="Super Fumigation"
+          subtitle="Fumigation and cleaning operations across every state and LGA."
+          heroStats={[
+            { label: 'Bookings', value: fmtCount(stats.total_bookings ?? bookings.length), detail: 'national total' },
+            { label: 'Pending', value: fmtCount(operations.pending), detail: 'awaiting action' },
+            { label: 'Providers', value: fmtCount(stats.active_providers ?? providers.length), detail: 'active providers' },
+          ]}
+          statCards={[
+            { label: 'Total Bookings', value: fmtCount(stats.total_bookings ?? bookings.length), detail: 'national bookings', onClick: () => setActiveTab('operations') },
+            { label: 'Revenue', value: formatCurrency(stats.total_revenue), detail: 'completed bookings', onClick: () => setActiveTab('operations') },
+            { label: 'Active Providers', value: fmtCount(stats.active_providers ?? providers.length), detail: 'service providers', onClick: () => setActiveTab('operations') },
+            { label: 'Completion Rate', value: `${Number(stats.completion_rate) || 0}%`, detail: 'of bookings completed', onClick: () => setActiveTab('operations') },
+            { label: 'Awaiting Action', value: fmtCount(operations.pending), detail: 'pending bookings', onClick: () => setActiveTab('operations') },
+            { label: 'Active Operations', value: fmtCount(operations.active), detail: 'confirmed or in progress', onClick: () => setActiveTab('operations') },
+            { label: 'Completed', value: fmtCount(operations.completed), detail: 'finished jobs', onClick: () => setActiveTab('operations') },
+            { label: 'Cancelled', value: fmtCount(operations.cancelled), detail: 'cancelled bookings', onClick: () => setActiveTab('operations') },
+            ...shortcutCards([
+              { label: 'Operations Console', description: 'Assign providers and update bookings', badge: bookings.length, onClick: () => setActiveTab('operations') },
+              { label: 'Escalations', description: 'Fumigation support escalations', onClick: () => setActiveTab('escalations') },
+            ]),
+          ]}
+          chart={statusChart('Bookings by status', bookings, (b) => b.booking_status,
+            [['Pending', ['pending']], ['Confirmed', ['confirmed']], ['Scheduled', ['scheduled']],
+             ['In Progress', ['in_progress']], ['Completed', ['completed']], ['Cancelled', ['cancelled']]],
+            'Real national bookings')}
+          activity={recentActivity(
+            byDateDesc(bookings, (b) => b.created_at || b.booking_date).map((b) => ({
+              type: 'application',
+              title: b.service_name || b.booking_reference || `Booking #${b.id}`,
+              detail: [b.property_address, String(b.booking_status || '').replace(/_/g, ' '), formatCurrency(b.total_price)].filter(Boolean).join(' · '),
+              date: b.created_at || b.booking_date,
+            })),
+            { label: 'View all', onClick: () => setActiveTab('operations') },
+          )}
           scope="National"
           actions={[{ label: 'Overview', detail: bookings.length ? `${bookings.length} bookings` : 'National summary', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'Operations', detail: operations.pending ? `${operations.pending} pending` : `${operations.active} active`, badge: operations.pending || undefined, value: 'operations', onClick: () => setActiveTab('operations') }, { label: 'Escalations', detail: 'Support escalations', value: 'escalations', onClick: () => setActiveTab('escalations') }, { label: 'Refresh', detail: providers.length ? `${providers.length} providers` : 'Reload data', onClick: () => loadData(true) }]}
           alert={{ title: 'Fumigation support escalations', body: operations.pending ? `${operations.pending} booking${operations.pending === 1 ? '' : 's'} pending. Review fumigation support escalations.` : 'Review fumigation support escalations.', onClick: () => setActiveTab('escalations') }}
-          services={[]}
+          services={[{ label: 'Refresh', description: 'Reload national fumigation data', onClick: () => loadData(true) }]}
         />
-              <TransportWorkspace service="fumigation" />
+              {activeTab === 'overview' && <TransportWorkspace service="fumigation" />}
 
       {activeTab === 'overview' && (
         <div className="space-y-6">
@@ -114,79 +148,6 @@ const SuperFumigationAdminDashboard = () => {
             </div>
           ) : (
             <>
-              <section className="super-fum-overview-section grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {[
-                  { label: 'Total bookings', value: stats.total_bookings || bookings.length, icon: FaCalendarAlt, tone: 'text-blue-600 bg-blue-50' },
-                  { label: 'Revenue', value: formatCurrency(stats.total_revenue), icon: FaMoneyBillWave, tone: 'text-green-600 bg-green-50' },
-                  { label: 'Active providers', value: stats.active_providers || providers.length, icon: FaUsers, tone: 'text-emerald-600 bg-emerald-50' },
-                  { label: 'Completion rate', value: `${Number(stats.completion_rate) || 0}%`, icon: FaChartLine, tone: 'text-orange-600 bg-orange-50' },
-                ].map((metric) => (
-                  <div key={metric.label} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-xs font-medium text-slate-500">{metric.label}</p>
-                        <p className="mt-2 text-2xl font-bold text-slate-900">{metric.value}</p>
-                      </div>
-                      <div className={`rounded-lg p-3 ${metric.tone}`}><metric.icon /></div>
-                    </div>
-                  </div>
-                ))}
-              </section>
-
-              <section className="super-fum-operations-section grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {[
-                  { label: 'Awaiting action', value: operations.pending, icon: FaExclamationTriangle, tone: 'bg-amber-50 text-amber-700' },
-                  { label: 'Active operations', value: operations.active, icon: FaChartLine, tone: 'bg-blue-50 text-blue-700' },
-                  { label: 'Completed', value: operations.completed, icon: FaCheckCircle, tone: 'bg-green-50 text-green-700' },
-                  { label: 'Cancelled', value: operations.cancelled, icon: FaExclamationTriangle, tone: 'bg-red-50 text-red-700' },
-                ].map((item) => (
-                  <div key={item.label} className={`rounded-xl p-4 ${item.tone}`}>
-                    <item.icon />
-                    <p className="mt-2 text-xs font-medium">{item.label}</p>
-                    <p className="text-2xl font-bold">{item.value}</p>
-                  </div>
-                ))}
-              </section>
-
-              <section className="super-fum-bookings-section rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div className="border-b border-slate-100 px-5 py-4">
-                  <h2 className="font-semibold text-slate-900">Recent national bookings</h2>
-                  <p className="text-xs text-slate-500">Latest service requests across every state and LGA.</p>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-                      <tr>
-                        <th className="px-5 py-3">Reference</th>
-                        <th className="px-5 py-3">Service</th>
-                        <th className="px-5 py-3">Location</th>
-                        <th className="px-5 py-3">Date</th>
-                        <th className="px-5 py-3">Status</th>
-                        <th className="px-5 py-3">Amount</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {bookings.length === 0 ? (
-                        <tr><td colSpan={6} className="px-5 py-8 text-center text-slate-500">No bookings recorded.</td></tr>
-                      ) : bookings.slice(0, 15).map((booking) => (
-                        <tr key={booking.id} className="border-t border-slate-100">
-                          <td className="px-5 py-3 font-medium text-slate-900">{booking.booking_reference || `FC-${booking.id}`}</td>
-                          <td className="px-5 py-3 text-slate-600">{booking.service_name || '—'}</td>
-                          <td className="max-w-xs truncate px-5 py-3 text-slate-600" title={booking.property_address}>{booking.property_address || '—'}</td>
-                          <td className="whitespace-nowrap px-5 py-3 text-slate-600">{formatDate(booking.booking_date)}</td>
-                          <td className="px-5 py-3">
-                            <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClass(booking.booking_status)}`}>
-                              {String(booking.booking_status || 'pending').replace(/_/g, ' ')}
-                            </span>
-                          </td>
-                          <td className="whitespace-nowrap px-5 py-3 font-medium text-slate-800">{formatCurrency(booking.total_price)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-
               <section className="super-fum-providers-section rounded-xl border border-slate-200 bg-white shadow-sm">
                 <div className="border-b border-slate-100 px-5 py-4">
                   <h2 className="font-semibold text-slate-900">Provider coverage</h2>
@@ -221,6 +182,7 @@ const SuperFumigationAdminDashboard = () => {
             </div>
           </div>
           <FumigationCleaningAdmin
+            hideOverviewStats
             title="National Fumigation Operations"
             subtitle="Manage fumigation and cleaning bookings across all states and LGAs."
             scopeLabel="National scope"
