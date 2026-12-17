@@ -1110,6 +1110,10 @@ function SuperAdminDashboardContent() {
   const heroTitle = firstName ? `${greeting}, ${firstName}` : "National Admin Control Center";
   const totalUsersByRole = (analytics?.usersByRole || []).reduce((sum, r) => sum + (Number(r.count) || 0), 0);
   const pendingReportsCount = reports.filter((r) => r.status === "pending").length;
+  const roleCount = (role) => {
+    const row = (analytics?.usersByRole || []).find((r) => String(r.user_type || r.role || "").toLowerCase() === role);
+    return row ? Number(row.count) || 0 : null;
+  };
   const revenueSeries = analytics?.revenueByMonth || analytics?.monthlyRevenue || analytics?.revenueGrowth || analytics?.revenue_trends || null;
   const hasRevenue = Array.isArray(revenueSeries) && revenueSeries.some((d) => Number(d.revenue ?? d.amount ?? d.total ?? d.value) > 0);
   const overviewChart = hasRevenue
@@ -1150,6 +1154,10 @@ function SuperAdminDashboardContent() {
     { label: "Verified users", value: analytics.verifiedUsers?.toLocaleString?.("en-NG") ?? analytics.verifiedUsers, detail: "identity verified", onClick: () => loadTab("verifications") },
     { label: "Applications", value: analytics.totalApplications?.toLocaleString?.("en-NG") ?? analytics.totalApplications, detail: "rental applications", onClick: () => loadTab("analytics") },
     { label: "Reports", value: reports.length.toLocaleString("en-NG"), detail: "all platform reports", onClick: () => loadTab("reports") },
+    { label: "Tenants", value: roleCount("tenant")?.toLocaleString("en-NG") ?? null, detail: "registered tenants", onClick: () => loadTab("users") },
+    { label: "Landlords", value: roleCount("landlord")?.toLocaleString("en-NG") ?? null, detail: "registered landlords", onClick: () => loadTab("users") },
+    { label: "Pending identity checks", value: verifications.filter((v) => String(v.status || "").toLowerCase() === "pending").length.toLocaleString("en-NG"), detail: "awaiting review", onClick: () => loadTab("verifications") },
+    { label: "Activity logs", value: logs.length.toLocaleString("en-NG"), detail: "recent records loaded", onClick: () => loadTab("logs") },
   ] : [];
 
   const fraudTotalPages = getTotalPages(fraud.length, PAGE_LIMITS.fraud);
@@ -1181,10 +1189,6 @@ function SuperAdminDashboardContent() {
             { label: 'Properties', detail: propertiesTotal ? `${propertiesTotal} listings` : 'All listings', badge: propertiesTotal || undefined, value: 'properties', onClick: () => loadTab('properties') },
             { label: 'Users', detail: 'Roles and bans', value: 'users', onClick: () => loadTab('users') },
             { label: 'Reports', detail: 'Platform reports', value: 'reports', onClick: () => loadTab('reports') },
-            { label: 'Analytics', detail: 'Platform insights', value: 'analytics', onClick: () => loadTab('analytics') },
-            { label: 'Verifications', detail: 'Identity checks', value: 'verifications', onClick: () => loadTab('verifications') },
-            { label: 'Fraud', detail: 'Fraud alerts', value: 'fraud', onClick: () => loadTab('fraud') },
-            { label: 'Activity logs', detail: 'Recent activity', value: 'logs', onClick: () => loadTab('logs') },
           ]}
           alert={(pendingReportsCount > 0 || fraud.length > 0) ? { title: 'Items need review', body: `${pendingReportsCount} pending report${pendingReportsCount === 1 ? '' : 's'} and ${fraud.length} fraud alert${fraud.length === 1 ? '' : 's'} are waiting.`, onClick: () => loadTab('reports') } : undefined}
         >
