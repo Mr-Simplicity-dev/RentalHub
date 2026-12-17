@@ -101,9 +101,10 @@ const LgaSupportAdminDashboard = () => {
           activeValue={activeTab}
           title="LGA Support"
           scope={user?.assigned_city || user?.assigned_state || 'Your LGA'}
-          actions={[{ label: 'Overview', to: '/admin/lga-support-dashboard?tab=overview' }, { label: 'Property Requests', to: '/admin/lga-support-dashboard?tab=property_requests' }, { label: 'Tenancy', to: '/admin/lga-support-dashboard?tab=tenancy' }, { label: 'Tickets', to: '/admin/lga-support-dashboard?tab=tickets' }]}
-          alert={{ message: 'Open the support inbox for your LGA', to: '/admin/lga-support-dashboard?tab=tickets' }}
-          services={[{ label: 'Escalations', to: '/admin/lga-support-dashboard?tab=escalations' }, { label: 'Voice Desk', to: '/admin/lga-support-dashboard?tab=voice' }, { label: 'Lawyers', to: '/admin/lga-support-dashboard?tab=lawyers' }, { label: 'Refresh', onClick: loadDashboard }]}
+          actions={[{ label: 'Overview', detail: 'Your LGA at a glance', to: '/admin/lga-support-dashboard?tab=overview' }, { label: 'Property Requests', detail: 'Tenant requests', to: '/admin/lga-support-dashboard?tab=property_requests' }, { label: 'Tenancy', detail: 'Grace and refunds', to: '/admin/lga-support-dashboard?tab=tenancy' }, { label: 'Tickets', detail: data.tickets?.length ? `${data.tickets.length} in inbox` : 'Support inbox', badge: data.tickets?.length || undefined, to: '/admin/lga-support-dashboard?tab=tickets' }]}
+          alert={{ title: 'Support inbox for your LGA', body: data.tickets?.length ? `${data.tickets.length} ticket${data.tickets.length === 1 ? '' : 's'} in the inbox waiting for attention.` : 'Open the support inbox for your LGA.', to: '/admin/lga-support-dashboard?tab=tickets' }}
+          services={[{ label: 'Escalations', description: 'Escalated cases needing senior action', to: '/admin/lga-support-dashboard?tab=escalations' }, { label: 'Voice Desk', description: 'Voice support calls and follow-ups', to: '/admin/lga-support-dashboard?tab=voice' }, { label: 'Lawyers', description: 'Lawyers covering your LGA', to: '/admin/lga-support-dashboard?tab=lawyers' }, { label: 'Refresh', description: 'Reload tickets and queue data', onClick: loadDashboard }]}
+          servicesViewAll={{ to: '/admin/lga-support-dashboard?tab=tickets' }}
         />
       <PropertyProtectionEntry />
 
