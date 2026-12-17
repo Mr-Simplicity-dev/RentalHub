@@ -803,11 +803,6 @@ function SuperAdminDashboardContent() {
   setTab(name);
   setSearchParams({ tab: name }, { replace: true });
 
-  // Scroll to content area
-  setTimeout(() => {
-    const el = document.getElementById('super-admin-content');
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
-  }, 0);
 
   if (name === "overview") guardedLoad(loadOverview, "Failed loading overview");
   if (name === "users") guardedLoad(loadUsers, "Failed loading users");
