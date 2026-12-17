@@ -356,17 +356,17 @@ const AdminLayoutContent = () => {
   const roleTheme = isStateAdmin || isStateFinancialAdmin
     ? {
         sidebarBg: 'from-state-700 to-state-600',
-        activeNav: 'bg-state-600 text-white',
+        activeNav: 'bg-[#0a2a5e] text-white',
         hoverNav: 'text-gray-700 hover:bg-state-50',
-        mainBg: 'bg-gradient-to-br from-state-50 via-white to-state-100/40',
+        mainBg: 'bg-slate-50',
         panelTitle: 'State Admin Console',
       }
     : isLgaSupportAdmin || isStateSupportAdmin || isZonalSupportAdmin
     ? {
         sidebarBg: 'from-amber-700 to-amber-600',
-        activeNav: 'bg-amber-600 text-white',
+        activeNav: 'bg-[#0a2a5e] text-white',
         hoverNav: 'text-gray-700 hover:bg-amber-50',
-        mainBg: 'bg-gradient-to-br from-amber-50 via-white to-amber-100/40',
+        mainBg: 'bg-slate-50',
         panelTitle: isLgaSupportAdmin
           ? 'LGA Support Console'
           : isZonalSupportAdmin
@@ -376,9 +376,9 @@ const AdminLayoutContent = () => {
     : isFinancialAdmin || isLgaFinancialAdmin || isZonalFinancialAdmin
     ? {
         sidebarBg: 'from-emerald-700 to-emerald-600',
-        activeNav: 'bg-emerald-600 text-white',
+        activeNav: 'bg-[#0a2a5e] text-white',
         hoverNav: 'text-gray-700 hover:bg-emerald-50',
-        mainBg: 'bg-gradient-to-br from-emerald-50 via-white to-emerald-100/40',
+        mainBg: 'bg-slate-50',
         panelTitle: isLgaFinancialAdmin
           ? 'LGA Finance Console'
           : isZonalFinancialAdmin
@@ -388,9 +388,9 @@ const AdminLayoutContent = () => {
     : isFumigationAdmin
     ? {
         sidebarBg: 'from-rose-700 to-rose-600',
-        activeNav: 'bg-rose-600 text-white',
+        activeNav: 'bg-[#0a2a5e] text-white',
         hoverNav: 'text-gray-700 hover:bg-rose-50',
-        mainBg: 'bg-gradient-to-br from-rose-50 via-white to-rose-100/40',
+        mainBg: 'bg-slate-50',
         panelTitle: role === 'lga_fumigation_admin'
           ? 'LGA Fumigation Console'
           : role === 'state_fumigation_admin'
@@ -404,9 +404,9 @@ const AdminLayoutContent = () => {
     : isTransportationAdmin
     ? {
         sidebarBg: 'from-sky-700 to-sky-600',
-        activeNav: 'bg-sky-600 text-white',
+        activeNav: 'bg-[#0a2a5e] text-white',
         hoverNav: 'text-gray-700 hover:bg-sky-50',
-        mainBg: 'bg-gradient-to-br from-sky-50 via-white to-sky-100/40',
+        mainBg: 'bg-slate-50',
         panelTitle: role === 'lga_transportation_admin'
           ? 'LGA Transportation Console'
           : role === 'state_transportation_admin'
@@ -420,16 +420,16 @@ const AdminLayoutContent = () => {
     : isRecruitmentAdmin
     ? {
         sidebarBg: 'from-blue-700 to-blue-600',
-        activeNav: 'bg-blue-600 text-white',
+        activeNav: 'bg-[#0a2a5e] text-white',
         hoverNav: 'text-gray-700 hover:bg-blue-50',
-        mainBg: 'bg-gradient-to-br from-blue-50 via-white to-blue-100/40',
+        mainBg: 'bg-slate-50',
         panelTitle: 'Recruitment Admin Console',
       }
     : {
         sidebarBg: 'from-admin-700 to-admin-600',
-        activeNav: 'bg-admin-600 text-white',
+        activeNav: 'bg-[#0a2a5e] text-white',
         hoverNav: 'text-gray-700 hover:bg-admin-50',
-        mainBg: 'bg-gradient-to-br from-admin-50 via-white to-admin-100/40',
+        mainBg: 'bg-slate-50',
         panelTitle: isZonalAdmin ? 'Zonal Admin Console' : isCoreAdmin ? 'LGA Admin Console' : 'Admin Portal',
       };
 
