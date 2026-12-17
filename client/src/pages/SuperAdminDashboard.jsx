@@ -1203,7 +1203,7 @@ function SuperAdminDashboardContent() {
   const pagedLogs = getPageSlice(logs, logsPage, PAGE_LIMITS.logs);
 
   // Mockup hero data — real values only. Analytics returns a real
-  // revenueByMonth series (completed payments, last 6 months); show it
+  // revenueByMonth series (completed payments, last 12 months (1 year)); show it
   // when any month has revenue, otherwise fall back to user growth.
   const greetingHour = new Date().getHours();
   const greeting = greetingHour < 12 ? "Good morning" : greetingHour < 17 ? "Good afternoon" : "Good evening";
@@ -1216,7 +1216,7 @@ function SuperAdminDashboardContent() {
   const overviewChart = hasRevenue
     ? {
         title: "Revenue",
-        subtitle: "Completed platform payments, last 6 months",
+        subtitle: "Completed platform payments, last 12 months",
         data: revenueSeries.map((d) => ({ label: d.month || d.label || d.period || "", value: Number(d.revenue ?? d.amount ?? d.total ?? d.value) })),
         formatValue: (v) => formatCurrency(v),
       }
