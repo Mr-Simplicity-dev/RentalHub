@@ -203,12 +203,12 @@ const getAnalytics = async (req, res) => {
          ORDER BY b.bucket_start`
       ),
       // Real platform revenue: completed payments (same definition as
-      // paymentUtils.getPaymentStats total_revenue), last 6 calendar
+      // paymentUtils.getPaymentStats total_revenue), last 12 calendar (1 year)
       // months including zero months so the chart axis is continuous.
       db.query(
         `WITH buckets AS (
            SELECT generate_series(
-             date_trunc('month', NOW()) - INTERVAL '5 months',
+             date_trunc('month', NOW()) - INTERVAL '11 months',
              date_trunc('month', NOW()),
              INTERVAL '1 month'
            ) AS bucket_start
