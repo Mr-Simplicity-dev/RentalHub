@@ -1,4 +1,5 @@
 import DashboardKit from '../../components/common/DashboardKit';
+import { byDateDesc, categoryChart, fmtCount, recentActivity, shortcutCards, statusChart } from '../../components/common/dashboardOverview';
 import React, { useState, useEffect, useCallback } from 'react';
 import { FaSyncAlt, FaDownload } from "react-icons/fa";
 import api from '../../services/api';
@@ -55,28 +56,50 @@ const ZonalFinancialAdminDashboard = () => {
       <div className="mx-auto max-w-6xl space-y-6">
 <DashboardKit
           title="Zonal Financial Admin"
+          subtitle="Zone revenue, commissions and withdrawal requests in your zone."
+          heroStats={[
+            { label: 'Zone Revenue', value: formatCurrency(overview?.totalRevenue || 0), detail: 'completed payments' },
+            { label: 'Completed Payments', value: fmtCount(overview?.completedPayments), detail: 'in your zone' },
+            { label: 'Pending Withdrawals', value: fmtCount(overview?.withdrawals?.pending ?? pendingCount), detail: 'awaiting decision' },
+          ]}
+          statCards={[
+            { label: 'Total Earned', value: formatCurrency(withdrawable.total_earned), detail: 'commission earnings', scrollTo: 'zonal-finance-withdrawals' },
+            { label: 'Withdrawal Requests', value: fmtCount(withdrawals.length), detail: `${fmtCount(pendingCount)} pending`, scrollTo: 'zonal-finance-withdrawals' },
+            { label: 'Zone Revenue', value: formatCurrency(overview?.totalRevenue || 0), detail: 'completed payments', scrollTo: 'zonal-finance-zone-overview' },
+            { label: 'Completed Payments', value: fmtCount(overview?.completedPayments), detail: 'in your zone', scrollTo: 'zonal-finance-zone-overview' },
+            { label: 'Pending Withdrawals', value: fmtCount(overview?.withdrawals?.pending ?? pendingCount), detail: 'awaiting decision', scrollTo: 'zonal-finance-withdrawals' },
+            { label: 'Paid Out', value: formatCurrency(overview?.withdrawals?.paidOut || 0), detail: 'commission payouts', scrollTo: 'zonal-finance-withdrawals' },
+            { label: 'Total Requested', value: formatCurrency(withdrawalTotal), detail: 'all withdrawal requests', scrollTo: 'zonal-finance-withdrawals' },
+            ...shortcutCards([
+              { label: 'Calculator Fees', description: 'Rent calculator fee earnings in your zone', scrollTo: 'zonal-finance-calculator-fees' },
+              { label: 'Withdrawal History', description: 'Past withdrawal requests', badge: withdrawals.length, scrollTo: 'zonal-finance-withdrawals' },
+            ]),
+          ]}
+          chart={overview?.stateBreakdown?.length
+            ? categoryChart('Revenue by state', overview.stateBreakdown.map((row) => ({ label: row.state_name, value: row.revenue })),
+              'Zone revenue per state', { currency: true, formatValue: (v) => formatCurrency(v) })
+            : statusChart('Withdrawals by status', withdrawals, (w) => w.status,
+              [['Pending', ['pending']], ['Completed', ['completed', 'processed']], ['Rejected', ['rejected']], ['Failed', ['failed', 'reversed']]],
+              'Real withdrawal requests')}
+          activity={recentActivity(
+            byDateDesc(withdrawals, (w) => w.requested_at || w.created_at).map((w) => ({
+              type: 'payment',
+              title: `Withdrawal ${formatCurrency(w.amount)}`,
+              detail: [w.bank_name, String(w.status || 'pending')].filter(Boolean).join(' · '),
+              date: w.requested_at || w.created_at,
+            })),
+            { label: 'View all', scrollTo: 'zonal-finance-withdrawals' },
+          )}
           scope={user?.assigned_zone ? `${user.assigned_zone} Zone` : ""}
           actions={[{ label: 'Overview', detail: 'Zone finance summary', scrollTo: 'zonal-finance-zone-overview' }, { label: 'Withdraw', detail: 'Request payout', onClick: () => setShowWithdrawDialog(true) }, { label: 'History', detail: pendingCount ? `${pendingCount} pending` : `${withdrawals.length} requests`, badge: pendingCount || undefined, scrollTo: 'zonal-finance-withdrawals' }, { label: 'Refresh', detail: 'Reload finance data', onClick: load }]}
           alert={{ title: 'Withdrawal requests to review', body: pendingCount ? `${pendingCount} withdrawal request${pendingCount === 1 ? '' : 's'} pending in your zone.` : 'Review pending withdrawal requests in your zone.', scrollTo: 'zonal-finance-withdrawals' }}
-          services={[]}
+          services={[{ label: 'Refresh', description: 'Reload finance data', onClick: load }]}
           balance={{ label: 'Withdrawable Balance', value: formatCurrency(withdrawable.withdrawable_amount), cta: { label: 'Withdraw', onClick: () => setShowWithdrawDialog(true) }, breakdown: { scrollTo: 'zonal-finance-withdrawals' } }}
         />
         {loading ? (
           <div className="rounded-lg bg-white p-8 text-center text-sm text-gray-500">Loading finance data…</div>
         ) : (
           <>
-            <div id="zonal-finance-personal" className="fin-admin-payments-section grid grid-cols-1 gap-4 md:grid-cols-3">
-              <div className="rounded-lg bg-white p-5 shadow">
-                <p className="text-sm font-medium text-gray-600">Total Earned</p>
-                <p className="mt-2 text-2xl font-bold text-gray-900">{formatCurrency(withdrawable.total_earned)}</p>
-              </div>
-              <div className="rounded-lg bg-white p-5 shadow">
-                <p className="text-sm font-medium text-gray-600">Withdrawal Requests</p>
-                <p className="mt-2 text-2xl font-bold text-gray-900">{withdrawals.length}</p>
-                <p className="mt-1 text-xs text-amber-700">{pendingCount} pending</p>
-              </div>
-            </div>
-
             {overview && (
               <div id="zonal-finance-zone-overview" className="fin-admin-reports-section rounded-lg bg-white p-6 shadow">
                 <div className="flex items-center justify-between">
@@ -85,25 +108,6 @@ const ZonalFinancialAdminDashboard = () => {
                     <FaSyncAlt /> Refresh
                   </button>
                 </div>
-                <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                    <p className="text-xs font-medium text-gray-600">Zone Revenue</p>
-                    <p className="mt-1 text-xl font-bold text-gray-900">{formatCurrency(overview.totalRevenue)}</p>
-                  </div>
-                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-                    <p className="text-xs font-medium text-emerald-700">Completed Payments</p>
-                    <p className="mt-1 text-xl font-bold text-emerald-800">{overview.completedPayments}</p>
-                  </div>
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-                    <p className="text-xs font-medium text-amber-700">Pending Withdrawals</p>
-                    <p className="mt-1 text-xl font-bold text-amber-800">{overview.withdrawals?.pending || 0}</p>
-                  </div>
-                  <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
-                    <p className="text-xs font-medium text-blue-700">Paid Out</p>
-                    <p className="mt-1 text-xl font-bold text-blue-800">{formatCurrency(overview.withdrawals?.paidOut || 0)}</p>
-                  </div>
-                </div>
-
                 {overview.stateBreakdown?.length > 0 && (
                   <div className="mt-6 overflow-x-auto">
                     <h3 className="mb-2 text-sm font-semibold text-gray-700">State Breakdown</h3>
