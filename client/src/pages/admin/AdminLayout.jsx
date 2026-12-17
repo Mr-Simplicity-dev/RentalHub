@@ -164,6 +164,9 @@ const AdminLayoutContent = () => {
   });
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [navSearchQuery, setNavSearchQuery] = useState('');
+  const [globalResults, setGlobalResults] = useState([]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
   const sidebarRef = useRef(null);
   const searchInputRef = useRef(null);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -199,13 +202,24 @@ const AdminLayoutContent = () => {
     scrollDashboardToTarget(location.hash, mainContentRef.current);
   }, [location.hash, location.pathname, location.search]);
 
-  // Header search pill filters the sidebar menu (no global admin search endpoint exists).
+  // One header search for the entire dashboard: global records + menu filter.
   useEffect(() => {
     const query = navSearchQuery.trim().toLowerCase();
     sidebarRef.current?.querySelectorAll('a').forEach((link) => {
       if (link.getAttribute('aria-label') === 'RentalHub home') return;
       link.style.display = !query || link.textContent.toLowerCase().includes(query) ? '' : 'none';
     });
+    if (query.length < 2) { setGlobalResults([]); setSearchOpen(false); return undefined; }
+    setSearchLoading(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.get('/search', { params: { q: navSearchQuery.trim() } });
+        setGlobalResults(res.data?.data?.results || []);
+        setSearchOpen(true);
+      } catch { setGlobalResults([]); setSearchOpen(true); }
+      finally { setSearchLoading(false); }
+    }, 300);
+    return () => clearTimeout(timer);
   }, [navSearchQuery]);
 
   // Cmd/Ctrl+K focuses the header search (mockup command-K hint).
@@ -1732,10 +1746,24 @@ const AdminLayoutContent = () => {
               onKeyDown={(event) => { if (event.key === 'Escape') setNavSearchQuery(''); }}
               placeholder="Search properties, users, reports..."
               aria-keyshortcuts="Meta+K Control+K"
-              aria-label="Search admin menu"
+              aria-label="Search entire dashboard"
               className="w-full rounded-full border border-slate-200 bg-white py-2.5 pl-10 pr-16 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#0a2a5e] focus:ring-2 focus:ring-blue-100"
             />
             <kbd aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">⌘K</kbd>
+            {searchOpen && navSearchQuery.trim().length >= 2 && (
+              <div className="absolute left-0 right-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
+                {searchLoading && <p className="px-4 py-3 text-sm text-slate-500">Searching…</p>}
+                {!searchLoading && globalResults.length === 0 && <p className="px-4 py-3 text-sm text-slate-500">No results for “{navSearchQuery.trim()}”</p>}
+                {globalResults.map((r) => (
+                  <button key={`${r.type}-${r.id}`} type="button" className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-blue-50"
+                    onClick={() => { setSearchOpen(false); setNavSearchQuery(''); navigate(r.path); }}>
+                    <span className="shrink-0 rounded-full bg-[#0a2a5e] px-2 py-0.5 text-[10px] font-bold uppercase text-white">{r.type}</span>
+                    <span className="min-w-0"><span className="block truncate text-sm font-semibold text-slate-900">{r.title}</span>
+                    <span className="block truncate text-xs text-slate-500">{r.subtitle}</span></span>
+                  </button>
+                ))}
+              </div>
+            )}
           </form>
 
           <div className="flex items-center gap-1">
