@@ -221,17 +221,7 @@ const ChartPanel = ({ chart }) => {
       {chart.subtitle ? <p className="mt-0.5 text-xs font-medium text-slate-500">{chart.subtitle}</p> : null}
       <svg viewBox={`0 0 ${w} ${h + 34}`} className="mt-3 w-full" role="img" aria-label={`${chart.title}: ${data.map((d) => `${d.label} ${fmt(d.value)}`).join(', ')}`}>
         {[0.25, 0.5, 0.75, 1].map((f) => <line key={f} x1={pad} x2={w - pad} y1={h - h * f} y2={h - h * f} stroke="#e2e8f0" strokeDasharray="3 4" />)}
-        {data.map((d, i) => {
-          const bh = Math.max((Number(d.value) / max) * (h - 24), Number(d.value) > 0 ? 3 : 0);
-          const x = pad + i * bw + bw * 0.18; const width = bw * 0.64;
-          return (
-            <g key={`${d.label}-${i}`}>
-              <rect x={x} y={h - bh} width={width} height={bh} rx="5" fill={i === data.length - 1 ? '#f59e0b' : '#0a2a5e'} />
-              <text x={x + width / 2} y={h - bh - 6} textAnchor="middle" fontSize="11" fontWeight="700" fill="#0a2a5e">{fmt(d.value)}</text>
-              <text x={x + width / 2} y={h + 18} textAnchor="middle" fontSize="11" fill="#64748b">{d.label}</text>
-            </g>
-          );
-        })}
+        {(()=>{const pts=data.map((d,i)=>[pad+(data.length===1?(w-pad*2)/2:i*(w-pad*2)/(data.length-1)),h-Math.max((Number(d.value)/max)*(h-24),Number(d.value)>0?3:0)]);return(<><polygon points={`${pad},${h} ${pts.map(p=>p.join(',')).join(' ')} ${w-pad},${h}`} fill="#0a2a5e" opacity="0.14"/><polyline points={pts.map(p=>p.join(',')).join(' ')} fill="none" stroke="#0a2a5e" strokeWidth="2.5"/>{pts.map((p,i)=>(<g key={i}><circle cx={p[0]} cy={p[1]} r="3.5" fill="#f59e0b"/><text x={p[0]} y={p[1]-8} textAnchor="middle" fontSize="11" fontWeight="700" fill="#0a2a5e">{fmt(data[i].value)}</text><text x={p[0]} y={h+18} textAnchor="middle" fontSize="11" fill="#64748b">{data[i].label}</text></g>))}</>);})()}
         <line x1={pad} x2={w - pad} y1={h} y2={h} stroke="#cbd5e1" />
       </svg>
     </div>
@@ -239,7 +229,7 @@ const ChartPanel = ({ chart }) => {
 };
 
 const ActivityPanel = ({ activity }) => {
-  const items = (activity?.items || []).filter((i) => i?.title).slice(0, 6);
+  const items = (activity?.items || []).filter((i) => i?.title && !/api request|http|GET |POST /i.test(`${i.title} ${i.detail||''}`)).slice(0, 6);
   if (!items.length) return null;
   return (
     <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
@@ -271,7 +261,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
   const [balanceVisible, setBalanceVisible] = useState(false);
   const [alertDismissed, setAlertDismissed] = useState(false);
   const allActions = actions.filter(Boolean);
-  const buttons = (heroActions?.filter(Boolean).length ? heroActions.filter(Boolean) : allActions.slice(0, 2)).slice(0, 4);
+  const buttons = (heroActions?.filter(Boolean).length ? heroActions.filter(Boolean) : allActions.slice(0, 4)).slice(0, 4);
   // Actions not shown as hero buttons keep their place in the service grid.
   const buttonLabels = new Set(buttons.map(itemKey));
   const buttonDests = new Set(buttons.map(itemDest).filter(Boolean));
@@ -308,7 +298,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
   const statsRight = (heroStats?.filter((s) => s && s.value != null && s.value !== '').length
     ? heroStats.filter((s) => s && s.value != null && s.value !== '')
     : derivedStats
-  ).slice(0, 4);
+  ).filter((s)=>!statCards.some((c)=>String(c.label).toLowerCase().includes(String(s.label).toLowerCase())||String(s.label).toLowerCase().includes(String(c.label).toLowerCase().replace('total ','')))).slice(0, 3);
   const cards = statCards.filter((c) => c && c.value != null && c.value !== '').slice(0, 4);
   const hasChart = (chart?.data || []).some((d) => d && Number.isFinite(Number(d.value)));
   const hasActivity = (activity?.items || []).some((i) => i?.title);
@@ -324,23 +314,23 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
   const date = dateLine === false ? null : dateLine || todayLine();
   return (
     <section aria-label={`${title || 'Dashboard'} quick actions`} className="mb-6 text-slate-900">
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#041a3d] via-[#06265c] to-[#0a2a5e] text-white shadow-xl ring-1 ring-blue-950">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#03152e] via-[#041e42] to-[#06265c] text-white shadow-xl ring-1 ring-blue-950">
         <div className="pointer-events-none absolute -left-20 -top-28 h-72 w-72 rounded-full border border-amber-300/15" aria-hidden="true" />
         <div className="relative grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <div className="p-6 sm:p-8">
+          <div className="p-5 sm:p-6">
             {date ? (
               <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-amber-300">
                 <FaCalendarAlt aria-hidden="true" /> {date}
               </p>
             ) : null}
-            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{title}</h2>
-            <span className="mt-3 block h-1 w-14 rounded-full bg-amber-400" aria-hidden="true" />
+            <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">{title}</h2>
+            <span className="mt-2 block h-1 w-14 rounded-full bg-amber-400" aria-hidden="true" />
             {subtitle ? <p className="mt-2 max-w-xl text-sm text-blue-100 sm:text-base">{subtitle}</p> : null}
             {scope ? <span className="mt-3 inline-flex items-center gap-2 rounded-full border border-amber-300/60 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-300"><span className="h-1.5 w-1.5 rounded-full bg-amber-300" />{scope}</span> : null}
             {balance && (
-              <div className="mt-6">
+              <div className="mt-3">
                 <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-200">{balance.label}</p>
-                <button type="button" onClick={() => setBalanceVisible((v) => !v)} className="mt-1 inline-flex min-h-11 items-center gap-3 rounded-lg text-4xl font-extrabold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300" aria-label={balanceVisible ? `Hide ${balance.label}` : `Show ${balance.label}`} aria-pressed={balanceVisible}>
+                <button type="button" onClick={() => setBalanceVisible((v) => !v)} className="mt-1 inline-flex min-h-11 items-center gap-3 rounded-lg text-2xl font-extrabold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300" aria-label={balanceVisible ? `Hide ${balance.label}` : `Show ${balance.label}`} aria-pressed={balanceVisible}>
                   <span data-testid={balance.testId}>{balanceVisible ? balance.value : '*****'}</span>
                   {balanceVisible ? <FaEyeSlash aria-hidden="true" className="text-lg text-blue-200" /> : <FaEye aria-hidden="true" className="text-lg text-blue-200" />}
                 </button>
@@ -363,19 +353,19 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
             )}
             {children ? <div className="mt-4">{children}</div> : null}
             {buttons.length > 0 && (
-              <div className="mt-6 flex flex-wrap gap-3">
+              <div className="mt-4 flex flex-wrap gap-2">
                 {buttons.map((item, i) => <HeroButton key={item.label} item={item} primary={i === 0} active={isActive(item)} />)}
               </div>
             )}
           </div>
-          <div className="relative min-h-[13rem] overflow-hidden border-t border-white/10 lg:border-l lg:border-t-0">
+          <div className="relative min-h-[9rem] overflow-hidden border-t border-white/10 lg:border-l lg:border-t-0">
             <BuildingGraphic />
             {statsRight.length > 0 && (
-              <dl className="relative z-10 grid grid-cols-2 gap-3 p-6 sm:p-8">
+              <dl className="relative z-10 flex flex-wrap items-end gap-x-6 gap-y-2 p-5 sm:p-6">
                 {statsRight.map((stat) => (
-                  <div key={stat.label} className="rounded-2xl border border-white/15 bg-[#041a3d]/70 px-4 py-3 backdrop-blur-sm">
+                  <div key={stat.label} className="min-w-[6rem]">
                     <dt className="truncate text-[11px] font-bold uppercase tracking-wide text-blue-200">{stat.label}</dt>
-                    <dd className="mt-0.5 truncate text-2xl font-extrabold text-white">{stat.value}</dd>
+                    <dd className="mt-0.5 truncate text-xl font-extrabold text-white">{stat.value}</dd>
                     {stat.detail ? <dd className="truncate text-xs font-medium text-emerald-300">{stat.detail}</dd> : null}
                   </div>
                 ))}
@@ -425,7 +415,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
         </div>
       )}
 
-      {grid.length > 0 && (
+      {grid.length > 0 && activeValue == null && (
         <>
           <div className="mb-3 mt-6 flex items-center justify-between gap-3">
             <h3 className="text-lg font-extrabold text-blue-950">{servicesTitle}</h3>
