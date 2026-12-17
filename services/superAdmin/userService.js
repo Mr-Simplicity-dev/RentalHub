@@ -41,6 +41,15 @@ const getAllUsers = async (req, res) => {
            OR u.id = $3::bigint
          )` : '';
 
+      // Optional tables (auth sessions / account operations) may not exist
+      // yet if their migrations have not run — never let that break Users.
+      const { rows: tableRows } = await db.query(
+        `SELECT to_regclass('public.authentication_sessions') AS sessions,
+                to_regclass('public.admin_account_operations') AS operations`
+      );
+      const hasSessions = Boolean(tableRows[0]?.sessions);
+      const hasOperations = Boolean(tableRows[0]?.operations);
+
       const { rows } = await db.query(
         `SELECT
            u.id,
@@ -82,8 +91,8 @@ const getAllUsers = async (req, res) => {
            COALESCE(vc.total_verified, 0)::INT AS credentials_verified_count,
            COALESCE(pc.properties_count, 0)::INT AS properties_count,
            (SELECT COUNT(*) FROM properties)::INT AS total_properties_count,
-           la.last_active_at,
-           COALESCE(ops.operations, '[]'::json) AS account_operations
+           ${hasSessions ? 'la.last_active_at' : 'NULL::timestamptz AS last_active_at'},
+           ${hasOperations ? "COALESCE(ops.operations, '[]'::json)" : "'[]'::json"} AS account_operations
          FROM users u
          LEFT JOIN users v ON v.id = u.identity_verified_by
          LEFT JOIN LATERAL (
@@ -94,10 +103,10 @@ const getAllUsers = async (req, res) => {
          LEFT JOIN LATERAL (
            SELECT COUNT(*) AS properties_count FROM properties WHERE landlord_id = u.id
          ) pc ON TRUE
-         LEFT JOIN LATERAL (
+         ${hasSessions ? `LEFT JOIN LATERAL (
            SELECT MAX(last_used_at) AS last_active_at FROM authentication_sessions WHERE user_id = u.id
-         ) la ON TRUE
-         LEFT JOIN LATERAL (
+         ) la ON TRUE` : ''}
+         ${hasOperations ? `LEFT JOIN LATERAL (
            SELECT json_agg(row_to_json(operation_rows) ORDER BY operation_rows.created_at DESC, operation_rows.id DESC) AS operations
            FROM (
              SELECT id, actor_id, actor_name, event_type, note, metadata, created_at
@@ -106,7 +115,7 @@ const getAllUsers = async (req, res) => {
              ORDER BY created_at DESC, id DESC
              LIMIT 3
            ) operation_rows
-         ) ops ON TRUE
+         ) ops ON TRUE` : ''}
          WHERE u.deleted_at IS NULL
            ${searchPredicate}
          ORDER BY u.created_at DESC`,
