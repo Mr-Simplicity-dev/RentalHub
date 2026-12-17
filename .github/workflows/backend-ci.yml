@@ -32,7 +32,7 @@ jobs:
         run: npm run lint
 
       - name: Install mobile dependencies
-        run: npm --prefix RentalHubMobile ci --ignore-scripts
+        run: npm --prefix RentalHubMobile install --ignore-scripts --no-audit --no-fund
 
       - name: Verify Mobile API Contracts
         run: node scripts/checkMobileApiContracts.js
