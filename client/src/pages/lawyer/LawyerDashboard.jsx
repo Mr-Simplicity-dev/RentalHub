@@ -1,3 +1,4 @@
+import DashboardKit from '../../components/common/DashboardKit';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -563,7 +564,15 @@ const LawyerDashboardContent = ({
       className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-sky-50"
     >
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        {showSuperLawyerPanel ? (
+<DashboardKit
+          title={dashboardTitle}
+          scope={rolePillLabel || ""}
+          actions={[{ label: quickActions[0]?.label || 'Reviews', to: quickActions[0]?.to || '/verify-case' }, { label: quickActions[1]?.label || 'Evidence', to: quickActions[1]?.to || '/verify-case' }, { label: quickActions[2]?.label || 'Messages', to: quickActions[2]?.to || '/messages' }, { label: quickActions[3]?.label || 'Support', to: quickActions[3]?.to || '/assistance' }]}
+          alert={{ message: 'Review the evidence verification queue', to: '/verify-case' }}
+          services={[{ label: 'Verify Case', to: '/verify-case' }, { label: 'Messages', to: '/messages' }, { label: 'Legal Support', to: '/assistance' }, { label: 'Assigned Reviews', to: '/property-protection?view=assigned' }]}
+          promo={{ title: 'Legal work, organised', body: 'Cases, evidence and client messages in one workspace.', cta: 'Verify a case', to: '/verify-case' }}
+        />
+                {showSuperLawyerPanel ? (
           <motion.section
             variants={fadeUp}
             initial="initial"
