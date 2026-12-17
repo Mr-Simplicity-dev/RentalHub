@@ -9,6 +9,7 @@ import HeadphoneSupportButton from '../../components/calls/HeadphoneSupportButto
 import api from '../../services/api';
 import { playNotificationSound } from '../../utils/notificationSound';
 import RoleBadge from '../../components/common/RoleBadge';
+import UserAvatar from '../../components/common/UserAvatar';
 import CommissionWithdrawalBanner from '../../components/admin/CommissionWithdrawalBanner';
 import BackToSuperAdminOverview from '../../components/admin/BackToSuperAdminOverview';
 
@@ -507,8 +508,6 @@ const AdminLayoutContent = () => {
       ? role.split('_').map((word) => (word === 'lga' ? 'LGA' : word.charAt(0).toUpperCase() + word.slice(1))).join(' ')
       : 'Administrator';
   const displayName = user?.full_name?.trim() || roleLabel;
-  const avatarInitials = displayName.split(/\s+/).filter(Boolean).slice(0, 2)
-    .map((word) => word.charAt(0).toUpperCase()).join('') || 'A';
   const isNationalScope = isSuperAdmin || role.startsWith('super_');
   const scopeLabel = isNationalScope
     ? 'Nigeria'
@@ -1847,7 +1846,7 @@ const AdminLayoutContent = () => {
         )}
         <div className="shrink-0 border-t border-slate-100 p-2.5">
           <div className="mb-1.5 flex items-center gap-3 px-1">
-            <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0a2a5e] text-sm font-bold text-white">{avatarInitials}</span>
+            <UserAvatar aria-hidden="true" photo={user?.profile_picture_url || user?.passport_photo_url || user?.avatar_url || user?.profile_image_url || user?.photo_url || user?.official_photo_url} name={displayName} className="h-9 w-9 text-sm shrink-0 rounded-full object-cover font-bold bg-[#0a2a5e]" />
             <span className="min-w-0"><span className="block truncate text-sm font-bold text-slate-900">{displayName}</span><span className="block truncate text-xs text-slate-500">{user?.email || roleLabel}</span></span>
           </div>
 
@@ -1918,9 +1917,7 @@ const AdminLayoutContent = () => {
               aria-expanded={profileMenuOpen}
               aria-haspopup="menu"
             >
-              <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0a2a5e] text-xs font-bold text-white">
-                {avatarInitials}
-              </span>
+              <UserAvatar aria-hidden="true" photo={user?.profile_picture_url || user?.passport_photo_url || user?.avatar_url || user?.profile_image_url || user?.photo_url || user?.official_photo_url} name={displayName} className="h-9 w-9 text-xs shrink-0 rounded-full object-cover font-bold bg-[#0a2a5e]" />
               <span className="hidden min-w-0 2xl:block">
                 <span className="block max-w-[160px] truncate text-sm font-semibold text-gray-900">
                   {displayName}
@@ -2036,9 +2033,9 @@ const AdminLayoutContent = () => {
           <Link
             to={`${shellBase}/profile`}
             aria-label={`Profile: ${displayName}`}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0a2a5e] text-xs font-bold text-white"
+            className="shrink-0 rounded-full"
           >
-            {avatarInitials}
+            <UserAvatar aria-hidden="true" photo={user?.profile_picture_url || user?.passport_photo_url || user?.avatar_url || user?.profile_image_url || user?.photo_url || user?.official_photo_url} name={displayName} className="h-9 w-9 text-xs shrink-0 rounded-full object-cover font-bold bg-[#0a2a5e]" />
           </Link>
         </header>
         <div className="border-b border-gray-200 bg-white/95 px-4 py-2 lg:hidden">
