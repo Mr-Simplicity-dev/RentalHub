@@ -1,3 +1,4 @@
+import DashboardKit from '../../components/common/DashboardKit';
 import TransportWorkspace from '../../components/admin/TransportWorkspace';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -110,7 +111,15 @@ const SuperFumigationAdminDashboard = () => {
 
   return (
     <div className="space-y-6">
-      <TransportWorkspace service="fumigation" />
+<DashboardKit
+          title="Super Fumigation"
+          scope="National"
+          actions={[{ label: 'Overview', onClick: () => setActiveTab('overview') }, { label: 'Operations', onClick: () => setActiveTab('operations') }, { label: 'Escalations', onClick: () => setActiveTab('escalations') }, { label: 'Refresh', onClick: () => loadData(true) }]}
+          alert={{ message: 'Review fumigation support escalations', onClick: () => setActiveTab('escalations') }}
+          services={[{ label: 'Bookings', onClick: () => setActiveTab('operations') }, { label: 'Providers', onClick: () => setActiveTab('overview') }, { label: 'Coverage', onClick: () => setActiveTab('overview') }, { label: 'Cleaning', onClick: () => setActiveTab('operations') }]}
+          promo={{ title: 'National fumigation command', body: 'Bookings, providers and escalations across all states and LGAs.', cta: 'Open operations', onClick: () => setActiveTab('operations') }}
+        />
+              <TransportWorkspace service="fumigation" />
       <section className="staff-hero">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
