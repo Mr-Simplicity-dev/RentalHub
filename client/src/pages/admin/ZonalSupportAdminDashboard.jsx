@@ -98,9 +98,10 @@ const ZonalSupportAdminDashboard = () => {
           activeValue={activeTab}
           title="Zonal Support"
           scope={user?.assigned_zone || 'Your zone'}
-          actions={[{ label: 'Overview', to: '/admin/zonal-support-dashboard?tab=overview' }, { label: 'Tickets', to: '/admin/zonal-support-dashboard?tab=tickets' }, { label: 'Escalations', to: '/admin/zonal-support-dashboard?tab=escalations' }, { label: 'Voice Desk', to: '/admin/zonal-support-dashboard?tab=voice' }]}
-          alert={{ message: 'Review escalations across your zone', to: '/admin/zonal-support-dashboard?tab=escalations' }}
-          services={[{ label: 'Lawyers', to: '/admin/zonal-support-dashboard?tab=lawyers' }, { label: 'Refresh', onClick: loadDashboard }]}
+          actions={[{ label: 'Overview', detail: 'Your zone at a glance', to: '/admin/zonal-support-dashboard?tab=overview' }, { label: 'Tickets', detail: data.tickets?.length ? `${data.tickets.length} in inbox` : 'Support inbox', badge: data.tickets?.length || undefined, to: '/admin/zonal-support-dashboard?tab=tickets' }, { label: 'Escalations', detail: 'Senior action needed', to: '/admin/zonal-support-dashboard?tab=escalations' }, { label: 'Voice Desk', detail: 'Calls and follow-ups', to: '/admin/zonal-support-dashboard?tab=voice' }]}
+          alert={{ title: 'Escalations across your zone', body: 'Review escalated support cases across your zone.', to: '/admin/zonal-support-dashboard?tab=escalations' }}
+          services={[{ label: 'Lawyers', description: 'Lawyers covering your zone', to: '/admin/zonal-support-dashboard?tab=lawyers' }, { label: 'Refresh', description: 'Reload tickets and queue data', onClick: loadDashboard }]}
+          servicesViewAll={{ to: '/admin/zonal-support-dashboard?tab=tickets' }}
         />
       <PropertyProtectionEntry />
 
