@@ -180,7 +180,7 @@ const BuildingGraphic = () => (
 
 const HeroButton = ({ item, primary, active }) => {
   const Icon = item.icon || dashboardIconFor(item.label);
-  const cls = `inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-extrabold shadow transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
+  const cls = `inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-extrabold shadow transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
     primary ? 'bg-amber-400 text-blue-950 hover:bg-amber-300' : 'border border-white/35 bg-white/10 text-white hover:bg-white/20'
   } ${active ? 'ring-2 ring-amber-300' : ''}`;
   const inner = (<><Icon aria-hidden="true" />{item.label}<Badge value={item.badge} /></>);
@@ -301,6 +301,7 @@ const ActivityPanel = ({ activity }) => {
 export default function DashboardKit({ title, subtitle, scope, dateLine, actions = [], heroActions, heroStats, statCards = [], chart, activity, alert, services = [], servicesTitle = 'Services', servicesViewAll, promo, balance, activeValue, children }) {
   const [balanceVisible, setBalanceVisible] = useState(false);
   const [alertDismissed, setAlertDismissed] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const allActions = actions.filter(Boolean);
   const buttons = (heroActions?.filter(Boolean).length ? heroActions.filter(Boolean) : allActions.slice(0, 4)).slice(0, 4);
   // Actions not shown as hero buttons keep their place in the service grid.
@@ -341,9 +342,11 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
     : derivedStats
   ).filter((s) => {
     const norm = (v) => String(v || '').toLowerCase().replace(/^total /, '').trim();
-    return !statCards.some((c) => norm(c.label) === norm(s.label));
+    return !statCards.slice(0,4).some((c) => norm(c.label) === norm(s.label));
   }).slice(0, 3);
-  const cards = statCards.filter((c) => c && c.value != null && c.value !== '').slice(0, 4);
+  const allCards = statCards.filter((c) => c && c.value != null && c.value !== '').slice(0, 12);
+  const cards = expanded ? allCards : allCards.slice(0, 4);
+  const hasMore = overflowActions.length > 0 || grid.length > 0 || allCards.length > 4;
   const hasChart = (chart?.data || []).some((d) => d && Number.isFinite(Number(d.value)));
   const hasActivity = (activity?.items || []).some((i) => i?.title && !/api[ _-]?(request|call)|http|\b(GET|POST|PUT|DELETE) \//i.test(`${i.title} ${i.detail || ''}`));
   const isActive = (item) =>
@@ -396,8 +399,18 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
             )}
             {children ? <div className="mt-2.5">{children}</div> : null}
             {buttons.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 grid max-w-md grid-cols-2 gap-2">
                 {buttons.map((item, i) => <HeroButton key={item.label} item={item} primary={i === 0} active={isActive(item)} />)}
+                {hasMore && (
+                  <button type="button" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-amber-300/70 px-4 text-sm font-bold text-amber-200 transition hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
+                    {expanded ? 'Show less' : 'More'} <span aria-hidden="true">{expanded ? '↑' : '↓'}</span>
+                  </button>
+                )}
+              </div>
+            )}
+            {expanded && overflowActions.length > 0 && (
+              <div className="mt-2 flex max-w-xl flex-wrap gap-2">
+                {overflowActions.map((item) => <HeroButton key={item.label} item={item} active={isActive(item)} />)}
               </div>
             )}
           </div>
@@ -458,7 +471,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
         </div>
       )}
 
-      {grid.length > 0 && activeValue == null && (
+      {grid.length > 0 && (activeValue == null || expanded) && (
         <>
           <div className="mb-3 mt-6 flex items-center justify-between gap-3">
             <h3 className="text-lg font-extrabold text-blue-950">{servicesTitle}</h3>
@@ -469,7 +482,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
             )}
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {grid.map((item, i) => <Action key={item.label} item={item} index={i} active={isActive(item)} />)}
+            {(expanded ? grid.filter((item) => !overflowActions.some((o) => itemKey(o) === itemKey(item))) : grid).map((item, i) => <Action key={item.label} item={item} index={i} active={isActive(item)} />)}
           </div>
         </>
       )}
