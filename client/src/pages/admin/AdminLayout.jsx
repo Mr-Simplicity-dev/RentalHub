@@ -1,5 +1,4 @@
 import '../StaffWorkspace.css';
-import { isTransportDashboard, TransportHeaderActions } from '../../components/admin/TransportWorkspace';
 import { NotificationDayGroups, NotificationSearchField, useNotificationSearch } from '../../components/common/NotificationSearch';
 import { collectDomDashboardSearchItems, mergeDashboardSearchResults, searchRegisteredDashboardItems } from '../../components/common/dashboardSearchIndex';
 import AdminDashboardGate from '../../components/admin/AdminDashboardGate';
@@ -9,9 +8,9 @@ import { useAuth } from '../../hooks/useAuth';
 import HeadphoneSupportButton from '../../components/calls/HeadphoneSupportButton';
 import api from '../../services/api';
 import { playNotificationSound } from '../../utils/notificationSound';
-import RoleBadge from '../../components/common/RoleBadge';
-import UserAvatar from '../../components/common/UserAvatar';
 import ProfileMenu from '../../components/common/ProfileMenu';
+import SidebarHelpCard from '../../components/common/SidebarHelpCard';
+import UserAvatar from '../../components/common/UserAvatar';
 import CommissionWithdrawalBanner from '../../components/admin/CommissionWithdrawalBanner';
 import BackToSuperAdminOverview from '../../components/admin/BackToSuperAdminOverview';
 
@@ -783,6 +782,24 @@ const AdminLayoutContent = () => {
               </div>
             )}
           </form>
+  );
+
+  // Envelope = messages only, bell = notifications only — same on every
+  // dashboard, including transportation and fumigation (no special header).
+  const envelope = (
+    <Link
+      to={`${shellBase}/messages`}
+      data-tour-id="header-messages"
+      aria-label={`Messages${notifUnreadMessages ? `, ${notifUnreadMessages} unread` : ''}`}
+      className="relative shrink-0 rounded-xl p-2.5 text-gray-600 transition-all duration-200 hover:bg-blue-50 hover:text-[#0a2a5e]"
+    >
+      <FaEnvelope className="text-lg" aria-hidden="true" />
+      {notifUnreadMessages > 0 && (
+        <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+          {notifUnreadMessages > 99 ? '99+' : notifUnreadMessages}
+        </span>
+      )}
+    </Link>
   );
 
   return (
@@ -1881,23 +1898,11 @@ const AdminLayoutContent = () => {
 
 
         {!isSuperAdmin && (
-        <div className="mx-3 mb-2 shrink-0 rounded-2xl border border-blue-100 bg-gradient-to-b from-blue-50 to-white px-4 py-2.5 text-center">
-          <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-white text-base text-[#0a2a5e] shadow-sm ring-1 ring-blue-100">
-            <FaLifeRing aria-hidden="true" />
-          </span>
-          <p className="mt-1.5 text-sm font-bold text-[#0a2a5e]">Need help?</p>
-          <p className="mt-0.5 text-xs text-slate-500">{isNationalScope ? 'National Coverage' : 'Coverage'} · {coverageSubtitle}</p>
-          <p className="mt-1.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-600">
-            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-500" />
-            Systems Operational
-          </p>
-          <Link
+          <SidebarHelpCard
             to={`${shellBase}/support`}
-            className="mt-2 inline-flex min-h-10 items-center justify-center rounded-full bg-[#0a2a5e] px-5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#123a7a]"
-          >
-            Get support
-          </Link>
-        </div>
+            subtitle={`${isNationalScope ? 'National Coverage' : 'Coverage'} · ${coverageSubtitle}`}
+            status="Systems Operational"
+          />
         )}
         <div className="shrink-0 border-t border-slate-100 p-2.5">
           <div className="mb-1.5 flex items-center gap-3 px-1">
@@ -1925,9 +1930,8 @@ const AdminLayoutContent = () => {
           {renderGlobalSearch()}
 
           <div className="flex items-center gap-1">
-            {isTransportDashboard(location.pathname) && <TransportHeaderActions />}
             <HeadphoneSupportButton />
-            {!isTransportDashboard(location.pathname) && (
+            {envelope}
             <div className="relative shrink-0" ref={notifRef}>
               <button
                 onClick={() => setShowNotifications(!showNotifications)}
@@ -1943,7 +1947,6 @@ const AdminLayoutContent = () => {
                 )}
               </button>
             </div>
-            )}
           </div>
 
           <div
@@ -1963,7 +1966,7 @@ const AdminLayoutContent = () => {
             role={role}
             open={profileMenuOpen}
             onToggle={() => setProfileMenuOpen((open) => !open)}
-            onClose={() => { setProfileMenuOpen(false); scrollDashboardToTarget('', mainContentRef.current); }}
+            onClose={() => setProfileMenuOpen(false)}
             onLogout={handleLogout}
             profilePath={`${shellBase}/profile`}
             identityPath={!isSuperAdmin ? `${shellBase}/my-staff-identity` : undefined}
@@ -1989,9 +1992,8 @@ const AdminLayoutContent = () => {
             </p>
           </div>
           <div className="flex items-center gap-1">
-            {isTransportDashboard(location.pathname) && <TransportHeaderActions />}
             <HeadphoneSupportButton compact />
-            {!isTransportDashboard(location.pathname) && (
+            {envelope}
             <div className="relative" ref={notifRefMobile}>
               <button
                 onClick={() => setShowNotifications(!showNotifications)}
@@ -2007,7 +2009,6 @@ const AdminLayoutContent = () => {
                 )}
               </button>
             </div>
-            )}
           </div>
           <Link
             to={`${shellBase}/profile`}

@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  FaBars, FaBell, FaChevronDown, FaGlobe, FaHeadset, FaIdCard,
-  FaQuestionCircle, FaSearch, FaSignOutAlt, FaTimes, FaUserCircle,
+  FaBars, FaBell, FaChevronDown, FaEnvelope, FaGlobe,
+  FaQuestionCircle, FaSearch, FaSignOutAlt, FaTimes,
 } from 'react-icons/fa';
 import api from '../../services/api';
 import { useAuth } from '../../hooks/useAuth';
 import HeadphoneSupportButton from '../calls/HeadphoneSupportButton';
 import BackToSuperAdminOverview from '../admin/BackToSuperAdminOverview';
-import RoleBadge from './RoleBadge';
-import UserAvatar from './UserAvatar';
 import ProfileMenu from './ProfileMenu';
+import SidebarHelpCard from './SidebarHelpCard';
+import UserAvatar from './UserAvatar';
 import { NotificationDayGroups, NotificationSearchField, useNotificationSearch } from './NotificationSearch';
 import { collectDomDashboardSearchItems, mergeDashboardSearchResults, searchRegisteredDashboardItems } from './dashboardSearchIndex';
 
@@ -238,17 +238,7 @@ export default function DashboardShell({
         })}
       </nav>
 
-      {helpPath && (
-        <div className="shrink-0 px-3 pb-2">
-          <div className="rounded-2xl bg-[#0a2a5e] p-4 text-white">
-            <p className="flex items-center gap-2 text-sm font-bold"><FaHeadset aria-hidden="true" /> Need help?</p>
-            <p className="mt-1 text-xs text-blue-100">Our support team is here to help you.</p>
-            <Link to={helpPath} className="mt-2 inline-flex min-h-10 items-center justify-center rounded-full bg-white px-5 py-1.5 text-sm font-semibold text-[#0a2a5e] transition-colors hover:bg-amber-100">
-              Get support
-            </Link>
-          </div>
-        </div>
-      )}
+      <SidebarHelpCard to={helpPath} />
 
       <div className="shrink-0 border-t border-slate-100 p-2.5">
         <div className="mb-1.5 flex items-center gap-3 px-1">
@@ -302,6 +292,24 @@ export default function DashboardShell({
         </div>
       )}
     </form>
+  );
+
+  // Envelope = messages only, bell = notifications only (same on every dashboard).
+  const messagesPath = navItems.find((item) => item.label === 'Messages' || String(item.to || '').endsWith('/messages'))?.to || '/messages';
+  const envelope = (
+    <Link
+      to={messagesPath}
+      data-tour-id="header-messages"
+      aria-label={`Messages${unreadMessages ? `, ${unreadMessages} unread` : ''}`}
+      className="relative shrink-0 rounded-xl p-2.5 text-gray-600 transition-all duration-200 hover:bg-blue-50 hover:text-[#0a2a5e]"
+    >
+      <FaEnvelope className="text-lg" aria-hidden="true" />
+      {unreadMessages > 0 && (
+        <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+          {unreadMessages > 99 ? '99+' : unreadMessages}
+        </span>
+      )}
+    </Link>
   );
 
   const bell = (variant) => (
@@ -394,6 +402,7 @@ export default function DashboardShell({
           {searchForm('relative mr-auto min-w-[150px] max-w-xl flex-1', searchRef)}
           <div className="flex items-center gap-1">
             <HeadphoneSupportButton />
+            {envelope}
             {bell('desktop')}
             {helpLink}
           </div>
@@ -431,6 +440,7 @@ export default function DashboardShell({
               <p className="truncate text-xs text-gray-500">{scopeLabel || displayName}</p>
             </div>
             <HeadphoneSupportButton compact />
+            {envelope}
             {bell('mobile')}
             {helpLink}
             {profilePath ? (

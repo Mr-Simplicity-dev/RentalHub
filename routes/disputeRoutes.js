@@ -11,7 +11,8 @@ const { canAccessDispute } = require('../config/middleware/disputeAccessMiddlewa
 router.post(
   '/:disputeId/seal',
   authenticate,
-  allowRoles('admin','lawyer'),
+  allowRoles('admin','lawyer','super_admin'),
+  canAccessDispute,
   [param('disputeId').isInt()],
   validateRequest,
   disputeController.sealDispute

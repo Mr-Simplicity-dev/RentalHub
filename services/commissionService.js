@@ -480,12 +480,24 @@ exports.processAdminWithdrawal = async (adminId, amount, bankDetails, options = 
       throw new Error(`Weekly withdrawal limit exceeded. Maximum: ₦${weeklyEarnings.toLocaleString()}`);
     }
 
-    const shouldUseTransaction = directPayout;
-    const client = shouldUseTransaction ? await db.connect() : null;
-    const q = client || db;
-    if (client) await client.query('BEGIN');
+    // Always transact and lock the admin row: two concurrent withdrawals
+    // must not both pass the balance check and double-pay / go negative.
+    const client = await db.connect();
+    const q = client;
+    await client.query('BEGIN');
 
     try {
+      const lockedAdmin = await q.query(
+        `SELECT admin_wallet_balance, admin_funds_frozen FROM users
+         WHERE id = $1 AND user_type IN ('state_admin', 'state_financial_admin', 'financial_admin', 'super_financial_admin', 'super_admin')
+         FOR UPDATE`,
+        [adminId]
+      );
+      if (lockedAdmin.rows.length === 0) throw new Error('Eligible admin not found');
+      if (lockedAdmin.rows[0].admin_funds_frozen) throw new Error('Admin funds are frozen');
+      if (parseFloat(lockedAdmin.rows[0].admin_wallet_balance) < amount) throw new Error('Insufficient wallet balance');
+      admin.admin_wallet_balance = lockedAdmin.rows[0].admin_wallet_balance;
+
       const withdrawalResult = await q.query(
         `INSERT INTO admin_withdrawals (admin_id, amount, bank_name, bank_code, account_number, account_name, status)
          VALUES ($1, $2, $3, $4, $5, $6, 'pending') RETURNING id, requested_at`,
@@ -512,10 +524,12 @@ exports.processAdminWithdrawal = async (adminId, amount, bankDetails, options = 
       const commissionsSnapshot = snapshotResult.rows[0]?.snapshot || [];
 
       if (!directPayout) {
-        await q.query(
-          `UPDATE users SET admin_wallet_balance = admin_wallet_balance - $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
+        const debit = await q.query(
+          `UPDATE users SET admin_wallet_balance = admin_wallet_balance - $1, updated_at = CURRENT_TIMESTAMP
+           WHERE id = $2 AND admin_wallet_balance >= $1`,
           [amount, adminId]
         );
+        if (debit.rowCount === 0) throw new Error('Insufficient wallet balance');
 
         await q.query(
           `UPDATE admin_withdrawals SET commissions_snapshot = $2::jsonb WHERE id = $1`,
@@ -528,7 +542,7 @@ exports.processAdminWithdrawal = async (adminId, amount, bankDetails, options = 
           [adminId, amount, `Withdrawal requested: ₦${amount.toLocaleString()} to ${bankDetails.bank_name}`]
         );
 
-        if (client) await client.query('COMMIT');
+        await client.query('COMMIT');
 
         return {
           withdrawal_id: withdrawalId, requested_at: withdrawalResult.rows[0].requested_at,
@@ -560,10 +574,12 @@ exports.processAdminWithdrawal = async (adminId, amount, bankDetails, options = 
         [adminId]
       );
 
-      await q.query(
-        `UPDATE users SET admin_wallet_balance = admin_wallet_balance - $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
+      const directDebit = await q.query(
+        `UPDATE users SET admin_wallet_balance = admin_wallet_balance - $1, updated_at = CURRENT_TIMESTAMP
+         WHERE id = $2 AND admin_wallet_balance >= $1`,
         [amount, adminId]
       );
+      if (directDebit.rowCount === 0) throw new Error('Insufficient wallet balance');
 
       await q.query(
         `UPDATE admin_withdrawals SET commissions_snapshot = $2::jsonb WHERE id = $1`,
@@ -1110,25 +1126,42 @@ exports.processAutoPayouts = async () => {
       const total = parseFloat(payout.rows[0].total) || 0;
       if (total < minAmount) continue;
 
-      await db.query(
-        `UPDATE admin_commissions SET status = 'paid', paid_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-         WHERE admin_id = $1 AND status = 'pending' AND created_at >= CURRENT_DATE - INTERVAL '7 days'`,
-        [admin.id]
-      );
-      const deductResult = await db.query(
-        `UPDATE users SET admin_wallet_balance = admin_wallet_balance - $1, updated_at = CURRENT_TIMESTAMP
-         WHERE id = $2 AND admin_wallet_balance >= $1`,
-        [amount, adminId]
-      );
-
-      if (deductResult.rowCount === 0) {
-        throw new Error('Insufficient wallet balance');
+      // Mark-paid + wallet debit + audit in ONE transaction with the admin
+      // row locked, so commissions can never end up paid without the debit
+      // (and the debit can never race another withdrawal).
+      const client = await db.connect();
+      try {
+        await client.query('BEGIN');
+        const locked = await client.query(
+          `SELECT admin_wallet_balance FROM users WHERE id = $1 FOR UPDATE`, [admin.id]);
+        if (!locked.rows.length || parseFloat(locked.rows[0].admin_wallet_balance) < total) {
+          throw new Error('Insufficient wallet balance');
+        }
+        await client.query(
+          `UPDATE admin_commissions SET status = 'paid', paid_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+           WHERE admin_id = $1 AND status = 'pending' AND created_at >= CURRENT_DATE - INTERVAL '7 days'`,
+          [admin.id]
+        );
+        const deductResult = await client.query(
+          `UPDATE users SET admin_wallet_balance = admin_wallet_balance - $1, updated_at = CURRENT_TIMESTAMP
+           WHERE id = $2 AND admin_wallet_balance >= $1`,
+          [total, admin.id]
+        );
+        if (deductResult.rowCount === 0) {
+          throw new Error('Insufficient wallet balance');
+        }
+        await client.query(
+          `INSERT INTO transaction_audits (admin_id, action_type, amount, description)
+           VALUES ($1, 'auto_payout', $2, $3)`,
+          [admin.id, total, `Auto-payout of ₦${total.toLocaleString()}`]
+        );
+        await client.query('COMMIT');
+      } catch (txErr) {
+        await client.query('ROLLBACK');
+        throw txErr;
+      } finally {
+        client.release();
       }
-      await db.query(
-        `INSERT INTO transaction_audits (admin_id, action_type, amount, description)
-         VALUES ($1, 'auto_payout', $2, $3)`,
-        [admin.id, total, `Auto-payout of ₦${total.toLocaleString()}`]
-      );
 
       results.push({ admin_id: admin.id, amount: total });
       logger.info(`Auto-payout ₦${total.toLocaleString()} for admin ${admin.id}`);

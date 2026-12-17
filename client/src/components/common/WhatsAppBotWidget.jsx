@@ -39,7 +39,7 @@ const isAcknowledgment = (text) => {
   return THANKS_WORDS.some((w) => clean === w || clean.startsWith(w + ' ') || clean.endsWith(' ' + w));
 };
 
-const WhatsAppBotWidget = ({embedded=false,onHumanRequest}) => {
+const WhatsAppBotWidget = ({embedded=false,onHumanRequest,offsetForSidebar=false}) => {
   const { t } = useTranslation();
   const {user,isAuthenticated}=useAuth();
   const authKey=isAuthenticated?String(user?.id || '')+':'+user?.user_type:'guest';
@@ -350,7 +350,7 @@ const WhatsAppBotWidget = ({embedded=false,onHumanRequest}) => {
 
   return (
     <WidgetErrorBoundary name="WhatsAppBotWidget">
-      {!embedded && <div className="fixed bottom-6 left-6 z-50 flex flex-col items-start gap-2">
+      {!embedded && <div className={`fixed bottom-6 left-6 z-40 flex flex-col items-start gap-2 ${offsetForSidebar ? 'lg:left-[16.5rem]' : ''}`}>
         <AnimatePresence>
           {showGreeting && (
             <motion.div
@@ -395,7 +395,7 @@ const WhatsAppBotWidget = ({embedded=false,onHumanRequest}) => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReducedMotion ? undefined : { opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.3, ease: 'easeOut' }}
-            className={embedded?'rentalhub-assistant flex min-h-0 flex-1 flex-col overflow-hidden bg-white':'rentalhub-assistant fixed bottom-24 left-4 sm:left-6 z-50 w-[calc(100vw-2rem)] max-w-sm sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col'}
+            className={embedded?'rentalhub-assistant flex min-h-0 flex-1 flex-col overflow-hidden bg-white':`rentalhub-assistant fixed bottom-24 left-4 sm:left-6 ${offsetForSidebar ? 'lg:left-[16.5rem]' : ''} z-50 w-[calc(100vw-2rem)] max-w-sm sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col`}
             style={embedded?{minHeight:0}:{maxHeight:'min(640px, calc(100dvh - 120px))'}}
           >
             <div className={embedded?'hidden':'bg-gradient-to-r from-green-600 to-green-700 px-4 py-3 flex items-center gap-3 shrink-0'}>

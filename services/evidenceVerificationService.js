@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const requirePaymentEmail = require('../config/utils/paymentEmail');
 const axios = require('axios');
 const db = require('../config/middleware/database');
@@ -37,6 +38,9 @@ const ensureEvidenceVerificationSchema = async () => {
 
     CREATE INDEX IF NOT EXISTS idx_evidence_verification_payments_reference
       ON evidence_verification_payments(transaction_reference);
+
+    ALTER TABLE evidence_verification_payments
+      ADD COLUMN IF NOT EXISTS payer_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
   `);
 
   evidenceVerificationSchemaReady = true;
@@ -102,21 +106,23 @@ exports.initializeVerificationPayment = async (req, res) => {
       });
     }
 
-    const reference = buildReference('EVID', disputeId, Date.now());
+    const reference = `${buildReference('EVID', disputeId, Date.now())}_${crypto.randomBytes(16).toString('hex')}`;
 
     await db.query(
       `INSERT INTO evidence_verification_payments (
          dispute_id,
          payer_email,
          payer_name,
+         payer_user_id,
          amount,
          transaction_reference
        )
-       VALUES ($1, $2, $3, $4, $5)`,
+       VALUES ($1, $2, $3, $4, $5, $6)`,
       [
         disputeId,
         payerEmail,
         payerName,
+        req.user.id,
         EVIDENCE_VERIFICATION_FEE_NGN,
         reference,
       ]
@@ -203,6 +209,17 @@ exports.verifyDispute = async (req, res) => {
       });
     }
 
+    // Reference is bound to the payer who created it (legacy rows without a
+    // payer_user_id fall back to the case-access check on the route).
+    if (payment.payer_user_id
+        && Number(payment.payer_user_id) !== Number(req.user.id)
+        && req.user.user_type !== 'super_admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'This verification payment belongs to another user',
+      });
+    }
+
     if (payment.payment_status !== 'completed') {
       if (!PAYSTACK_SECRET_KEY) {
         return res.status(500).json({
@@ -212,7 +229,7 @@ exports.verifyDispute = async (req, res) => {
       }
 
       const paystackResponse = await axios.get(
-        `${PAYSTACK_BASE_URL}/transaction/verify/${reference}`,
+        `${PAYSTACK_BASE_URL}/transaction/verify/${encodeURIComponent(reference)}`,
         {
           headers: {
             Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
@@ -220,7 +237,18 @@ exports.verifyDispute = async (req, res) => {
         }
       );
 
-      const transaction = paystackResponse.data.data;
+      const transaction = paystackResponse.data?.data;
+
+      if (!paystackResponse.data?.status || !transaction
+          || transaction.reference !== reference
+          || String(transaction.currency || 'NGN').toUpperCase() !== 'NGN'
+          || String(transaction.customer?.email || '').toLowerCase() !== String(payment.payer_email || '').toLowerCase()) {
+        return res.status(402).json({
+          success: false,
+          payment_required: true,
+          message: 'Verification payment could not be validated',
+        });
+      }
 
       if (transaction.status !== 'success') {
         return res.status(402).json({
@@ -232,7 +260,7 @@ exports.verifyDispute = async (req, res) => {
 
       const amountPaid = Number(transaction.amount || 0) / 100;
 
-      if (amountPaid < EVIDENCE_VERIFICATION_FEE_NGN) {
+      if (amountPaid !== EVIDENCE_VERIFICATION_FEE_NGN) {
         return res.status(402).json({
           success: false,
           payment_required: true,

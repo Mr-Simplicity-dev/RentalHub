@@ -930,14 +930,35 @@ router.get("/admin/stats", authenticate, async (req, res) => {
 
 // GET /api/dashboard/recent-activity — mockup Recent Activity feed for every
 // dashboard: leases, applications, maintenance, payments, users, properties.
-// Admin-like roles see platform events; tenant/landlord see their own.
+// Explicit role -> scope mapping (security fix 2026-12-17): only national
+// roles see platform-wide events; area admins see their assigned state;
+// every other role (tenant, landlord, agent, marketing, lawyer, support,
+// fumigation, transportation, recruitment, seo, ...) sees only its own
+// records. No regex "admin-like" platform access.
+const RECENT_ACTIVITY_NATIONAL = new Set([
+  "super_admin", "super_financial_admin", "national_admin",
+]);
+const RECENT_ACTIVITY_AREA = new Set([
+  "admin", "state_admin", "zonal_admin", "lga_admin",
+  "financial_admin", "state_financial_admin", "zonal_financial_admin",
+  "lga_financial_admin",
+]);
+
 router.get("/recent-activity", authenticate, async (req, res) => {
   try {
     const role = String(req.user?.user_type || "").toLowerCase();
-    const isAdminLike = /admin|lawyer|agent|support|financial|fumigation|transportation|recruitment|marketing/.test(role);
     const uid = req.user.id;
-    const own = isAdminLike ? "" : role === "landlord" ? "AND p.landlord_id = $1" : "AND a.tenant_id = $1";
-    const params = isAdminLike ? [] : [uid];
+    const assignedState = req.user.assigned_state || null;
+    const scope = RECENT_ACTIVITY_NATIONAL.has(role)
+      ? "national"
+      : RECENT_ACTIVITY_AREA.has(role) && assignedState
+        ? "area"
+        : "own";
+    // $1 is always uid; $2 (area only) is assigned_state.
+    const params = scope === "area" ? [uid, assignedState] : [uid];
+    const propertyArea = scope === "area"
+      ? "AND EXISTS (SELECT 1 FROM states st WHERE st.id = p.state_id AND st.state_name ILIKE $2)"
+      : "";
     const sources = [
       `SELECT 'lease' AS type, 'New lease signed' AS title,
               COALESCE(p.title, t.full_name, 'Tenancy agreement') AS detail,
@@ -945,36 +966,36 @@ router.get("/recent-activity", authenticate, async (req, res) => {
          FROM tenancy_agreements a
          LEFT JOIN properties p ON p.id = a.property_id
          LEFT JOIN users t ON t.id = a.tenant_id
-        WHERE TRUE ${isAdminLike ? "" : role === "landlord" ? "AND a.landlord_id = $1" : "AND a.tenant_id = $1"}
+        WHERE TRUE ${scope === "own" ? "AND (a.tenant_id = $1 OR a.landlord_id = $1)" : propertyArea}
         ORDER BY COALESCE(a.move_in_confirmed_at, a.created_at) DESC LIMIT 4`,
       `SELECT 'application' AS type, 'New tenant application' AS title,
               COALESCE(u.full_name || ' · ', '') || COALESCE(p.title, 'Property') AS detail, a.created_at
          FROM applications a
          LEFT JOIN properties p ON p.id = a.property_id
          LEFT JOIN users u ON u.id = a.tenant_id
-        WHERE TRUE ${own}
+        WHERE TRUE ${scope === "own" ? "AND (a.tenant_id = $1 OR p.landlord_id = $1)" : propertyArea}
         ORDER BY a.created_at DESC LIMIT 4`,
       `SELECT 'maintenance' AS type, 'Maintenance completed' AS title,
               COALESCE(p.title, dr.report_title, 'Property report') AS detail,
               COALESCE(dr.published_at, dr.created_at) AS created_at
          FROM property_damage_reports dr
          LEFT JOIN properties p ON p.id = dr.property_id
-        WHERE TRUE ${isAdminLike ? "" : role === "landlord" ? "AND p.landlord_id = $1" : "AND dr.created_by_user_id = $1"}
+        WHERE TRUE ${scope === "own" ? "AND (p.landlord_id = $1 OR dr.created_by_user_id = $1)" : propertyArea}
         ORDER BY COALESCE(dr.published_at, dr.created_at) DESC LIMIT 4`,
       `SELECT 'payment' AS type, 'Payment received' AS title,
               COALESCE(u.full_name || ' · ', '') || '₦' || TO_CHAR(pay.amount, 'FM999,999,999') AS detail,
               COALESCE(pay.completed_at, pay.created_at) AS created_at
          FROM payments pay
          LEFT JOIN users u ON u.id = pay.user_id
-        WHERE pay.payment_status = 'completed' ${isAdminLike ? "" : "AND pay.user_id = $1"}
+        WHERE pay.payment_status = 'completed' ${scope === "own" ? "AND pay.user_id = $1" : scope === "area" ? "AND u.assigned_state ILIKE $2" : ""}
         ORDER BY COALESCE(pay.completed_at, pay.created_at) DESC LIMIT 4`,
-      ...(isAdminLike ? [
+      ...(scope !== "own" ? [
         `SELECT 'user' AS type, 'New user registered' AS title,
                 COALESCE(full_name, 'User') || ' · ' || REPLACE(COALESCE(user_type, 'user'), '_', ' ') AS detail, created_at
-           FROM users WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 4`,
+           FROM users WHERE deleted_at IS NULL ${scope === "area" ? "AND assigned_state ILIKE $2" : ""} ORDER BY created_at DESC LIMIT 4`,
         `SELECT 'property' AS type, 'New property listed' AS title,
-                COALESCE(title, 'Property') AS detail, created_at
-           FROM properties ORDER BY created_at DESC LIMIT 4`,
+                COALESCE(p.title, 'Property') AS detail, p.created_at
+           FROM properties p WHERE TRUE ${propertyArea} ORDER BY p.created_at DESC LIMIT 4`,
       ] : []),
     ];
     const settled = await Promise.allSettled(sources.map((q) => db.query(q, params)));

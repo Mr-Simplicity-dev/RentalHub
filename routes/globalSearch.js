@@ -92,7 +92,7 @@ router.get('/', authenticate, async (req, res) => {
       let where = `(p.title ILIKE $1 OR p.city ILIKE $1 OR p.area ILIKE $1 OR p.full_address ILIKE $1 OR CAST(p.id AS TEXT) = $2)`;
       params.push(q);
       if (scope.kind === 'owner') { params.push(uid); where += ` AND p.landlord_id = $${params.length}`; }
-      if (scope.kind === 'area' && scope.state) { params.push(scope.state); where += ` AND (s.state_name ILIKE $${params.length} OR p.city ILIKE $${params.length})`; }
+      if (scope.kind === 'area') { if (!scope.state) return; params.push(scope.state); where += ` AND (s.state_name ILIKE $${params.length} OR p.city ILIKE $${params.length})`; }
       const { rows } = await db.query(
         `SELECT p.id, p.title, p.city, p.area, s.state_name FROM properties p
          LEFT JOIN states s ON p.state_id = s.id WHERE ${where} ORDER BY p.id DESC LIMIT 6`, params);
@@ -107,7 +107,7 @@ router.get('/', authenticate, async (req, res) => {
     if (can('user') && (scope.kind === 'all' || scope.kind === 'area')) await section('users', async () => {
       const params = [like, q];
       let where = `(full_name ILIKE $1 OR email ILIKE $1 OR phone ILIKE $1 OR CAST(id AS TEXT) = $2) AND deleted_at IS NULL`;
-      if (scope.kind === 'area' && scope.state) { params.push(scope.state); where += ` AND (assigned_state ILIKE $${params.length} OR assigned_city ILIKE $${params.length})`; }
+      if (scope.kind === 'area') { if (!scope.state) return; params.push(scope.state); where += ` AND (assigned_state ILIKE $${params.length} OR assigned_city ILIKE $${params.length})`; }
       const { rows } = await db.query(
         `SELECT id, full_name, email, user_type FROM users WHERE ${where} ORDER BY id DESC LIMIT 6`, params);
       push('user', rows, (r) => ({
@@ -122,9 +122,14 @@ router.get('/', authenticate, async (req, res) => {
       const params = [like, q];
       let where = `(pay.transaction_reference ILIKE $1 OR CAST(pay.id AS TEXT) = $2 OR CAST(pay.amount AS TEXT) = $2)`;
       if (scope.kind === 'self' || scope.kind === 'owner') { params.push(uid); where += ` AND pay.user_id = $${params.length}`; }
+      if (scope.kind === 'area') {
+        if (!scope.state) return; // area role without assigned state: fail closed
+        params.push(scope.state); where += ` AND payer.assigned_state ILIKE $${params.length}`;
+      }
       const { rows } = await db.query(
         `SELECT pay.id, pay.amount, pay.payment_type, pay.payment_status, pay.transaction_reference
-         FROM payments pay WHERE ${where} ORDER BY pay.id DESC LIMIT 5`, params);
+         FROM payments pay LEFT JOIN users payer ON payer.id = pay.user_id
+         WHERE ${where} ORDER BY pay.id DESC LIMIT 5`, params);
       push('payment', rows, (r) => ({
         id: r.id, title: `₦${Number(r.amount || 0).toLocaleString()} · ${String(r.payment_type || 'payment').replace(/_/g, ' ')}`,
         subtitle: `${r.payment_status || ''} ${r.transaction_reference || ''}`.trim(),
@@ -138,6 +143,11 @@ router.get('/', authenticate, async (req, res) => {
       let where = `(p.title ILIKE $1 OR CAST(a.id AS TEXT) = $2 OR a.status ILIKE $1)`;
       if (scope.kind === 'self') { params.push(uid); where += ` AND a.tenant_id = $${params.length}`; }
       if (scope.kind === 'owner') { params.push(uid); where += ` AND p.landlord_id = $${params.length}`; }
+      if (scope.kind === 'area') {
+        if (!scope.state) return;
+        params.push(scope.state);
+        where += ` AND EXISTS (SELECT 1 FROM states st WHERE st.id = p.state_id AND st.state_name ILIKE $${params.length})`;
+      }
       const { rows } = await db.query(
         `SELECT a.id, a.status, p.title FROM applications a JOIN properties p ON a.property_id = p.id
          WHERE ${where} ORDER BY a.id DESC LIMIT 5`, params).catch(() => ({ rows: [] }));
@@ -168,14 +178,33 @@ router.get('/', authenticate, async (req, res) => {
         const path = base || defaultPath;
         await section(table, async () => {
           const { rows: cols } = await db.query(
-            `SELECT column_name FROM information_schema.columns WHERE table_name=$1 AND data_type IN ('character varying','text','character')`, [table]);
+            `SELECT column_name, data_type FROM information_schema.columns WHERE table_name=$1`, [table]);
           if (!cols.length) return;
-          const names = cols.map(c=>c.column_name).filter(n=>!/password|token|nin|passport|secret/i.test(n)).slice(0,12);
+          const allCols = cols.map(c=>c.column_name);
+          const names = cols.filter(c=>['character varying','text','character'].includes(c.data_type))
+            .map(c=>c.column_name).filter(n=>!/password|token|nin|passport|secret/i.test(n)).slice(0,12);
           if (!names.length) return;
-          const where = names.map((n,i)=>`CAST("${n}" AS TEXT) ILIKE $1`).join(' OR ');
+          const where = names.map((n)=>`CAST("${n}" AS TEXT) ILIKE $1`).join(' OR ');
           const titleCol = names.find(n=>/title|name|subject|reference|code/i.test(n)) || names[0];
+          // Scope filter on EVERY generic branch (security fix): marketing /
+          // lawyer see only their own records; area roles only their state
+          // (fail closed when the table carries no area column or the user
+          // has no assigned state). National/super scope is dashboard-bound
+          // by allowedDashboards above.
+          const params = [like];
+          let scopeWhere = '';
+          const ownerCol = ['marketing_agent_id','agent_id','lawyer_id','lawyer_user_id','created_by','created_by_user_id','user_id']
+            .find(c=>allCols.includes(c));
+          const stateCol = ['state','state_name','assigned_state','property_state'].find(c=>allCols.includes(c));
+          if (dashboard === 'marketing' || dashboard === 'lawyer') {
+            if (!ownerCol) return;
+            params.push(uid); scopeWhere = ` AND "${ownerCol}" = $${params.length}`;
+          } else if (scope.kind === 'area') {
+            if (!scope.state || !stateCol) return;
+            params.push(scope.state); scopeWhere = ` AND CAST("${stateCol}" AS TEXT) ILIKE $${params.length}`;
+          }
           const { rows } = await db.query(
-            `SELECT id, CAST("${titleCol}" AS TEXT) AS title FROM "${table}" WHERE (${where}) ORDER BY id DESC LIMIT 4`, [like]);
+            `SELECT id, CAST("${titleCol}" AS TEXT) AS title FROM "${table}" WHERE (${where})${scopeWhere} ORDER BY id DESC LIMIT 4`, params);
           push(type, rows, (r)=>({ id:r.id, title:r.title||`${type} #${r.id}`, subtitle:type, path }));
         });
       }

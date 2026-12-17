@@ -52,7 +52,7 @@ const ensureReferralSchema = async () => {
       created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       CONSTRAINT chk_user_referrals_reward_status
-        CHECK (reward_status IN ('credited','reversed'))
+        CHECK (reward_status IN ('pending','credited','reversed'))
     );
 
     CREATE INDEX IF NOT EXISTS idx_user_referrals_referrer
@@ -60,6 +60,11 @@ const ensureReferralSchema = async () => {
 
     CREATE INDEX IF NOT EXISTS idx_user_referrals_code
       ON user_referrals(referral_code);
+
+    -- Existing deployments: widen the status check to allow 'pending'.
+    ALTER TABLE user_referrals DROP CONSTRAINT IF EXISTS chk_user_referrals_reward_status;
+    ALTER TABLE user_referrals ADD CONSTRAINT chk_user_referrals_reward_status
+      CHECK (reward_status IN ('pending','credited','reversed'));
 
     CREATE TABLE IF NOT EXISTS feature_flags (
       key VARCHAR(100) PRIMARY KEY,
@@ -161,6 +166,7 @@ const getReferralProgramForUser = async ({ user, origin }) => {
   const flags = await getFeatureFlagsMap();
   const enabled = flags[REFERRAL_FEATURE_FLAG] !== false;
   const referralCode = enabled ? await getOrCreateReferralCode(user.id) : null;
+  if (enabled) await creditQualifiedPendingReferrals(user.id).catch(() => {});
 
   const summaryResult = await db.query(
     `SELECT
@@ -228,6 +234,20 @@ const creditReferralRewardForRegistration = async ({
   try {
     await client.query('BEGIN');
 
+    // Velocity cap: at most 20 new pending referrals per referrer per day.
+    const recent = await client.query(
+      `SELECT COUNT(*)::int AS n FROM user_referrals
+       WHERE referrer_id = $1 AND created_at >= CURRENT_TIMESTAMP - INTERVAL '1 day'`,
+      [referrer.id]
+    );
+    if (Number(recent.rows[0]?.n || 0) >= 20) {
+      await client.query('COMMIT');
+      return { credited: false, reason: 'velocity_limit' };
+    }
+
+    // Reward stays PENDING at registration (security fix): it is credited
+    // only after the referred user verifies identity AND completes a first
+    // payment, so farming cost is no longer one unique phone per ₦1,000.
     const referralResult = await client.query(
       `INSERT INTO user_referrals (
          referrer_id,
@@ -237,7 +257,7 @@ const creditReferralRewardForRegistration = async ({
          reward_status,
          credited_at
        )
-       VALUES ($1, $2, $3, $4, 'credited', CURRENT_TIMESTAMP)
+       VALUES ($1, $2, $3, $4, 'pending', NULL)
        ON CONFLICT (referred_user_id) DO NOTHING
        RETURNING *`,
       [
@@ -253,22 +273,11 @@ const creditReferralRewardForRegistration = async ({
       return { credited: false, reason: 'already_rewarded' };
     }
 
-    await creditSubscriptionBalance({
-      userId: referrer.id,
-      amount: REFERRAL_REWARD_AMOUNT_NGN,
-      source: 'referral_reward',
-      reference: `REFERRAL_${referralResult.rows[0].id}`,
-      metadata: {
-        referred_user_id: referredUserId,
-        referral_code: cleanReferralCode,
-      },
-      executor: client,
-    });
-
     await client.query('COMMIT');
 
     return {
-      credited: true,
+      credited: false,
+      pending: true,
       referrer_id: referrer.id,
       reward_amount: REFERRAL_REWARD_AMOUNT_NGN,
       referral_id: referralResult.rows[0].id,
@@ -281,6 +290,63 @@ const creditReferralRewardForRegistration = async ({
   }
 };
 
+// Credit pending referrals whose referred user has verified identity AND
+// completed a first payment. Idempotent: status flips pending -> credited
+// inside the same transaction as the subscription-credit grant.
+const creditQualifiedPendingReferrals = async (referrerId) => {
+  await ensureReferralSchema();
+  const pending = await db.query(
+    `SELECT ur.id, ur.referrer_id, ur.referred_user_id, ur.reward_amount
+       FROM user_referrals ur
+       JOIN users referred ON referred.id = ur.referred_user_id
+      WHERE ur.referrer_id = $1
+        AND ur.reward_status = 'pending'
+        AND referred.identity_verified = TRUE
+        AND EXISTS (
+          SELECT 1 FROM payments pay
+           WHERE pay.user_id = ur.referred_user_id
+             AND pay.payment_status = 'completed'
+             AND pay.amount > 0
+        )
+      LIMIT 50`,
+    [referrerId]
+  );
+
+  let credited = 0;
+  for (const row of pending.rows) {
+    const client = await db.connect();
+    try {
+      await client.query('BEGIN');
+      const flipped = await client.query(
+        `UPDATE user_referrals
+            SET reward_status = 'credited', credited_at = CURRENT_TIMESTAMP,
+                updated_at = CURRENT_TIMESTAMP
+          WHERE id = $1 AND reward_status = 'pending'
+          RETURNING id`,
+        [row.id]
+      );
+      if (flipped.rows.length) {
+        await creditSubscriptionBalance({
+          userId: row.referrer_id,
+          amount: Number(row.reward_amount) || REFERRAL_REWARD_AMOUNT_NGN,
+          source: 'referral_reward',
+          reference: `REFERRAL_${row.id}`,
+          metadata: { referred_user_id: row.referred_user_id },
+          executor: client,
+        });
+        credited += 1;
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+  return { credited };
+};
+
 module.exports = {
   REFERRAL_FEATURE_FLAG,
   REFERRAL_REWARD_AMOUNT_NGN,
@@ -288,6 +354,7 @@ module.exports = {
   ensureReferralSchema,
   getReferralProgramForUser,
   creditReferralRewardForRegistration,
+  creditQualifiedPendingReferrals,
   getOrCreateReferralCode,
   buildInviteUrl,
 };

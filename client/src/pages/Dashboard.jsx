@@ -1522,7 +1522,7 @@ const Dashboard = () => {
     navItems: shellNavItems,
     helpPath: '/support',
     profilePath: '/profile',
-    searchPlaceholder: 'Search properties, applications, payments...',
+    searchPlaceholder: 'Search this dashboard...',
   };
 
   const ACTIVITY_TITLES = {
@@ -3139,7 +3139,7 @@ const Dashboard = () => {
           </div>
         </div>
       )}
-      <WhatsAppBotWidget />
+      <WhatsAppBotWidget offsetForSidebar />
       <FloatingContactWidget />
     </DashboardShell>
   );
