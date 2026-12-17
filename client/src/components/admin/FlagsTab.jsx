@@ -170,7 +170,7 @@ const FlagsTab = ({ flags, toggleFlag }) => {
       <div
         key={f.key}
         className={`flex flex-col gap-3 border border-soft rounded-lg px-4 py-3 transition sm:flex-row sm:items-center sm:justify-between ${
-          nested ? "border-l-4 border-l-indigo-300 bg-white sm:ml-6" : ""
+          nested ? "border-l-4 border-l-blue-300 bg-white sm:ml-6" : ""
         } ${inactive ? "bg-gray-50 opacity-70" : "hover:bg-gray-50"}`}
       >
         <div className="min-w-0">
@@ -278,15 +278,15 @@ const FlagsTab = ({ flags, toggleFlag }) => {
               </p>
             </div>
 
-            <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3">
+            <div className="rounded-xl border border-blue-100 bg-blue-50/40 p-3">
               {renderFlagRow(parentFlag)}
 
-              <div className="mt-3 border-t border-indigo-100 pt-3">
+              <div className="mt-3 border-t border-blue-100 pt-3">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1 sm:pl-6">
-                  <p className="text-sm font-semibold text-indigo-900">
+                  <p className="text-sm font-semibold text-blue-900">
                     Tenant and landlord switches under Allow Registration
                   </p>
-                  <span className="rounded-full bg-white px-2 py-1 text-xs font-medium text-indigo-700">
+                  <span className="rounded-full bg-white px-2 py-1 text-xs font-medium text-blue-700">
                     {registrationMasterEnabled ? "Master on" : "Master off"}
                   </span>
                 </div>

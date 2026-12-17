@@ -138,7 +138,7 @@ export default function RecruitmentAdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-100/40 p-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-100/40 p-6">
 
       <div className="mx-auto max-w-7xl">
         <div className="space-y-6">
@@ -189,7 +189,7 @@ export default function RecruitmentAdminDashboard() {
             <MetricCard
               label="Total Applicants"
               value={analytics?.total_applicants || 0}
-              tone="indigo"
+              tone="blue"
             />
             <MetricCard
               label="Fees Collected"

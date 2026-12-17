@@ -61,7 +61,7 @@ const DiasporaAdminPanel = () => {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-            <FaGlobeAfrica className="text-indigo-600" /> Diaspora Registrations
+            <FaGlobeAfrica className="text-blue-600" /> Diaspora Registrations
           </h3>
           <p className="text-sm text-gray-500">
             Review diaspora accounts and Nigerian-funded payment flags.
@@ -179,7 +179,7 @@ const DiasporaAdminPanel = () => {
               onChange={(e) => setDismissNote(e.target.value)}
               rows={3}
               placeholder="Review notes (e.g. verified the applicant is genuinely diaspora)"
-              className="mt-4 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              className="mt-4 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
             />
             <div className="mt-4 flex justify-end gap-3">
               <button

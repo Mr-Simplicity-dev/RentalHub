@@ -432,7 +432,7 @@ const UsersTab = ({
                     {!u.is_active && u.user_type !== "super_admin" && (
                       <button
                         onClick={() => openAccountAction(u, "unban")}
-                        className="rounded-lg bg-indigo-600 px-2 py-1 text-xs text-white transition-colors hover:bg-indigo-700 max-sm:min-h-11 max-sm:min-w-11"
+                        className="rounded-lg bg-blue-600 px-2 py-1 text-xs text-white transition-colors hover:bg-blue-700 max-sm:min-h-11 max-sm:min-w-11"
                       >
                         Unban
                       </button>
@@ -960,7 +960,7 @@ const UsersTab = ({
                 className={`rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors ${
                   accountAction.action === "delete" || accountAction.action === "ban" || accountAction.action === "bulk_ban"
                     ? "bg-red-600 hover:bg-red-700"
-                    : "bg-indigo-600 hover:bg-indigo-700"
+                    : "bg-blue-600 hover:bg-blue-700"
                 }`}
               >
                 {accountActionBusy ? "Saving…" : "Confirm"}

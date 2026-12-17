@@ -202,14 +202,14 @@ export default function RentSavingsSetupFees() {
   return (
     <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-purple-50 to-indigo-50">
+      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-emerald-50 to-blue-50">
         <div className="flex items-center gap-3">
-          <FaDollarSign className="text-purple-500 text-xl" />
+          <FaDollarSign className="text-emerald-500 text-xl" />
           <h2 className="text-lg font-bold text-gray-800">Savings Setup Fees</h2>
         </div>
         <button
           onClick={openCreate}
-          className="flex items-center gap-2 bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-purple-700 transition-colors"
+          className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
         >
           <FaPlus className="text-xs" />
           Add Fee
@@ -220,7 +220,7 @@ export default function RentSavingsSetupFees() {
       <div className="p-6">
         {loading ? (
           <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600 mx-auto" />
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600 mx-auto" />
             <p className="text-gray-500 mt-3 text-sm">Loading setup fees…</p>
           </div>
         ) : fees.length === 0 ? (
@@ -269,7 +269,7 @@ export default function RentSavingsSetupFees() {
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => openEdit(fee)}
-                          className="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                          className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                           title="Edit"
                         >
                           <FaEdit className="text-sm" />
@@ -312,7 +312,7 @@ export default function RentSavingsSetupFees() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
             <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b">
               <div className="flex items-center gap-3">
-                <FaEdit className="text-purple-500 text-xl" />
+                <FaEdit className="text-emerald-500 text-xl" />
                 <h3 className="text-lg font-bold text-gray-800">
                   {editId ? 'Edit Setup Fee' : 'Add Setup Fee'}
                 </h3>
@@ -422,7 +422,7 @@ export default function RentSavingsSetupFees() {
                 <button
                   type="submit"
                   disabled={submitting || !formData.state_id || !formData.setup_fee}
-                  className="btn bg-purple-600 text-white w-full hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="btn bg-blue-600 text-white w-full hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   {submitting ? (
                     <><FaSpinner className="animate-spin" /> Saving…</>
@@ -440,7 +440,7 @@ export default function RentSavingsSetupFees() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6">
             <div className="mb-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-purple-600">
+              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-600">
                 Rent savings governance
               </p>
               <h3 className="mt-1 text-lg font-bold text-gray-800">

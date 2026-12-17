@@ -507,7 +507,7 @@ export default function AssistedRegistration() {
 
               {/* Live Quotation Summary Card */}
               {pricing && (
-                <section className="rounded-xl border border-blue-200/80 bg-gradient-to-br from-blue-50/80 to-indigo-50/50 p-5 text-slate-800 shadow-sm">
+                <section className="rounded-xl border border-blue-200/80 bg-gradient-to-br from-blue-50/80 to-blue-50/50 p-5 text-slate-800 shadow-sm">
                   <div className="flex items-center justify-between pb-3 border-b border-blue-200/70">
                     <span className="text-xs font-semibold uppercase tracking-wider text-blue-900">
                       Fee Breakdown Quote

@@ -11,7 +11,7 @@ const STATUS_BADGE_MAP = {
   REFUNDED: 'bg-sky-100 text-sky-800',
   'APPROVED (WALLET CREDITED)': 'bg-sky-100 text-sky-800',
   PENDING: 'bg-amber-100 text-amber-800',
-  PROCESSING: 'bg-indigo-100 text-indigo-800',
+  PROCESSING: 'bg-blue-100 text-blue-800',
   FAILED: 'bg-red-100 text-red-800',
   REVERSED: 'bg-red-100 text-red-800',
   REJECTED: 'bg-red-100 text-red-800',

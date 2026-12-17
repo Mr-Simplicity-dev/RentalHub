@@ -185,7 +185,7 @@ const DepartmentSupportEscalations = ({ department = '', title = 'Support Escala
                   <button
                     disabled={Boolean(actionId)}
                     onClick={() => handleTakeover(ticket)}
-                    className="inline-flex items-center gap-2 rounded-lg border border-indigo-300 px-3 py-2 text-xs font-medium text-indigo-700 hover:bg-indigo-50 disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-lg border border-blue-300 px-3 py-2 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50"
                   >
                     <FaUserPlus /> Take Over
                   </button>

@@ -77,7 +77,7 @@ const MarketingAgentCommissionsPanel = () => {
             <tbody>
               {agents.map((agent, index) => (
                 <tr key={agent.agent_user_id || index} className="border-b border-soft last:border-0">
-                  <td className="px-3 py-2 font-semibold text-indigo-700">{index + 1}</td>
+                  <td className="px-3 py-2 font-semibold text-blue-700">{index + 1}</td>
                   <td className="px-3 py-2">
                     <div className="text-gray-800">{agent.agent_name || 'Unnamed agent'}</div>
                     <div className="text-xs text-gray-500">{agent.agent_email}</div>

@@ -796,7 +796,7 @@ const SuperSupportAdminDashboard = () => {
             onClick={() => setActiveTab(tab.key)}
             className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === tab.key
-                ? 'bg-indigo-600 text-white shadow-sm'
+                ? 'bg-blue-600 text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
@@ -1017,7 +1017,7 @@ const SuperSupportAdminDashboard = () => {
               </div>
               <div className="rounded-lg border border-slate-200 bg-white p-3 text-center">
                 <p className="text-xs font-medium text-slate-500">Incoming Pending</p>
-                <p className="text-lg font-bold text-purple-600">{queueStats.incomingPending}</p>
+                <p className="text-lg font-bold text-emerald-600">{queueStats.incomingPending}</p>
               </div>
             </div>
 
@@ -1788,7 +1788,7 @@ const SuperSupportAdminDashboard = () => {
                           {!admin.is_lead && (
                             <button
                               onClick={() => promoteToLead(admin.id)}
-                              className="rounded bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+                              className="rounded bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100"
                             >
                               Make Lead
                             </button>
@@ -1811,7 +1811,7 @@ const SuperSupportAdminDashboard = () => {
             onClose={closeModal}
             onTicketUpdated={handleTicketUpdated}
             onResolve={(t) => { handleQuickAction('resolve', t); closeModal(); }}
-            accentColor="indigo"
+            accentColor="blue"
           />
         )}
 
@@ -2144,7 +2144,7 @@ const SuperSupportAdminDashboard = () => {
                             <p className="truncate text-sm font-semibold text-slate-900">
                               {admin.full_name}
                               {admin.is_lead && (
-                                <span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                                <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
                                   Lead
                                 </span>
                               )}
@@ -2165,7 +2165,7 @@ const SuperSupportAdminDashboard = () => {
                                   promoteToLead(admin.id);
                                   closeModal();
                                 }}
-                                className="rounded-lg border border-indigo-300 px-3 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50"
+                                className="rounded-lg border border-blue-300 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50"
                               >
                                 Promote to Lead
                               </button>

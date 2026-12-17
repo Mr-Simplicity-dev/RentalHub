@@ -419,10 +419,10 @@ const AdminLayoutContent = () => {
       }
     : isRecruitmentAdmin
     ? {
-        sidebarBg: 'from-violet-700 to-violet-600',
-        activeNav: 'bg-violet-600 text-white',
-        hoverNav: 'text-gray-700 hover:bg-violet-50',
-        mainBg: 'bg-gradient-to-br from-violet-50 via-white to-violet-100/40',
+        sidebarBg: 'from-blue-700 to-blue-600',
+        activeNav: 'bg-blue-600 text-white',
+        hoverNav: 'text-gray-700 hover:bg-blue-50',
+        mainBg: 'bg-gradient-to-br from-blue-50 via-white to-blue-100/40',
         panelTitle: 'Recruitment Admin Console',
       }
     : {
@@ -563,7 +563,7 @@ const AdminLayoutContent = () => {
                 </div>
               )}
               {isZonalScopedAdmin && (
-                <div className="mt-2 inline-flex max-w-full items-center rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+                <div className="mt-2 inline-flex max-w-full items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
                   <span className="truncate">Zone: {assignedZoneLabel}</span>
                 </div>
               )}
@@ -1936,7 +1936,7 @@ const AdminLayoutContent = () => {
             </div>
           )}
           {isZonalScopedAdmin && (
-            <div className="staff-scope mb-4 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800">
+            <div className="staff-scope mb-4 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
               You are viewing scoped zonal admin data for <span className="font-semibold">{assignedZoneLabel}</span>.
             </div>
           )}

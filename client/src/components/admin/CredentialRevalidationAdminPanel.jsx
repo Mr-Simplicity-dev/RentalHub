@@ -61,11 +61,11 @@ const CredentialRevalidationAdminPanel = ({ onReviewed }) => {
   const active = requests.filter((request) => ['requested', 'rejected'].includes(request.status));
 
   return (
-    <section className="mb-6 rounded-xl border border-indigo-200 bg-indigo-50/40 p-5 shadow-sm">
+    <section className="mb-6 rounded-xl border border-blue-200 bg-blue-50/40 p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-indigo-950">Credential Revalidation Queue</h2>
-          <p className="text-sm text-indigo-700">
+          <h2 className="text-lg font-bold text-blue-950">Credential Revalidation Queue</h2>
+          <p className="text-sm text-blue-700">
             {submitted.length} submitted for review · {active.length} awaiting user action
           </p>
         </div>
@@ -94,7 +94,7 @@ const CredentialRevalidationAdminPanel = ({ onReviewed }) => {
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {(request.requested_fields || []).map((field) => (
-                    <span key={field} className="rounded-full bg-indigo-100 px-2 py-1 text-xs font-semibold text-indigo-700">
+                    <span key={field} className="rounded-full bg-blue-100 px-2 py-1 text-xs font-semibold text-blue-700">
                       {fieldLabels[field] || field}
                     </span>
                   ))}
@@ -120,7 +120,7 @@ const CredentialRevalidationAdminPanel = ({ onReviewed }) => {
                   <button
                     type="button"
                     onClick={() => setPreviewPhoto(request.passport_photo_url)}
-                    className="mt-2 inline-block text-xs font-semibold text-indigo-700 hover:underline"
+                    className="mt-2 inline-block text-xs font-semibold text-blue-700 hover:underline"
                   >
                     View submitted live photo
                   </button>

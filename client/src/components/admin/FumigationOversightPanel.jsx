@@ -114,7 +114,7 @@ const FumigationOversightPanel = () => {
         {[
           { label: 'Total bookings', value: stats.total_bookings || bookings.length, icon: FaCalendarAlt, tone: 'text-blue-600 bg-blue-50' },
           { label: 'Revenue', value: formatCurrency(stats.total_revenue), icon: FaMoneyBillWave, tone: 'text-green-600 bg-green-50' },
-          { label: 'Active providers', value: stats.active_providers || providers.length, icon: FaUsers, tone: 'text-purple-600 bg-purple-50' },
+          { label: 'Active providers', value: stats.active_providers || providers.length, icon: FaUsers, tone: 'text-emerald-600 bg-emerald-50' },
           { label: 'Completion rate', value: `${Number(stats.completion_rate) || 0}%`, icon: FaChartLine, tone: 'text-orange-600 bg-orange-50' },
         ].map((metric) => (
           <div key={metric.label} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">

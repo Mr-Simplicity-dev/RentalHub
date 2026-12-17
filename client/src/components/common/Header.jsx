@@ -749,10 +749,10 @@ return (
 
                     <Link
                       to="/service-tracking"
-                      className="flex items-center gap-2 px-4 py-2.5 text-sm text-indigo-700 font-semibold transition-colors duration-150 hover:bg-indigo-50"
+                      className="flex items-center gap-2 px-4 py-2.5 text-sm text-blue-700 font-semibold transition-colors duration-150 hover:bg-blue-50"
                       onClick={() => handleHeaderNavigation('/service-tracking')}
                     >
-                      <FaCompass className="text-xs text-indigo-600" />
+                      <FaCompass className="text-xs text-blue-600" />
                       <span>Service Tracking Centre</span>
                     </Link>
 

@@ -184,9 +184,9 @@ const getRoleBadgeClass = (role) => {
     case 'financial_admin':
       return 'bg-emerald-100 text-emerald-700';
     case 'lawyer':
-      return 'bg-violet-100 text-violet-700';
+      return 'bg-blue-100 text-blue-700';
     case 'recruitment_admin':
-      return 'bg-purple-100 text-purple-700';
+      return 'bg-emerald-100 text-emerald-700';
     case 'fumigation_admin':
     case 'lga_fumigation_admin':
     case 'state_fumigation_admin':
@@ -577,7 +577,7 @@ const AdminListTab = () => {
                       {admin.user_type !== 'super_admin' && (
                         <button
                           onClick={() => openJurisdictionDialog(admin)}
-                          className="rounded-lg bg-indigo-600 px-3 py-1 text-xs text-white transition-colors hover:bg-indigo-700"
+                          className="rounded-lg bg-blue-600 px-3 py-1 text-xs text-white transition-colors hover:bg-blue-700"
                         >
                           Edit Jurisdiction
                         </button>
@@ -698,7 +698,7 @@ const AdminListTab = () => {
                   : 'Restoration note'}
             </label>
             <textarea
-              className="mt-2 h-32 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="mt-2 h-32 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               placeholder={
                 accountAction.action === 'delete'
                   ? 'Explain why this admin account is being deleted'
@@ -774,7 +774,7 @@ const AdminListTab = () => {
               <label className="block text-sm font-medium text-gray-700">
                 Assigned State
                 <input
-                  className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   value={jurisdictionDialog.assigned_state}
                   onChange={(event) =>
                     setJurisdictionDialog((prev) => ({ ...prev, assigned_state: event.target.value }))
@@ -785,7 +785,7 @@ const AdminListTab = () => {
               <label className="block text-sm font-medium text-gray-700">
                 Assigned LGA
                 <input
-                  className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   value={jurisdictionDialog.assigned_city}
                   onChange={(event) =>
                     setJurisdictionDialog((prev) => ({ ...prev, assigned_city: event.target.value }))
@@ -796,7 +796,7 @@ const AdminListTab = () => {
               <label className="block text-sm font-medium text-gray-700">
                 Change reason
                 <textarea
-                  className="mt-2 h-28 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="mt-2 h-28 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   placeholder="Explain why this admin jurisdiction is changing"
                   value={jurisdictionDialog.reason}
                   onChange={(event) =>
@@ -819,7 +819,7 @@ const AdminListTab = () => {
                 type="button"
                 onClick={submitJurisdictionUpdate}
                 disabled={modalSaving}
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
               >
                 {modalSaving ? 'Saving...' : 'Update jurisdiction'}
               </button>

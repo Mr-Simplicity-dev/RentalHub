@@ -9,7 +9,7 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell,
 } from "recharts";
 
-const PIE_COLORS = ["#6366f1", "#22c55e", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
+const PIE_COLORS = ["#3b82f6", "#22c55e", "#f59e0b", "#ef4444", "#1e40af", "#06b6d4"];
 
 const withEnabled = (arr) =>
   (Array.isArray(arr) ? arr : []).map((l) => ({
@@ -332,7 +332,7 @@ const SurveyAdminPanel = () => {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-            <FaChartPie className="text-indigo-600" /> Survey & Analysis
+            <FaChartPie className="text-blue-600" /> Survey & Analysis
           </h3>
           <p className="text-sm text-gray-500">
             Onboarding Surveyresearch: tenant & landlord questionnaires, analysis and projections.
@@ -364,7 +364,7 @@ const SurveyAdminPanel = () => {
           <button
             type="button"
             onClick={sendPushReminders}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
           >
             <FaBell /> Push Next 5 Questions
           </button>
@@ -378,7 +378,7 @@ const SurveyAdminPanel = () => {
             type="button"
             onClick={() => setTab(key)}
             className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
-              tab === key ? "bg-indigo-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+              tab === key ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
             }`}
           >
             {label}
@@ -408,9 +408,9 @@ const SurveyAdminPanel = () => {
                 {Math.round((meta.avg_time_seconds || 0) / 60)} min
               </p>
             </div>
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4">
-              <p className="text-xs font-semibold uppercase text-indigo-600">NPS</p>
-              <p className="mt-1 text-2xl font-bold text-indigo-800">
+            <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
+              <p className="text-xs font-semibold uppercase text-blue-600">NPS</p>
+              <p className="mt-1 text-2xl font-bold text-blue-800">
                 {nps?.score === null || nps?.score === undefined ? "n/a" : nps.score}
               </p>
             </div>
@@ -425,7 +425,7 @@ const SurveyAdminPanel = () => {
                     <XAxis dataKey="state" tick={{ fontSize: 10 }} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
                     <Tooltip />
-                    <Bar dataKey="count" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="count" fill="#3b82f6" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
@@ -474,7 +474,7 @@ const SurveyAdminPanel = () => {
                   <tbody>
                     {meta.by_agent.map((agent, index) => (
                       <tr key={agent.agent_user_id || index} className="border-b border-soft last:border-0">
-                        <td className="px-3 py-2 font-semibold text-indigo-700">{index + 1}</td>
+                        <td className="px-3 py-2 font-semibold text-blue-700">{index + 1}</td>
                         <td className="px-3 py-2 text-gray-800">{agent.agent_name}</td>
                         <td className="px-3 py-2 text-gray-600">{agent.agent_phone || '-'}</td>
                         <td className="px-3 py-2 text-gray-600">{agent.lgas}</td>
@@ -505,11 +505,11 @@ const SurveyAdminPanel = () => {
               <div className="space-y-2">
                 {pain.slice(0, 8).map((p, i) => (
                   <div key={p.key} className="flex items-center gap-3">
-                    <span className="w-12 shrink-0 text-xs font-bold text-indigo-700">[{p.mean}]</span>
+                    <span className="w-12 shrink-0 text-xs font-bold text-blue-700">[{p.mean}]</span>
                     <div className="min-w-0 flex-1">
                       <div className="h-3 w-full overflow-hidden rounded bg-gray-100">
                         <div
-                          className="h-full rounded bg-indigo-500"
+                          className="h-full rounded bg-blue-500"
                           style={{ width: `${(p.mean / 5) * 100}%` }}
                         />
                       </div>
@@ -565,7 +565,7 @@ const SurveyAdminPanel = () => {
             <div className="space-y-1.5">
               {analysis.feature.importance.slice(0, 13).map((f, i) => (
                 <div key={f.key} className="flex items-center gap-3">
-                  <span className="w-14 shrink-0 text-xs font-bold text-indigo-700">[{f.mean || "n/a"}]</span>
+                  <span className="w-14 shrink-0 text-xs font-bold text-blue-700">[{f.mean || "n/a"}]</span>
                   <div className="min-w-0 flex-1 truncate text-sm text-gray-700" title={f.prompt}>
                     {i + 1}. {f.prompt}
                   </div>
@@ -577,7 +577,7 @@ const SurveyAdminPanel = () => {
                 <p className="mb-2 mt-4 text-xs text-gray-500">Most-picked in top-3 choices</p>
                 <div className="flex flex-wrap gap-2">
                   {analysis.feature.picks.slice(0, 8).map((p) => (
-                    <span key={p.key} className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+                    <span key={p.key} className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
                       {p.label} · {p.count}
                     </span>
                   ))}
@@ -671,7 +671,7 @@ const SurveyAdminPanel = () => {
             <button
               type="button"
               onClick={loadProjections}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 sm:col-span-3"
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 sm:col-span-3"
             >
               Run Projections
             </button>
@@ -679,8 +679,8 @@ const SurveyAdminPanel = () => {
 
           {projections && !loading && (
             <>
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4">
-                <p className="text-sm text-indigo-900">
+              <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
+                <p className="text-sm text-blue-900">
                   Survey willingness to pay: <strong>{projections.will_pay_pct}%</strong> of respondents
                   would accept a platform fee. Recommended one-off fee from the survey:{" "}
                   <strong>{projections.suggested_fee_label}</strong>.
@@ -930,7 +930,7 @@ const SurveyAdminPanel = () => {
                 value={locQuery}
                 onChange={(e) => setLocQuery(e.target.value)}
                 placeholder="Search any of the 774 LGAs to enable (e.g. Zuba, Gwagwalada, Eti-Osa)…"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
               />
               {String(locQuery || "").trim().length >= 2 && (
                 <div className="mt-1 flex flex-wrap gap-1">
@@ -971,7 +971,7 @@ const SurveyAdminPanel = () => {
                             setLocList([...locList, { ...m, enabled: true }]);
                             setLocQuery("");
                           }}
-                          className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+                          className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100"
                         >
                           + {m.lga_name} ({m.state_name})
                         </button>
@@ -1106,7 +1106,7 @@ const SurveyAdminPanel = () => {
               type="button"
               disabled={locSaving}
               onClick={saveLocationConfig}
-              className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
             >
               {locSaving ? "Saving…" : "Save Location Rules"}
             </button>
@@ -1115,7 +1115,7 @@ const SurveyAdminPanel = () => {
               disabled={locSaving || !locConfig}
               onClick={toggleAllLocations}
               className={`rounded-lg px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50 ${
-                isAllEnabled ? "bg-red-600 hover:bg-red-700" : "border border-indigo-300 bg-white text-indigo-700 hover:bg-indigo-50"
+                isAllEnabled ? "bg-red-600 hover:bg-red-700" : "border border-blue-300 bg-white text-blue-700 hover:bg-blue-50"
               }`}
             >
               {locSaving
@@ -1166,7 +1166,7 @@ const SurveyAdminPanel = () => {
             type="button"
             disabled={fxSaving}
             onClick={saveFxConfig}
-            className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
           >
             {fxSaving ? "Saving…" : "Save FX Rules"}
           </button>

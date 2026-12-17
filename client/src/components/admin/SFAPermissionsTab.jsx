@@ -56,7 +56,7 @@ export default function SFAPermissionsTab() {
         <button
           onClick={load}
           disabled={loading}
-          className="text-sm text-indigo-600 hover:underline disabled:opacity-50"
+          className="text-sm text-blue-600 hover:underline disabled:opacity-50"
         >
           {loading ? "Loading…" : "Refresh"}
         </button>

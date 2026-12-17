@@ -112,7 +112,7 @@ const SupportTicketWorkspace = ({
       <div className="grid gap-3 md:grid-cols-4 xl:grid-cols-7">
           <label className="relative md:col-span-2 xl:col-span-1">
             <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={12} />
-            <input value={filters.search} onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))} placeholder="Name, phone, email or ticket" aria-label="Search customers and tickets" className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-8 pr-3 text-sm text-gray-700 outline-none focus:border-indigo-400" />
+            <input value={filters.search} onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))} placeholder="Name, phone, email or ticket" aria-label="Search customers and tickets" className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-8 pr-3 text-sm text-gray-700 outline-none focus:border-blue-400" />
           </label>
           <select value={filters.status} onChange={(e) => setFilters((prev) => ({ ...prev, status: e.target.value }))} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700">
             <option value="">All statuses</option>

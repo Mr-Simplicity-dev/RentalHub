@@ -99,7 +99,7 @@ const SupportGovernancePanel = () => {
             <div className="rounded-lg bg-blue-50 p-3"><FaUsers className="text-blue-500" /><p className="mt-2 text-xs text-blue-600">Active</p><p className="text-xl font-bold text-blue-700">{summary.active_tickets || 0}</p></div>
             <div className="rounded-lg bg-amber-50 p-3"><FaArrowUp className="text-amber-600" /><p className="mt-2 text-xs text-amber-700">Escalated</p><p className="text-xl font-bold text-amber-800">{summary.escalated_tickets || 0}</p></div>
             <div className="rounded-lg bg-red-50 p-3"><FaExclamationTriangle className="text-red-600" /><p className="mt-2 text-xs text-red-700">SLA Breached</p><p className="text-xl font-bold text-red-800">{summary.breached_sla || 0}</p></div>
-            <div className="rounded-lg bg-purple-50 p-3"><FaUsers className="text-purple-600" /><p className="mt-2 text-xs text-purple-700">Unassigned</p><p className="text-xl font-bold text-purple-800">{summary.unassigned_active || 0}</p></div>
+            <div className="rounded-lg bg-emerald-50 p-3"><FaUsers className="text-emerald-600" /><p className="mt-2 text-xs text-emerald-700">Unassigned</p><p className="text-xl font-bold text-emerald-800">{summary.unassigned_active || 0}</p></div>
           </div>
 
           <div className="mt-5 grid gap-4 lg:grid-cols-2">

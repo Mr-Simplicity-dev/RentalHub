@@ -60,7 +60,7 @@ export default function TwoFactorStep({ method, onVerified, onCancel, title }) {
       <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
               <FaShieldAlt className="text-xl" />
             </div>
             <div>
@@ -101,7 +101,7 @@ export default function TwoFactorStep({ method, onVerified, onCancel, title }) {
             }}
             placeholder="••••••"
             autoFocus
-            className="w-full rounded-xl border border-gray-300 px-4 py-3 text-center text-2xl font-bold tracking-[0.3em] text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+            className="w-full rounded-xl border border-gray-300 px-4 py-3 text-center text-2xl font-bold tracking-[0.3em] text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
           />
 
           {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
@@ -111,7 +111,7 @@ export default function TwoFactorStep({ method, onVerified, onCancel, title }) {
               type="button"
               disabled={sending}
               onClick={sendSmsCode}
-              className="block w-full py-1 text-center text-sm font-semibold text-indigo-600 hover:text-indigo-800 disabled:opacity-50"
+              className="block w-full py-1 text-center text-sm font-semibold text-blue-600 hover:text-blue-800 disabled:opacity-50"
             >
               {sending
                 ? t('two_factor.sending', 'Sending code...')
@@ -122,7 +122,7 @@ export default function TwoFactorStep({ method, onVerified, onCancel, title }) {
           <button
             type="submit"
             disabled={submitting || code.length < 6}
-            className="block w-full rounded-xl bg-indigo-600 py-3 text-center text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="block w-full rounded-xl bg-blue-600 py-3 text-center text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
           >
             {submitting
               ? t('two_factor.verifying', 'Verifying...')

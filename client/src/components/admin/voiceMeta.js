@@ -1,5 +1,5 @@
 // Shared voice labels used by the Voice Desk and the Voice Operations panel.
-// Neutral hierarchy: Local = blue, Toll-free = cyan, International = violet,
+// Neutral hierarchy: Local = blue, Toll-free = cyan, International = blue,
 // Unknown = gray.
 
 export const ORIGIN_META = {
@@ -16,7 +16,7 @@ export const ORIGIN_META = {
   international_twilio: {
     label: 'International call',
     detail: 'International · Twilio',
-    tone: 'border-violet-200 bg-violet-50 text-violet-700',
+    tone: 'border-blue-200 bg-blue-50 text-blue-700',
   },
   unknown: {
     label: 'Inbound call',

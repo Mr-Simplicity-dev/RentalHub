@@ -690,7 +690,7 @@ function OverviewTab({ plan, planDetails, onToggle, actionLoading, onCreateNew }
         {[
           { label: 'Property',        value: plan.property_title || 'N/A',          color: 'teal'   },
           { label: 'Monthly Savings', value: `₦${formatCurrency(monthlyAmount)}`,   color: 'blue'   },
-          { label: 'Rent Due',        value: dueDate,                               color: 'purple' },
+          { label: 'Rent Due',        value: dueDate,                               color: 'emerald' },
           { label: 'Months Left',     value: `${monthsUntilDue} month${monthsUntilDue !== 1 ? 's' : ''}`, color: 'amber' },
         ].map(({ label, value, color }) => (
           <div key={label} className={`bg-${color}-50 border border-${color}-200 rounded-xl px-4 py-3`}>
@@ -805,7 +805,7 @@ function ContributeTab({
             </div>
             <button
               onClick={() => { setIsCatchup(true); setSelectedMissedMonth(missedMonths[0]); }}
-              className="text-sm text-indigo-600 hover:underline font-medium"
+              className="text-sm text-blue-600 hover:underline font-medium"
             >
               Catch up →
             </button>
@@ -849,7 +849,7 @@ function ContributeTab({
               </div>
               <button
                 onClick={() => { setIsCatchup(true); setSelectedMissedMonth(missedMonths[0]); }}
-                className="mt-2 text-xs text-indigo-600 hover:underline"
+                className="mt-2 text-xs text-blue-600 hover:underline"
               >
                 Catch up now
               </button>
@@ -1167,7 +1167,7 @@ function HistoryTab({ plan, planDetails }) {
                     {formatMonth(c.saved_for_month)}
                   </span>
                   {c.is_catchup && (
-                    <span className="text-xs bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded-full">
+                    <span className="text-xs bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full">
                       catch-up
                     </span>
                   )}
@@ -1208,7 +1208,7 @@ function HistoryTab({ plan, planDetails }) {
                       toast.error(error?.response?.data?.message || 'Failed to download receipt');
                     }
                   }}
-                  className="mt-1 block text-xs font-medium text-indigo-600 hover:text-indigo-800"
+                  className="mt-1 block text-xs font-medium text-blue-600 hover:text-blue-800"
                 >
                   Receipt ↓
                 </button>

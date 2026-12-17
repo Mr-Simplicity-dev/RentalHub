@@ -138,10 +138,10 @@ const resolveProgramFinalStatus = (application) => {
 const getRoleTheme = ({ showSuperLawyerPanel, showStateLawyerPanel, t }) => {
   if (showSuperLawyerPanel) {
     return {
-      pill: 'from-slate-900 via-slate-800 to-indigo-900',
-      accent: 'text-indigo-700',
-      softPanel: 'border-indigo-200 bg-indigo-50',
-      statPanel: 'from-slate-900 via-slate-800 to-indigo-900',
+      pill: 'from-slate-900 via-slate-800 to-blue-900',
+      accent: 'text-blue-700',
+      softPanel: 'border-blue-200 bg-blue-50',
+      statPanel: 'from-slate-900 via-slate-800 to-blue-900',
       label: t('lawyer_dashboard.super_label'),
     };
   }
@@ -480,7 +480,7 @@ const LawyerDashboardContent = ({
         label: t('lawyer_dashboard.active_disputes'),
         value: disputes.length,
         helper: selectedProperty?.title || t('lawyer_dashboard.active_disputes_helper'),
-        toneClass: 'border-indigo-100 bg-white',
+        toneClass: 'border-blue-100 bg-white',
       },
       {
         label: t('lawyer_dashboard.pending_evidence'),
@@ -577,12 +577,12 @@ const LawyerDashboardContent = ({
             variants={fadeUp}
             initial="initial"
             animate="animate"
-            className="relative mb-6 overflow-hidden rounded-[28px] bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-900 p-8 text-white shadow-2xl"
+            className="relative mb-6 overflow-hidden rounded-[28px] bg-gradient-to-r from-slate-900 via-slate-800 to-blue-900 p-8 text-white shadow-2xl"
           >
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.18),transparent_40%)]" />
             <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
               <div className="max-w-3xl">
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-indigo-200">
+                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-blue-200">
                   {t('lawyer_dashboard.super_desk')}
                 </p>
                 <h1 className="mt-2 text-3xl font-bold md:text-4xl">
@@ -692,7 +692,7 @@ const LawyerDashboardContent = ({
           variants={fadeUp}
           initial="initial"
           animate="animate"
-          className="mb-6 rounded-3xl border border-blue-100 bg-gradient-to-r from-blue-50 via-sky-50 to-indigo-50 p-6 shadow-sm"
+          className="mb-6 rounded-3xl border border-blue-100 bg-gradient-to-r from-blue-50 via-sky-50 to-blue-50 p-6 shadow-sm"
         >
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
             <div className="max-w-3xl">

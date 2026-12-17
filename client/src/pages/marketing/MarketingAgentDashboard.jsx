@@ -553,7 +553,7 @@ const MarketingAgentDashboard = () => {
             <button
               type="button"
               onClick={() => navigate('/survey?agent=1')}
-              className="marketing-agent-conduct-button inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+              className="marketing-agent-conduct-button inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
             >
               <FaPlus /> {t('marketing_agent.conduct', 'Conduct Survey')}
             </button>
@@ -634,7 +634,7 @@ const MarketingAgentDashboard = () => {
                     <button
                       type="button"
                       onClick={() => handleCopy(invite.referral_code, 'code')}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 font-mono text-xs font-bold text-indigo-700 hover:bg-indigo-100"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 font-mono text-xs font-bold text-blue-700 hover:bg-blue-100"
                     >
                       {copiedField === 'code' ? <FaCheck /> : <FaCopy />}
                       {invite.referral_code}
@@ -701,7 +701,7 @@ const MarketingAgentDashboard = () => {
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
                 <p className="flex items-center gap-1.5 text-xs font-semibold uppercase text-slate-500">
-                  <FaPhone className="text-purple-500" />{' '}
+                  <FaPhone className="text-emerald-500" />{' '}
                   {t('marketing_agent.with_phone', 'With phone')}
                 </p>
                 <p className="mt-1.5 text-2xl font-bold text-slate-900">{stats.with_phone}</p>

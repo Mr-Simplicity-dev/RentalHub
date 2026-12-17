@@ -43,7 +43,7 @@ const LawyerDirectoryPanel = () => {
       </div>
 
       {scope && (
-        <div className="mt-3 inline-flex rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 capitalize">
+        <div className="mt-3 inline-flex rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 capitalize">
           Scope: {scope.level}
         </div>
       )}
@@ -57,7 +57,7 @@ const LawyerDirectoryPanel = () => {
           {lawyers.map((lawyer) => (
             <div key={lawyer.id} className="rounded-xl border border-gray-200 p-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-100 text-indigo-700">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 text-blue-700">
                   <FaUserTie />
                 </div>
                 <div className="flex-1">
@@ -66,7 +66,7 @@ const LawyerDirectoryPanel = () => {
                     {[tierLabel(lawyer.user_type), lawyer.assigned_state, lawyer.assigned_city, lawyer.assigned_zone].filter(Boolean).join(' · ')}
                   </p>
                 </div>
-                <span className="rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-semibold text-indigo-700">{tierLabel(lawyer.user_type)}</span>
+                <span className="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700">{tierLabel(lawyer.user_type)}</span>
               </div>
 
               <div className="mt-3">

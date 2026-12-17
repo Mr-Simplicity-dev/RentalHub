@@ -193,7 +193,7 @@ export default function AdminWithdrawalModal({
                 readOnly={accountNameLoading || (form.account_name && !accountNameError)}
               />
               {accountNameLoading && (
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-indigo-500 animate-pulse">
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-blue-500 animate-pulse">
                   Verifying…
                 </span>
               )}

@@ -96,7 +96,7 @@ const VoiceSupportOverview = () => {
           </Link>
           <Link
             to="/admin/super-support-dashboard?tab=escalations"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
           >
             Escalations <FaArrowRight size={11} />
           </Link>
@@ -114,16 +114,16 @@ const VoiceSupportOverview = () => {
         <p className="mt-3 text-sm text-slate-400">Loading voice summary...</p>
       ) : (
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {stat(summary.callsToday, 'Calls today', <FaPhoneAlt className="text-indigo-600" size={13} />)}
+          {stat(summary.callsToday, 'Calls today', <FaPhoneAlt className="text-blue-600" size={13} />)}
           {stat(
             summary.openEscalations,
             'Open department escalations',
-            <FaHeadset className="text-indigo-600" size={13} />
+            <FaHeadset className="text-blue-600" size={13} />
           )}
           {stat(
             summary.callbackRequests,
             'Callback requests',
-            <FaPhoneVolume className="text-indigo-600" size={13} />
+            <FaPhoneVolume className="text-blue-600" size={13} />
           )}
         </div>
       )}

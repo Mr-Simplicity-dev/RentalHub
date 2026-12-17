@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 
 const THEMES = {
   amber: { border: 'border-amber-400', bg: 'bg-amber-50', text: 'text-amber-700', badge: 'bg-amber-200 text-amber-800', button: 'bg-amber-600 hover:bg-amber-700', focus: 'focus:border-amber-400 focus:ring-amber-400', tab: 'border-amber-500 text-amber-700' },
-  indigo: { border: 'border-indigo-400', bg: 'bg-indigo-50', text: 'text-indigo-700', badge: 'bg-indigo-200 text-indigo-700', button: 'bg-indigo-600 hover:bg-indigo-700', focus: 'focus:border-indigo-400 focus:ring-indigo-400', tab: 'border-indigo-500 text-indigo-700' },
+  blue: { border: 'border-blue-400', bg: 'bg-blue-50', text: 'text-blue-700', badge: 'bg-blue-200 text-blue-700', button: 'bg-blue-600 hover:bg-blue-700', focus: 'focus:border-blue-400 focus:ring-blue-400', tab: 'border-blue-500 text-blue-700' },
 };
 
 const TicketConversationModal = ({

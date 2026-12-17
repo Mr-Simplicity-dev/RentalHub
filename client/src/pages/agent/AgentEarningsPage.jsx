@@ -7,7 +7,7 @@ import { paymentService } from '../../services/paymentService';
 import { useTranslation } from 'react-i18next';
 import Loader from '../../components/common/Loader';
 
-const EarningCard = ({ icon: Icon, label, amount, color = 'indigo' }) => (
+const EarningCard = ({ icon: Icon, label, amount, color = 'blue' }) => (
   <div className="rounded-2xl border bg-white p-6 shadow-sm">
     <div className="flex items-center justify-between">
       <div>

@@ -117,7 +117,7 @@ const TenancyWorkflowPanel = ({ title = 'Tenancy Refund and Grace Requests' }) =
     <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-indigo-700">
+          <div className="flex items-center gap-2 text-blue-700">
             <FaClock />
             <h2 className="text-lg font-bold text-slate-900">{title}</h2>
           </div>
@@ -135,7 +135,7 @@ const TenancyWorkflowPanel = ({ title = 'Tenancy Refund and Grace Requests' }) =
         </button>
       </div>
 
-      <div className="mb-4 rounded-lg border border-indigo-100 bg-indigo-50 px-4 py-3 text-sm text-indigo-800">
+      <div className="mb-4 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800">
         Pending hierarchy enablement: <strong>{totalPending}</strong>
       </div>
 
@@ -253,7 +253,7 @@ const WorkflowCard = ({
       rows={2}
       value={note}
       onChange={(event) => onNoteChange(event.target.value)}
-      className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+      className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
       placeholder="Optional admin/support note..."
     />
 

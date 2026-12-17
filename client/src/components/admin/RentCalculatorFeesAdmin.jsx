@@ -230,9 +230,9 @@ export default function RentCalculatorFeesAdmin() {
   return (
     <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-violet-50 to-indigo-50">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-blue-50 to-blue-50">
         <div className="flex items-center gap-3">
-          <FaCalculator className="text-violet-500 text-xl" />
+          <FaCalculator className="text-blue-500 text-xl" />
           <div>
             <h2 className="text-lg font-bold text-gray-800">Rent Calculator Fees</h2>
             {scopeLabel && <p className="text-xs text-gray-500">{scopeLabel}</p>}
@@ -240,7 +240,7 @@ export default function RentCalculatorFeesAdmin() {
         </div>
         <button
           onClick={openCreate}
-          className="flex items-center gap-2 bg-violet-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-violet-700 transition-colors"
+          className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
         >
           <FaPlus className="text-xs" />
           {scope?.level === 'global' ? 'Add / Edit Fee' : 'Set rates'}
@@ -251,7 +251,7 @@ export default function RentCalculatorFeesAdmin() {
       <div className="p-6">
         {loading ? (
           <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-violet-600 mx-auto" />
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto" />
             <p className="text-gray-500 mt-3 text-sm">Loading calculator fees…</p>
           </div>
         ) : fees.length === 0 ? (
@@ -287,7 +287,7 @@ export default function RentCalculatorFeesAdmin() {
                       <td className="py-3 px-2">
                         <p className="font-medium text-gray-800">{rowScopeLabel(fee)}</p>
                         {fee.is_default && (
-                          <span className="text-[11px] text-violet-600 bg-violet-50 px-2 py-0.5 rounded-full font-semibold">Fallback</span>
+                          <span className="text-[11px] text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full font-semibold">Fallback</span>
                         )}
                       </td>
                       <td className="py-3 px-2 text-right font-semibold text-gray-800">{pct(fee.agent_fee_pct)}</td>
@@ -300,7 +300,7 @@ export default function RentCalculatorFeesAdmin() {
                           <button
                             onClick={() => openEdit(fee)}
                             disabled={!editable}
-                            className="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                            className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                             title={editable ? 'Edit' : 'Outside your scope'}
                           >
                             <FaEdit className="text-sm" />
@@ -330,7 +330,7 @@ export default function RentCalculatorFeesAdmin() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b">
               <div className="flex items-center gap-3">
-                <FaEdit className="text-violet-500 text-xl" />
+                <FaEdit className="text-blue-500 text-xl" />
                 <h3 className="text-lg font-bold text-gray-800">
                   {editId ? 'Edit Calculator Fees' : 'Configure Calculator Fees'}
                 </h3>
@@ -385,7 +385,7 @@ export default function RentCalculatorFeesAdmin() {
               )}
 
               {creatingOwnLgaRow && (
-                <div className="bg-violet-50 border border-violet-100 rounded-lg px-4 py-3 text-sm text-violet-700 flex items-center gap-2">
+                <div className="bg-blue-50 border border-blue-100 rounded-lg px-4 py-3 text-sm text-blue-700 flex items-center gap-2">
                   <FaMapMarkerAlt className="shrink-0" />
                   Rates below will apply to your LGA: <strong>{scope?.assigned_lga}</strong>, {scope?.assigned_state}
                 </div>
@@ -436,7 +436,7 @@ export default function RentCalculatorFeesAdmin() {
               <div className="flex gap-3 pt-2">
                 <button type="button" onClick={closeForm} className="btn w-full" disabled={submitting}>Cancel</button>
                 <button type="submit" disabled={submitting}
-                  className="btn bg-violet-600 text-white w-full hover:bg-violet-700 disabled:opacity-50 flex items-center justify-center gap-2">
+                  className="btn bg-blue-600 text-white w-full hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center gap-2">
                   {submitting ? <><FaSpinner className="animate-spin" /> Saving…</> : <><FaSave /> Save Rates</>}
                 </button>
               </div>

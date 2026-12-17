@@ -58,7 +58,7 @@ const ModerationOverview = ({
             Fraud Alerts
           </p>
 
-          <p className="text-3xl font-semibold text-purple-600">
+          <p className="text-3xl font-semibold text-emerald-600">
             {fraudAlerts.length}
           </p>
 

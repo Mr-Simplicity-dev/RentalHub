@@ -40,7 +40,7 @@ export default function ListingAssistanceQueue() {
   };
 
   return (
-    <section aria-labelledby="listing-assistance-heading" className="space-y-4 rounded-2xl border border-indigo-100 bg-indigo-50/60 p-5">
+    <section aria-labelledby="listing-assistance-heading" className="space-y-4 rounded-2xl border border-blue-100 bg-blue-50/60 p-5">
       <div>
         <h2 id="listing-assistance-heading" className="text-xl font-semibold text-gray-900">Free listing-assistance requests</h2>
         <p className="mt-1 text-sm text-gray-600">

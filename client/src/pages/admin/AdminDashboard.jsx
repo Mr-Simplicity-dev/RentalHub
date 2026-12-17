@@ -160,13 +160,13 @@ const AdminDashboard = () => {
         )}
 
         {isZonalAdmin && scope.assignedZone && (
-          <div className="mb-6 rounded-lg border border-indigo-200 bg-indigo-50 p-4 text-center">
-            <p className="text-sm font-semibold text-indigo-900">Your Jurisdiction</p>
-            <p className="mt-1 text-lg font-bold text-indigo-800">{scope.assignedZone}</p>
-            <p className="mt-1 text-xs text-indigo-700">{(scope.states || []).join(', ')}</p>
+          <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-center">
+            <p className="text-sm font-semibold text-blue-900">Your Jurisdiction</p>
+            <p className="mt-1 text-lg font-bold text-blue-800">{scope.assignedZone}</p>
+            <p className="mt-1 text-xs text-blue-700">{(scope.states || []).join(', ')}</p>
             <Link
               to="/admin/zonal-support-dashboard"
-              className="mt-3 inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="mt-3 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
             >
               Open Support Desk
             </Link>
@@ -243,7 +243,7 @@ const AdminDashboard = () => {
           <StatCard
             title="Applications"
             value={stats.applications}
-            icon={<FaFileAlt className="text-purple-500" />}
+            icon={<FaFileAlt className="text-emerald-500" />}
             className="admin-disputes-section"
           />
           <StatCard
@@ -285,7 +285,7 @@ const AdminDashboard = () => {
           <QuickCard
             title="Agent Management"
             href="/admin/agents"
-            icon={<FaUserShield className="text-indigo-500" />}
+            icon={<FaUserShield className="text-blue-500" />}
           />
           <QuickCard
             title="Compliance"

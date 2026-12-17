@@ -111,7 +111,7 @@ const SeoDashboard = () => {
   const statCards = [
     { label: t('seo_dashboard.stat_state_pages'), value: summary.statePages, icon: FaGlobe, color: 'bg-blue-50 text-blue-600' },
     { label: t('seo_dashboard.stat_lga_pages'), value: summary.lgaPages, icon: FaMapMarkedAlt, color: 'bg-green-50 text-green-600' },
-    { label: t('seo_dashboard.stat_area_pages'), value: summary.areaPages, icon: FaHome, color: 'bg-purple-50 text-purple-600' },
+    { label: t('seo_dashboard.stat_area_pages'), value: summary.areaPages, icon: FaHome, color: 'bg-emerald-50 text-emerald-600' },
     { label: t('seo_dashboard.stat_property_pages'), value: summary.propertyPages, icon: FaFileCode, color: 'bg-orange-50 text-orange-600' },
     { label: t('seo_dashboard.stat_sitemap_urls'), value: summary.sitemapUrls, icon: FaLink, color: 'bg-teal-50 text-teal-600' },
   ];
@@ -124,7 +124,7 @@ const SeoDashboard = () => {
   const barData = [
     { label: t('seo_dashboard.chart_states'), value: summary.statePages || 0, color: 'bg-blue-500' },
     { label: t('seo_dashboard.chart_lgas'), value: summary.lgaPages || 0, color: 'bg-green-500' },
-    { label: t('seo_dashboard.chart_areas'), value: summary.areaPages || 0, color: 'bg-purple-500' },
+    { label: t('seo_dashboard.chart_areas'), value: summary.areaPages || 0, color: 'bg-blue-500' },
     { label: t('seo_dashboard.chart_properties'), value: summary.propertyPages || 0, color: 'bg-orange-500' },
   ];
 
@@ -222,9 +222,9 @@ const SeoDashboard = () => {
               <span className="font-medium text-blue-700">{t('seo_dashboard.health_lga_pages')}</span>
               <span className="text-blue-600">{summary.lgaPages}</span>
             </div>
-            <div className="flex items-center justify-between rounded-lg bg-purple-50 p-3">
-              <span className="font-medium text-purple-700">{t('seo_dashboard.health_area_pages')}</span>
-              <span className="text-purple-600">{summary.areaPages}</span>
+            <div className="flex items-center justify-between rounded-lg bg-emerald-50 p-3">
+              <span className="font-medium text-emerald-700">{t('seo_dashboard.health_area_pages')}</span>
+              <span className="text-emerald-600">{summary.areaPages}</span>
             </div>
             <div className="flex items-center justify-between rounded-lg bg-orange-50 p-3">
               <span className="font-medium text-orange-700">{t('seo_dashboard.health_property_pages')}</span>

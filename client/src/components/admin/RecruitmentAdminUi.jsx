@@ -42,7 +42,7 @@ export const PAYMENT_STATUS_STYLES = {
   paid: 'bg-emerald-100 text-emerald-700 border-emerald-200',
   pending: 'bg-amber-100 text-amber-700 border-amber-200',
   failed: 'bg-rose-100 text-rose-700 border-rose-200',
-  refunded: 'bg-fuchsia-100 text-fuchsia-700 border-fuchsia-200',
+  refunded: 'bg-emerald-100 text-emerald-700 border-emerald-200',
 };
 
 export const statusBadgeStyle = (status) =>
@@ -73,7 +73,7 @@ export function PageHeader({ eyebrow, title, description, actions }) {
   return (
     <div className="staff-hero">
       {eyebrow ? (
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300">{eyebrow}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-300">{eyebrow}</p>
       ) : null}
       <div className="mt-2 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-3xl">
@@ -89,7 +89,6 @@ export function PageHeader({ eyebrow, title, description, actions }) {
 export function MetricCard({ label, value, subtext, tone = 'slate' }) {
   const toneMap = {
     slate: 'from-slate-50 to-white border-slate-200',
-    indigo: 'from-indigo-50 to-white border-indigo-200',
     emerald: 'from-emerald-50 to-white border-emerald-200',
     amber: 'from-amber-50 to-white border-amber-200',
     rose: 'from-rose-50 to-white border-rose-200',
@@ -134,7 +133,7 @@ export function SectionTabs({ tabs, active, onChange }) {
           onClick={() => onChange(tab.value)}
           className={`min-h-11 rounded-full px-4 py-2 text-sm font-semibold motion-safe:transition ${
             active === tab.value
-              ? 'bg-indigo-700 text-white shadow-sm'
+              ? 'bg-blue-700 text-white shadow-sm'
               : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
           }`}
           type="button"
@@ -149,7 +148,7 @@ export function SectionTabs({ tabs, active, onChange }) {
 export function LoadingState({ label = 'Loading...' }) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center shadow-sm">
-      <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent" />
+      <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
       <p className="mt-4 text-sm font-medium text-slate-600">{label}</p>
     </div>
   );
@@ -189,7 +188,7 @@ export function FormInput({ label, value, onChange, type = 'text', ...props }) {
         type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+        className="block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
         {...props}
       />
     </label>
@@ -203,7 +202,7 @@ export function FormSelect({ label, value, onChange, children, ...props }) {
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+        className="block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
         {...props}
       >
         {children}
@@ -220,7 +219,7 @@ export function FormTextarea({ label, value, onChange, rows = 3, ...props }) {
         value={value}
         onChange={(event) => onChange(event.target.value)}
         rows={rows}
-        className="block w-full resize-none rounded-xl border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+        className="block w-full resize-none rounded-xl border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
         {...props}
       />
     </label>
@@ -237,7 +236,7 @@ export function FilterInput({ icon, ...props }) {
       )}
       <input
         {...props}
-        className={`block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 ${
+        className={`block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-100 ${
           icon ? 'pl-9' : ''
         }`}
       />
@@ -248,7 +247,7 @@ export function FilterInput({ icon, ...props }) {
 export function ActionButton({ children, onClick, disabled, variant = 'primary', size = 'md', icon: Icon, loading }) {
   const variantStyles = {
     primary:
-      'bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm shadow-indigo-500/20',
+      'bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-500/20',
     secondary:
       'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
     success:

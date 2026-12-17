@@ -12,10 +12,10 @@ const ACTION_COLORS = {
   create: "bg-blue-100 text-blue-700",
   update: "bg-blue-100 text-blue-700",
   edit: "bg-blue-100 text-blue-700",
-  login: "bg-purple-100 text-purple-700",
+  login: "bg-emerald-100 text-emerald-700",
   logout: "bg-gray-100 text-gray-700",
   promote: "bg-amber-100 text-amber-700",
-  feature: "bg-indigo-100 text-indigo-700",
+  feature: "bg-blue-100 text-blue-700",
   unlist: "bg-orange-100 text-orange-700",
   resolve: "bg-teal-100 text-teal-700",
   broadcast: "bg-cyan-100 text-cyan-700",
@@ -188,7 +188,7 @@ export default function AdminMonitorTab() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-            <FaUserShield className="text-indigo-500" />
+            <FaUserShield className="text-blue-500" />
             Admin Activity Monitor
           </h2>
           <p className="text-sm text-gray-500 mt-1">
@@ -233,7 +233,7 @@ export default function AdminMonitorTab() {
             placeholder="Search by name, email, action..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full rounded-lg border border-gray-200 py-2 pl-8 pr-3 text-sm focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 outline-none"
+            className="w-full rounded-lg border border-gray-200 py-2 pl-8 pr-3 text-sm focus:border-blue-300 focus:ring-2 focus:ring-blue-100 outline-none"
           />
         </div>
 
@@ -242,7 +242,7 @@ export default function AdminMonitorTab() {
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="w-full rounded-lg border border-gray-200 py-2 pl-8 pr-3 text-sm appearance-none bg-white focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 outline-none"
+            className="w-full rounded-lg border border-gray-200 py-2 pl-8 pr-3 text-sm appearance-none bg-white focus:border-blue-300 focus:ring-2 focus:ring-blue-100 outline-none"
           >
             <option value="all">All roles</option>
             {uniqueRoles.map((role) => (
@@ -256,7 +256,7 @@ export default function AdminMonitorTab() {
         <select
           value={actionFilter}
           onChange={(e) => setActionFilter(e.target.value)}
-          className="w-full rounded-lg border border-gray-200 py-2 px-3 text-sm appearance-none bg-white focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 outline-none"
+          className="w-full rounded-lg border border-gray-200 py-2 px-3 text-sm appearance-none bg-white focus:border-blue-300 focus:ring-2 focus:ring-blue-100 outline-none"
         >
           <option value="all">All actions</option>
           <option value="create">Create / Add</option>
@@ -271,7 +271,7 @@ export default function AdminMonitorTab() {
 
       {/* Stats bar */}
       <div className="flex flex-wrap gap-2 text-xs text-gray-500">
-        <span className="rounded-md bg-indigo-50 px-2.5 py-1 font-medium text-indigo-700">
+        <span className="rounded-md bg-blue-50 px-2.5 py-1 font-medium text-blue-700">
           Showing {filteredActivities.length} of {activities.length} filtered
         </span>
         <span className="rounded-md bg-gray-50 px-2.5 py-1 font-medium text-gray-600">
@@ -311,7 +311,7 @@ export default function AdminMonitorTab() {
               >
                 {/* Actor avatar */}
                 <div className="flex items-center gap-3 min-w-0 sm:w-56 shrink-0">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-xs font-bold text-white">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-blue-600 text-xs font-bold text-white">
                     {(item.actor_name || "?").charAt(0).toUpperCase()}
                   </span>
                   <div className="min-w-0">
@@ -411,7 +411,7 @@ export default function AdminMonitorTab() {
 
                   {/* Role badge */}
                   <div className="mt-3 pt-3 border-t border-gray-200">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
                       <FaUserShield className="text-[10px]" />
                       {item.actor_role ? (ADMIN_ROLE_LABELS[item.actor_role] || item.actor_role) : "Unknown role"}
                     </span>

@@ -455,8 +455,8 @@ const StateAdminDashboard = ({ initialTab = 'overview' }) => {
                 {summary.total_managed_users || 0}
               </p>
             </div>
-            <div className="bg-purple-50 p-3 rounded-lg">
-              <FaUsers className="h-6 w-6 text-purple-600" />
+            <div className="bg-emerald-50 p-3 rounded-lg">
+              <FaUsers className="h-6 w-6 text-emerald-600" />
             </div>
           </div>
           <div className="mt-4">
@@ -627,11 +627,11 @@ const StateAdminDashboard = ({ initialTab = 'overview' }) => {
                           labelLine={false}
                           label={(entry) => `${entry.source}: ${formatCurrency(entry.total_amount)}`}
                           outerRadius={80}
-                          fill="#8884d8"
+                          fill="#2563eb"
                           dataKey="total_amount"
                         >
                           {dashboardData?.commissions?.filter(c => c.status === 'pending').map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'][index % 5]} />
+                            <Cell key={`cell-${index}`} fill={['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#1e40af'][index % 5]} />
                           ))}
                         </Pie>
                         <Tooltip formatter={(value) => formatCurrency(value)} />
@@ -940,7 +940,7 @@ const StateAdminDashboard = ({ initialTab = 'overview' }) => {
                         <td className="px-6 py-4 whitespace-nowrap">
                           <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
                             user.user_type === 'landlord'
-                              ? 'bg-purple-100 text-purple-800'
+                              ? 'bg-emerald-100 text-emerald-800'
                               : user.user_type === 'tenant'
                               ? 'bg-blue-100 text-blue-800'
                               : 'bg-gray-100 text-gray-800'
@@ -1106,7 +1106,7 @@ const StateAdminDashboard = ({ initialTab = 'overview' }) => {
                 </div>
                 <div className="rounded-lg border bg-white p-4 border-slate-200">
                   <p className="text-sm text-gray-600">Active Local Admins</p>
-                  <p className="mt-2 text-2xl font-bold text-purple-700">{localGovernmentOversight.summary.totalActiveLocalAdmins}</p>
+                  <p className="mt-2 text-2xl font-bold text-emerald-700">{localGovernmentOversight.summary.totalActiveLocalAdmins}</p>
                 </div>
               </div>
 

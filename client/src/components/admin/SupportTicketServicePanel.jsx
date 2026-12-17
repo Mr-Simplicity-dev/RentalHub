@@ -204,7 +204,7 @@ const SupportTicketServicePanel = ({ ticket, onTicketUpdated }) => {
         <select
           value={department}
           onChange={(e) => setDepartment(e.target.value)}
-          className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 outline-none focus:border-indigo-400"
+          className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-400"
         >
           <option value="">Choose department</option>
           {departments.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
@@ -213,12 +213,12 @@ const SupportTicketServicePanel = ({ ticket, onTicketUpdated }) => {
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Handoff note or department update"
-          className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 outline-none focus:border-indigo-400"
+          className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-400"
         />
         <button
           onClick={handleEscalate}
           disabled={saving || !department}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
         >
           <FaExchangeAlt /> Hand Off
         </button>
@@ -229,7 +229,7 @@ const SupportTicketServicePanel = ({ ticket, onTicketUpdated }) => {
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 outline-none focus:border-indigo-400"
+            className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-400"
           >
             {statusOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
           </select>

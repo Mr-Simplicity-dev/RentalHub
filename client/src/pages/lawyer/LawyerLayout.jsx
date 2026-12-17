@@ -36,13 +36,13 @@ const ROLE_CONFIG = {
   },
   zonal_lawyer: {
     homePath: '/lawyer/zonal',
-    gradient: 'from-violet-700 via-purple-600 to-fuchsia-600',
-    softPanel: 'bg-violet-50 border-violet-200 text-violet-800',
+    gradient: 'from-blue-700 via-blue-600 to-emerald-600',
+    softPanel: 'bg-blue-50 border-blue-200 text-blue-800',
   },
   super_lawyer: {
     homePath: '/lawyer/super',
-    gradient: 'from-slate-900 via-slate-800 to-indigo-900',
-    softPanel: 'bg-indigo-50 border-indigo-200 text-indigo-800',
+    gradient: 'from-slate-900 via-slate-800 to-blue-900',
+    softPanel: 'bg-blue-50 border-blue-200 text-blue-800',
   },
 };
 

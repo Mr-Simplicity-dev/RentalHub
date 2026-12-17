@@ -144,7 +144,7 @@ const shortcutCategories = [
   {
     key: "management",
     label: "Platform Management",
-    color: "indigo",
+    color: "blue",
     items: [
       { name: 'call_settings', label: 'Call Settings', detail: 'Incoming ringtones, optional greeting and caller sound' },
       { name: "overview", label: "Overview", detail: "Platform summary and key metrics" },
@@ -209,7 +209,7 @@ const shortcutCategories = [
   {
     key: "research",
     label: "Research & Governance",
-    color: "violet",
+    color: "blue",
     items: [
       { name: "survey", label: "Survey & Analysis", detail: "Onboarding questionnaires, analysis and location rules" },
       { name: "diaspora", label: "Diaspora", detail: "Review diaspora registrations and FX pricing" },
@@ -1224,20 +1224,20 @@ function SuperAdminDashboardContent() {
         <section className="super-admin-hero-section staff-hero">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-indigo-200">Platform Control</p>
+              <p className="text-xs uppercase tracking-[0.2em] text-blue-200">Platform Control</p>
               <h1 className="mt-2 text-2xl font-semibold md:text-3xl">National Admin Control Center</h1>
               <p className="mt-2 max-w-2xl text-sm text-slate-200">
                 Find approvals, reports, staff tools and platform settings.
               </p>
               <div className="mt-4 flex flex-wrap gap-2 text-xs">
-                <span className="rounded-full border border-indigo-300/40 bg-indigo-400/20 px-3 py-1 font-medium">Role: Super Admin</span>
+                <span className="rounded-full border border-blue-300/40 bg-blue-400/20 px-3 py-1 font-medium">Role: Super Admin</span>
                 <span className="rounded-full border border-emerald-300/40 bg-emerald-400/20 px-3 py-1 font-medium">Live Moderation Enabled</span>
               </div>
             </div>
 
             <div className="staff-hero-tools flex flex-wrap items-center gap-2 md:justify-end">
               <div className="w-full text-start md:text-end">
-                <p className="text-[11px] uppercase tracking-[0.16em] text-indigo-200">Withdrawable Earnings</p>
+                <p className="text-[11px] uppercase tracking-[0.16em] text-blue-200">Withdrawable Earnings</p>
                 <button
                   type="button"
                   onClick={() => {
@@ -1252,7 +1252,7 @@ function SuperAdminDashboardContent() {
                       );
                     }
                   }}
-                  className="mt-1 inline-flex items-center justify-end gap-2 text-lg font-semibold text-white hover:text-indigo-200"
+                  className="mt-1 inline-flex items-center justify-end gap-2 text-lg font-semibold text-white hover:text-blue-200"
                   title={isWithdrawableVisible ? 'Lock earnings' : 'Unlock earnings'}
                   aria-label={isWithdrawableVisible ? 'Lock withdrawable earnings' : 'Unlock withdrawable earnings'}
                 >
@@ -1265,7 +1265,7 @@ function SuperAdminDashboardContent() {
                     <FaEye className="h-4 w-4" />
                   )}
                 </button>
-                <div className="mt-1 flex flex-wrap gap-2 text-xs text-indigo-100 md:justify-end">
+                <div className="mt-1 flex flex-wrap gap-2 text-xs text-blue-100 md:justify-end">
                   {commissionPasswordStatus.has_commission_password ? (
                     <>
                       <button
@@ -1370,7 +1370,7 @@ function SuperAdminDashboardContent() {
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => pickNav(item.name)}
-                    className="flex min-h-11 w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left hover:bg-indigo-50 focus:bg-indigo-50"
+                    className="flex min-h-11 w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left hover:bg-blue-50 focus:bg-blue-50"
                   >
                     <span className="text-sm font-semibold text-slate-800">{item.label}</span>
                     {item.detail && <span className="text-xs text-slate-500">{item.detail}</span>}
@@ -1412,13 +1412,12 @@ function SuperAdminDashboardContent() {
           <div className="space-y-5">
             {shortcutCategories.map((cat) => {
               const colorMap = {
-                indigo: { dot: 'bg-indigo-500', border: 'border-indigo-300', bg: 'bg-indigo-50', text: 'text-indigo-700', activeBorder: 'border-indigo-500', activeBg: 'bg-indigo-50', activeText: 'text-indigo-900', hover: 'hover:border-indigo-300 hover:bg-indigo-50' },
+                blue: { dot: 'bg-blue-500', border: 'border-blue-300', bg: 'bg-blue-50', text: 'text-blue-700', activeBorder: 'border-blue-500', activeBg: 'bg-blue-50', activeText: 'text-blue-900', hover: 'hover:border-blue-300 hover:bg-blue-50' },
                 emerald: { dot: 'bg-emerald-500', border: 'border-emerald-300', bg: 'bg-emerald-50', text: 'text-emerald-700', activeBorder: 'border-emerald-500', activeBg: 'bg-emerald-50', activeText: 'text-emerald-900', hover: 'hover:border-emerald-300 hover:bg-emerald-50' },
                 rose: { dot: 'bg-rose-500', border: 'border-rose-300', bg: 'bg-rose-50', text: 'text-rose-700', activeBorder: 'border-rose-500', activeBg: 'bg-rose-50', activeText: 'text-rose-900', hover: 'hover:border-rose-300 hover:bg-rose-50' },
                 amber: { dot: 'bg-amber-500', border: 'border-amber-300', bg: 'bg-amber-50', text: 'text-amber-700', activeBorder: 'border-amber-500', activeBg: 'bg-amber-50', activeText: 'text-amber-900', hover: 'hover:border-amber-300 hover:bg-amber-50' },
-                violet: { dot: 'bg-violet-500', border: 'border-violet-300', bg: 'bg-violet-50', text: 'text-violet-700', activeBorder: 'border-violet-500', activeBg: 'bg-violet-50', activeText: 'text-violet-900', hover: 'hover:border-violet-300 hover:bg-violet-50' },
               };
-              const c = colorMap[cat.color] || colorMap.indigo;
+              const c = colorMap[cat.color] || colorMap.blue;
               const sectionClass = TOUR_SECTION_CLASSES[cat.key]
                 || `super-admin-${cat.key}-section`;
 
@@ -1745,7 +1744,7 @@ function SuperAdminDashboardContent() {
 
         {tab === "transportation_tracking" && (
           <div className="space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-950 p-6 rounded-2xl text-white shadow-xl">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-slate-900 via-blue-950 to-blue-950 p-6 rounded-2xl text-white shadow-xl">
               <div>
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold uppercase tracking-wider mb-2">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
@@ -1760,7 +1759,7 @@ function SuperAdminDashboardContent() {
                 <button
                   type="button"
                   onClick={() => navigate('/admin/transportation/zonal')}
-                  className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm shadow-md transition flex items-center gap-2"
+                  className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-sm shadow-md transition flex items-center gap-2"
                 >
                   6 Geopolitical Zones Portal &rarr;
                 </button>
@@ -1815,7 +1814,7 @@ function SuperAdminDashboardContent() {
             </div>
 
             <div className="px-6 py-5 space-y-4">
-              <div className="rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2 text-xs text-indigo-700">
+              <div className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-700">
                 Payout destination is verified before submission. Enter bank details exactly as registered.
               </div>
               <p className="text-sm text-gray-500">
@@ -1844,7 +1843,7 @@ function SuperAdminDashboardContent() {
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Bank *</label>
                 {banksLoading && (
-                  <p className="mb-1 text-xs text-indigo-600">Loading bank list...</p>
+                  <p className="mb-1 text-xs text-blue-600">Loading bank list...</p>
                 )}
                 {banksError && (
                   <div className="mb-2 flex items-center justify-between rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-700">
@@ -1897,7 +1896,7 @@ function SuperAdminDashboardContent() {
                     readOnly={withdrawAccountNameLoading || (personalWithdrawForm.account_name && !withdrawAccountNameError)}
                   />
                   {withdrawAccountNameLoading && (
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-indigo-500 animate-pulse">
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-blue-500 animate-pulse">
                       Verifying…
                     </span>
                   )}

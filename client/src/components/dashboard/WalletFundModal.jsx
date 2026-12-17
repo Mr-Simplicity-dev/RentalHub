@@ -226,12 +226,12 @@ export default function WalletFundModal({
                   setMethod('bank_transfer');
                 }}
                 disabled={walletAccountLoading}
-                className="w-full rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-left hover:border-indigo-400 disabled:opacity-60"
+                className="w-full rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-left hover:border-blue-400 disabled:opacity-60"
               >
-                <span className="block text-sm font-semibold text-indigo-900">
+                <span className="block text-sm font-semibold text-blue-900">
                   {walletAccountLoading ? 'Preparing your account…' : 'Pay by bank transfer'}
                 </span>
-                <span className="block text-xs text-indigo-700">
+                <span className="block text-xs text-blue-700">
                   Transfer into a dedicated account in your name — credited automatically
                 </span>
               </button>
@@ -265,7 +265,7 @@ export default function WalletFundModal({
           <button
             type="button"
             onClick={onSwitchToWithdraw}
-            className="w-full text-center text-sm text-indigo-600 hover:text-indigo-800"
+            className="w-full text-center text-sm text-blue-600 hover:text-blue-800"
           >
             {t('wallet_fund.withdraw_link', 'Need to withdraw instead? Open Withdraw Funds')}
           </button>

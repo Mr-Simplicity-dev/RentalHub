@@ -163,7 +163,7 @@ const FraudTab = ({ fraud, loadFraud }) => {
 
                   <button
                     onClick={() => openResolutionDialog(f)}
-                    className="rounded-lg bg-purple-600 px-3 py-1 text-xs text-white transition-colors hover:bg-purple-700"
+                    className="rounded-lg bg-blue-600 px-3 py-1 text-xs text-white transition-colors hover:bg-blue-700"
                   >
                     Resolve
                   </button>
@@ -248,7 +248,7 @@ const FraudTab = ({ fraud, loadFraud }) => {
               type="button"
               onClick={resolveFraud}
               disabled={resolutionDialog.loading}
-              className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-700 disabled:opacity-60"
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
             >
               {resolutionDialog.loading ? "Resolving..." : "Confirm"}
             </button>

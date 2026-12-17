@@ -165,7 +165,7 @@ const AdminAgentManagement = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-700 p-6 text-white shadow-lg">
+      <div className="rounded-2xl bg-gradient-to-r from-blue-600 to-blue-700 p-6 text-white shadow-lg">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold">Agent Assignments</h1>
@@ -192,7 +192,7 @@ const AdminAgentManagement = () => {
             onClick={() => setFilters({ ...filters, status })}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
               filters.status === status
-                ? 'bg-indigo-600 text-white'
+                ? 'bg-blue-600 text-white'
                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
             }`}
           >
@@ -213,8 +213,8 @@ const AdminAgentManagement = () => {
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-3">
-                    <div className="rounded-lg bg-purple-100 p-3">
-                      <FaUser className="text-purple-600" />
+                    <div className="rounded-lg bg-emerald-100 p-3">
+                      <FaUser className="text-emerald-600" />
                     </div>
                     <div>
                       <h3 className="font-semibold text-gray-900">{assignment.agent_name}</h3>
@@ -250,21 +250,21 @@ const AdminAgentManagement = () => {
                   </div>
 
                   {assignment.latest_operation && (
-                    <div className="mt-4 rounded-lg border border-indigo-100 bg-indigo-50 p-3">
+                    <div className="mt-4 rounded-lg border border-blue-100 bg-blue-50 p-3">
                       <div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
                           {formatOperation(assignment.latest_operation.event_type)}
                         </p>
-                        <p className="text-xs text-indigo-500">
+                        <p className="text-xs text-blue-500">
                           {assignment.latest_operation.created_at
                             ? new Date(assignment.latest_operation.created_at).toLocaleString()
                             : 'N/A'}
                         </p>
                       </div>
-                      <p className="mt-1 text-sm text-indigo-900">
+                      <p className="mt-1 text-sm text-blue-900">
                         {assignment.latest_operation.note || 'No note recorded'}
                       </p>
-                      <p className="mt-1 text-xs text-indigo-600">
+                      <p className="mt-1 text-xs text-blue-600">
                         By {assignment.latest_operation.actor_name || 'System'}
                       </p>
                     </div>
@@ -391,7 +391,7 @@ const AdminAgentManagement = () => {
               value={assignmentAction.note}
               onChange={(e) => setAssignmentAction((prev) => ({ ...prev, note: e.target.value, error: '' }))}
               rows={4}
-              className="mt-2 w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              className="mt-2 w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
               placeholder="Explain why this assignment is being changed..."
             />
             {assignmentAction.error && (

@@ -238,7 +238,7 @@ const StateSupportAdminDashboard = () => {
               <button
                 type="button"
                 onClick={loadQueue}
-                className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
+                className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
               >
                 Refresh Workspace
               </button>
@@ -269,7 +269,7 @@ const StateSupportAdminDashboard = () => {
             to={tab.to}
             className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
               activeTab === tab.key
-                ? 'bg-indigo-600 text-white'
+                ? 'bg-blue-600 text-white'
                 : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
             }`}
           >
@@ -500,7 +500,7 @@ const StateSupportAdminDashboard = () => {
           onAssign={(t) => handleTicketAction('assign_me', t)}
           onEscalate={(t) => handleTicketAction('escalate', t)}
           onResolve={(t) => handleTicketAction('resolve', t)}
-          accentColor="indigo"
+          accentColor="blue"
         />
       )}
 

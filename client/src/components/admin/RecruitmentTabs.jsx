@@ -152,7 +152,7 @@ export function RecruitmentOverviewTab({ analytics, cycles, roles, locations, ac
         <MetricCard
           label="Total Applicants"
           value={analytics?.total_applicants || 0}
-          tone="indigo"
+          tone="blue"
         />
         <MetricCard
           label="Fees Collected"
@@ -186,7 +186,7 @@ export function RecruitmentOverviewTab({ analytics, cycles, roles, locations, ac
                   className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-4 py-3"
                 >
                   <p className="text-sm font-medium text-slate-700 capitalize">{item.label}</p>
-                  <p className="text-lg font-bold text-indigo-700">{item.value}</p>
+                  <p className="text-lg font-bold text-blue-700">{item.value}</p>
                 </div>
               ))}
             </div>
@@ -428,7 +428,7 @@ export function RecruitmentCyclesTab({ cycles, onRefresh }) {
             {cycles.map((cycle) => (
               <div key={cycle.id}>
                 {editing?.id === cycle.id ? (
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 space-y-3">
+                  <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 space-y-3">
                     <FormInput
                       label="Title"
                       value={editForm.title}
@@ -488,7 +488,7 @@ export function RecruitmentCyclesTab({ cycles, onRefresh }) {
                                                 <button
                           type="button"
                           onClick={() => beginEdit(cycle)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-indigo-100 hover:text-indigo-600 transition-colors"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-blue-100 hover:text-blue-600 transition-colors"
                           title="Edit cycle"
                         >
                           <FaEdit className="text-xs" />
@@ -1138,7 +1138,7 @@ export function RecruitmentApplicantsTab({ roles, onRefreshCore }) {
           name="role_id"
           value={filters.role_id}
           onChange={(e) => handleFilterChange(e.target.name, e.target.value)}
-          className="block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+          className="block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
         >
           <option value="">All roles</option>
           {roles.map((role) => (
@@ -1149,7 +1149,7 @@ export function RecruitmentApplicantsTab({ roles, onRefreshCore }) {
           name="status"
           value={filters.status}
           onChange={(e) => handleFilterChange(e.target.name, e.target.value)}
-          className="block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+          className="block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
         >
           {statusOptions.map((item) => (
             <option key={item || "all"} value={item}>
@@ -1161,7 +1161,7 @@ export function RecruitmentApplicantsTab({ roles, onRefreshCore }) {
           name="payment_status"
           value={filters.payment_status}
           onChange={(e) => handleFilterChange(e.target.name, e.target.value)}
-          className="block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+          className="block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
         >
           {paymentOptions.map((item) => (
             <option key={item || "all"} value={item}>
@@ -1465,7 +1465,7 @@ export function RecruitmentApplicantsTab({ roles, onRefreshCore }) {
                 ) : detailModal.applicant?.operations?.length ? (
                   <div className="mt-3 max-h-80 space-y-3 overflow-y-auto">
                     {detailModal.applicant.operations.map((operation) => (
-                      <div key={operation.id} className="border-l-2 border-indigo-200 pl-3">
+                      <div key={operation.id} className="border-l-2 border-blue-200 pl-3">
                         <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
                           <p className="text-sm font-semibold capitalize text-slate-900">
                             {String(operation.event_type || '').replace(/_/g, ' ')}
@@ -1705,9 +1705,9 @@ export function RecruitmentInterviewTab({ cycles, roles, onRefreshCore }) {
         }
       >
         <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-3 text-center">
-            <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Shortlisted</p>
-            <p className="mt-1 text-2xl font-bold text-indigo-900">{pagination.total || 0}</p>
+          <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-center">
+            <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">Shortlisted</p>
+            <p className="mt-1 text-2xl font-bold text-blue-900">{pagination.total || 0}</p>
           </div>
           <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-center">
             <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">With Interview Date</p>
@@ -1854,7 +1854,7 @@ export function RecruitmentInterviewTab({ cycles, roles, onRefreshCore }) {
                     >
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
+                          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
                             Recorded {formatDateTime(recording.created_at)}
                           </span>
                           {recording.recording_duration != null && (
@@ -1927,7 +1927,7 @@ export function RecruitmentInterviewTab({ cycles, roles, onRefreshCore }) {
             name="role_id"
             value={filters.role_id}
             onChange={(e) => handleFilterChange(e.target.name, e.target.value)}
-            className="block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+            className="block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
           >
             <option value="">All roles</option>
             {roles.map((role) => (
@@ -1938,7 +1938,7 @@ export function RecruitmentInterviewTab({ cycles, roles, onRefreshCore }) {
             name="status"
             value={filters.status}
             onChange={(e) => handleFilterChange(e.target.name, e.target.value)}
-            className="block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+            className="block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
           >
             {statusOptions.map((item) => (
               <option key={item || "all"} value={item}>
@@ -1986,7 +1986,7 @@ export function RecruitmentInterviewTab({ cycles, roles, onRefreshCore }) {
                     </p>
                     <p className="mt-1 text-xs text-slate-400 font-mono">{applicant.reference_number}</p>
                     {applicant.interview_date && (
-                      <p className="mt-1 text-xs font-semibold text-indigo-700">
+                      <p className="mt-1 text-xs font-semibold text-blue-700">
                         Interview: {formatDateTime(applicant.interview_date)}
                       </p>
                     )}
@@ -1998,7 +1998,7 @@ export function RecruitmentInterviewTab({ cycles, roles, onRefreshCore }) {
                       </p>
                     )}
                     {applicant.interview_started_at && !applicant.interview_completed && !applicant.interview_abandoned_at && (
-                      <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
+                      <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
                         <FaVideo className="text-[10px]" />
                         Active session{applicant.interview_session_expires_at ? ` · expires ${formatDateTime(applicant.interview_session_expires_at)}` : ''}
                       </p>

@@ -538,13 +538,13 @@ export default function CommissionWithdrawalBanner({
       )}
       {/* Banner */}
       <div
-        className={`rounded-lg border border-indigo-200 bg-gradient-to-r from-indigo-50 to-purple-50 px-4 py-3 ${className}`}
+        className={`rounded-lg border border-blue-200 bg-gradient-to-r from-blue-50 to-emerald-50 px-4 py-3 ${className}`}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex-shrink-0">
               <svg
-                className="h-8 w-8 text-indigo-500"
+                className="h-8 w-8 text-blue-500"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -558,10 +558,10 @@ export default function CommissionWithdrawalBanner({
               </svg>
             </div>
             <div>
-              <p className="text-sm font-semibold text-indigo-900">
+              <p className="text-sm font-semibold text-blue-900">
                 Commission Withdrawal
               </p>
-              <p className="text-xs text-indigo-700">
+              <p className="text-xs text-blue-700">
                 Your withdrawable commission balance is{" "}
                 <button
                   type="button"
@@ -574,26 +574,26 @@ export default function CommissionWithdrawalBanner({
                       );
                     }
                   }}
-                  className="font-bold underline hover:text-indigo-900"
+                  className="font-bold underline hover:text-blue-900"
                 >
                   {isWithdrawableVisible
                     ? formatCurrency(withdrawableSnapshot.withdrawable_amount)
                     : "*****"}
                 </button>
                 {!isWithdrawableVisible && (
-                  <span className="ml-1 text-xs text-indigo-500">
+                  <span className="ml-1 text-xs text-blue-500">
                     {commissionPasswordStatus.has_commission_password
                       ? "(click to unlock)"
                       : "(set password to unlock)"}
                   </span>
                 )}
               </p>
-              <p className="mt-1 flex flex-wrap gap-2 text-[11px] text-indigo-700">
+              <p className="mt-1 flex flex-wrap gap-2 text-[11px] text-blue-700">
                 {commissionPasswordStatus.has_commission_password ? (
                   <>
                     <button
                       type="button"
-                      className="underline hover:text-indigo-900"
+                      className="underline hover:text-blue-900"
                       onClick={() => openCommissionPasswordDialog("change")}
                     >
                       Change commission password
@@ -601,7 +601,7 @@ export default function CommissionWithdrawalBanner({
                     <span aria-hidden="true">|</span>
                     <button
                       type="button"
-                      className="underline hover:text-indigo-900"
+                      className="underline hover:text-blue-900"
                       onClick={() => openCommissionPasswordDialog("reset")}
                     >
                       Forgot password?
@@ -610,7 +610,7 @@ export default function CommissionWithdrawalBanner({
                 ) : (
                   <button
                     type="button"
-                    className="underline hover:text-indigo-900"
+                    className="underline hover:text-blue-900"
                     onClick={() => openCommissionPasswordDialog("setup")}
                   >
                     Set commission password
@@ -624,7 +624,7 @@ export default function CommissionWithdrawalBanner({
               <button
                 type="button"
                 onClick={() => setShowPersonalWithdrawDialog(true)}
-                className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
+                className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
               >
                 Withdraw Now
               </button>
@@ -643,7 +643,7 @@ export default function CommissionWithdrawalBanner({
                   );
                 }
               }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-indigo-300 bg-white px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+              className="inline-flex items-center gap-1.5 rounded-md border border-blue-300 bg-white px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100"
               title={isWithdrawableVisible ? "Lock balance" : "Unlock balance"}
               aria-label={isWithdrawableVisible ? "Lock commission balance" : "Unlock commission balance"}
             >
@@ -699,7 +699,7 @@ export default function CommissionWithdrawalBanner({
             </div>
 
             <div className="space-y-4 px-6 py-5">
-              <div className="rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2 text-xs text-indigo-700">
+              <div className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-700">
                 Payout destination is verified before submission. Enter bank
                 details exactly as registered.
               </div>
@@ -739,7 +739,7 @@ export default function CommissionWithdrawalBanner({
                   Bank *
                 </label>
                 {banksLoading && (
-                  <p className="mb-1 text-xs text-indigo-600">
+                  <p className="mb-1 text-xs text-blue-600">
                     Loading bank list...
                   </p>
                 )}
@@ -813,7 +813,7 @@ export default function CommissionWithdrawalBanner({
                     }
                   />
                   {withdrawAccountNameLoading && (
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 animate-pulse text-xs text-indigo-500">
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 animate-pulse text-xs text-blue-500">
                       Verifying…
                     </span>
                   )}

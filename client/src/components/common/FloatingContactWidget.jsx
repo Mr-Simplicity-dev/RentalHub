@@ -49,33 +49,33 @@ const ChatBubble = ({ msg, isOwn, onRetry }) => {
   const readAt = msg.read_at ? new Date(msg.read_at) : null;
   return (
     <div className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}>
-      <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${isOwn ? 'bg-indigo-600 text-white rounded-br-md' : 'bg-slate-100 dark:bg-gray-700 text-slate-800 rounded-bl-md'}`}>
+      <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${isOwn ? 'bg-blue-600 text-white rounded-br-md' : 'bg-slate-100 dark:bg-gray-700 text-slate-800 rounded-bl-md'}`}>
         {!isOwn && msg.author_name && (
-          <p className="mb-0.5 text-[10px] font-semibold text-indigo-600">{msg.author_name}</p>
+          <p className="mb-0.5 text-[10px] font-semibold text-blue-600">{msg.author_name}</p>
         )}
         {msg.message && <p className="whitespace-pre-wrap leading-relaxed">{msg.message}</p>}
         {isAudio ? (
-          <div className={`mt-1.5 rounded-lg p-1 ${isOwn ? 'bg-indigo-500' : 'bg-slate-200'}`}>
+          <div className={`mt-1.5 rounded-lg p-1 ${isOwn ? 'bg-blue-500' : 'bg-slate-200'}`}>
             <audio controls className="w-full h-9" src={msg.attachment_url} preload="none">
               Your browser does not support audio playback.
             </audio>
           </div>
         ) : msg.attachment_url ? (
-          <a href={msg.attachment_url} target="_blank" rel="noopener noreferrer" className={`mt-1.5 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium ${isOwn ? 'bg-indigo-500 text-white' : 'bg-slate-200 text-slate-700 dark:text-gray-200'} hover:underline`}>
+          <a href={msg.attachment_url} target="_blank" rel="noopener noreferrer" className={`mt-1.5 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium ${isOwn ? 'bg-blue-500 text-white' : 'bg-slate-200 text-slate-700 dark:text-gray-200'} hover:underline`}>
             <FaFile size={10} /> {msg.attachment_name || 'Attachment'}
           </a>
         ) : null}
         <div className={`mt-0.5 flex items-center gap-1 ${isOwn ? 'justify-end' : 'justify-start'}`}>
-          <p className={`text-[10px] ${isOwn ? 'text-indigo-200' : 'text-slate-400 dark:text-gray-400'}`}>
+          <p className={`text-[10px] ${isOwn ? 'text-blue-200' : 'text-slate-400 dark:text-gray-400'}`}>
             {formatTime(new Date(msg.created_at))}
           </p>
           {isOwn && readAt && (
-            <span className="text-[9px] text-indigo-200" title={`Read ${formatTime(readAt)}`}>
+            <span className="text-[9px] text-blue-200" title={`Read ${formatTime(readAt)}`}>
               <FaCheck className="w-2.5 h-2.5" />
             </span>
           )}
           {isOwn && msg._temp && !msg._failed && (
-            <span className="text-[10px] text-indigo-200 italic">Sending...</span>
+            <span className="text-[10px] text-blue-200 italic">Sending...</span>
           )}
           {isOwn && msg._failed && (
             <button onClick={() => onRetry?.(msg)} className="ml-1 text-[10px] text-red-300 hover:text-red-200 underline max-sm:min-h-11 max-sm:min-w-11">
@@ -766,7 +766,7 @@ const FloatingContactWidget = () => {
 
   // ── Render ──
   const renderHeader = () => (
-    <div className="flex items-center justify-between bg-gradient-to-r from-indigo-600 to-indigo-700 px-4 py-3 text-white">
+    <div className="flex items-center justify-between bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-3 text-white">
       <div className="flex items-center gap-2">
         {view !== 'assistant' && view !== 'success' && (
           <button onClick={() => { setView('assistant'); setActiveTicket(null); setConversation([]); setContactConv([]); setViewingContactTicket(null); }} className="text-white/80 hover:text-white p-0.5 max-sm:min-h-11 max-sm:min-w-11" aria-label={t('messages.widget.back', 'Back')}>
@@ -776,7 +776,7 @@ const FloatingContactWidget = () => {
         <FaHeadset size={16} />
         <div>
           <p className="text-sm font-semibold">{t('messages.widget.support_title', 'Amana RentalHub NGSupport')}</p>
-          <p className="text-[10px] text-indigo-200">{t('messages.widget.assistant_first', 'Guided help first. A person when you need one.')}</p>
+          <p className="text-[10px] text-blue-200">{t('messages.widget.assistant_first', 'Guided help first. A person when you need one.')}</p>
         </div>
       </div>
       <button onClick={handleClose} className="text-white/80 hover:text-white p-1 min-h-11 min-w-11" aria-label={t('messages.widget.close', 'Close')}><FaTimes /></button>
@@ -802,7 +802,7 @@ const FloatingContactWidget = () => {
         </AnimatePresence>
         <button
           onClick={() => { setOpen((p) => !p); setShowGreeting(false); }}
-          className={`tour-support-widget flex items-center justify-center w-14 h-14 rounded-full bg-indigo-600 text-white shadow-lg hover:bg-indigo-700 transition-all duration-300 hover:scale-110 hover:shadow-xl active:scale-95 ${''}`}
+          className={`tour-support-widget flex items-center justify-center w-14 h-14 rounded-full bg-blue-600 text-white shadow-lg hover:bg-blue-700 transition-all duration-300 hover:scale-110 hover:shadow-xl active:scale-95 ${''}`}
           aria-label={t('messages.widget.contact_support', 'Contact support')}
         >
           {unreadCount > 0 && !open && (
@@ -845,13 +845,13 @@ const FloatingContactWidget = () => {
                   <div>
                     <label className="block text-xs font-medium text-slate-600 dark:text-gray-300 mb-1">{t('messages.widget.name', 'Name')} *</label>
                     <input type="text" value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                      className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-200"
+                      className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-200"
                       placeholder={t('messages.widget.your_name', 'Your name')} />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-slate-600 dark:text-gray-300 mb-1">{t('messages.widget.email', 'Email')} *</label>
                     <input type="email" value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-                      className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-200"
+                      className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-200"
                       placeholder="you@example.com" />
                   </div>
                 </div>
@@ -859,7 +859,7 @@ const FloatingContactWidget = () => {
                 <div>
                   <label className="block text-xs font-medium text-slate-600 dark:text-gray-300 mb-1">{t('messages.widget.state', 'State')} *</label>
                   <select value={form.state} onChange={(e) => setForm((p) => ({ ...p, state: e.target.value, lga: '' }))}
-                    className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-indigo-500">
+                    className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-blue-500">
                     <option value="">{t('messages.widget.select_state', 'Select state')}</option>
                     {states.map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>
@@ -868,7 +868,7 @@ const FloatingContactWidget = () => {
                   <div>
                     <label className="block text-xs font-medium text-slate-600 dark:text-gray-300 mb-1">LGA</label>
                     <select value={form.lga} onChange={(e) => setForm((p) => ({ ...p, lga: e.target.value }))}
-                      className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-indigo-500">
+                      className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-blue-500">
                       <option value="">{t('messages.widget.select_lga', 'Select LGA')}</option>
                       {lgas.map((l) => <option key={l} value={l}>{l}</option>)}
                     </select>
@@ -877,13 +877,13 @@ const FloatingContactWidget = () => {
                 <div>
                   <label className="block text-xs font-medium text-slate-600 dark:text-gray-300 mb-1">{t('messages.widget.subject', 'Subject')}</label>
                   <input type="text" value={form.subject} onChange={(e) => setForm((p) => ({ ...p, subject: e.target.value }))}
-                    className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                    className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-blue-500"
                     placeholder={t('messages.widget.how_can_we_help', 'How can we help?')} />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-600 dark:text-gray-300 mb-1">{t('messages.widget.priority', 'Priority')}</label>
                   <select value={form.priority} onChange={(e) => setForm((p) => ({ ...p, priority: e.target.value }))}
-                    className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-indigo-500">
+                    className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-blue-500">
                     <option value="medium">{t('messages.widget.medium', 'Medium')}</option>
                     <option value="low">{t('messages.widget.low', 'Low')}</option>
                     <option value="high">{t('messages.widget.high', 'High')}</option>
@@ -893,17 +893,17 @@ const FloatingContactWidget = () => {
                 <div>
                   <label className="block text-xs font-medium text-slate-600 dark:text-gray-300 mb-1">{t('messages.widget.message', 'Message')} *</label>
                   <textarea value={form.message} onChange={(e) => setForm((p) => ({ ...p, message: e.target.value }))} rows={3}
-                    className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-indigo-500 resize-none"
+                    className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-blue-500 resize-none"
                     placeholder={t('messages.widget.tell_us_more', 'Tell us more...')} />
                 </div>
                 <LanguageSkillsField preference value={form.preferred_language||''} onChange={preferred_language=>setForm(old=>({...old,preferred_language}))}/>
                 {error && <p className="text-xs text-red-600">{error}</p>}
                 <button type="submit" disabled={sending}
-                  className="flex items-center justify-center gap-2 w-full bg-indigo-600 text-white rounded-lg px-4 py-2.5 text-sm font-semibold hover:bg-indigo-700 disabled:opacity-60 transition max-sm:min-h-11 max-sm:min-w-11">
+                  className="flex items-center justify-center gap-2 w-full bg-blue-600 text-white rounded-lg px-4 py-2.5 text-sm font-semibold hover:bg-blue-700 disabled:opacity-60 transition max-sm:min-h-11 max-sm:min-w-11">
                   {sending ? t('messages.widget.sending', 'Sending...') : <><FaPaperPlane className="w-3.5 h-3.5" /> {t('messages.widget.send_message', 'Send message')}</>}
                 </button>
                 <button type="button" onClick={() => { setView('check-status'); setLookupEmail(localStorage.getItem(LS_EMAIL) || ''); }}
-                  className="w-full text-center text-xs text-indigo-600 hover:underline max-sm:min-h-11 max-sm:min-w-11">
+                  className="w-full text-center text-xs text-blue-600 hover:underline max-sm:min-h-11 max-sm:min-w-11">
                   {t('messages.widget.check_status', 'Already contacted us? Check your ticket status')}
                 </button>
               </form>
@@ -917,7 +917,7 @@ const FloatingContactWidget = () => {
                   type="button"
                   onClick={handleCallSupport}
                   disabled={callingSupport || !connected}
-                  className="flex items-center justify-center gap-2 w-full border border-indigo-600 text-indigo-600 rounded-lg px-4 py-2.5 text-sm font-semibold hover:bg-indigo-50 disabled:opacity-60 transition mb-3 max-sm:min-h-11 max-sm:min-w-11"
+                  className="flex items-center justify-center gap-2 w-full border border-blue-600 text-blue-600 rounded-lg px-4 py-2.5 text-sm font-semibold hover:bg-blue-50 disabled:opacity-60 transition mb-3 max-sm:min-h-11 max-sm:min-w-11"
                 >
                   <FaPhoneAlt className="w-3.5 h-3.5" />
                   {callingSupport ? t('messages.widget.connecting_support', 'Connecting…') : t('messages.widget.call_support', 'Call support')}
@@ -936,7 +936,7 @@ const FloatingContactWidget = () => {
                   <div>
                     <label className="block text-xs font-medium text-slate-600 dark:text-gray-300 mb-1">{t('messages.widget.state', 'State')} *</label>
                     <select value={form.state} onChange={(e) => setForm((p) => ({ ...p, state: e.target.value, lga: '' }))}
-                      className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-indigo-500">
+                      className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-blue-500">
                       <option value="">{t('messages.widget.select_state', 'Select state')}</option>
                       {states.map((s) => <option key={s} value={s}>{s}</option>)}
                     </select>
@@ -945,7 +945,7 @@ const FloatingContactWidget = () => {
                     <div>
                       <label className="block text-xs font-medium text-slate-600 dark:text-gray-300 mb-1">LGA</label>
                       <select value={form.lga} onChange={(e) => setForm((p) => ({ ...p, lga: e.target.value }))}
-                        className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-indigo-500">
+                        className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-blue-500">
                         <option value="">{t('messages.widget.select_lga', 'Select LGA')}</option>
                         {lgas.map((l) => <option key={l} value={l}>{l}</option>)}
                       </select>
@@ -953,14 +953,14 @@ const FloatingContactWidget = () => {
                   )}
                   <input type="text" value={form.subject} onChange={(e) => setForm((p) => ({ ...p, subject: e.target.value }))}
                     placeholder={t('messages.widget.subject_optional', 'Subject (optional)')}
-                    className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-indigo-500" />
+                    className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-blue-500" />
                   <textarea value={form.message} onChange={(e) => setForm((p) => ({ ...p, message: e.target.value }))} rows={3}
                     placeholder={t('messages.widget.how_can_we_help', 'How can we help you?')}
-                    className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-indigo-500 resize-none" />
+                    className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-blue-500 resize-none" />
                   <div className="pt-1">
                     <label className="block text-xs font-medium text-slate-600 dark:text-gray-300 mb-1">{t('messages.widget.priority', 'Priority')}</label>
                     <select value={form.priority} onChange={(e) => setForm((p) => ({ ...p, priority: e.target.value }))}
-                      className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-indigo-500">
+                      className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-blue-500">
                       <option value="medium">{t('messages.widget.medium', 'Medium')}</option>
                       <option value="low">{t('messages.widget.low', 'Low')}</option>
                       <option value="high">{t('messages.widget.high', 'High')}</option>
@@ -987,7 +987,7 @@ const FloatingContactWidget = () => {
                     } catch (err) { setError(err.response?.data?.message || t('messages.widget.create_failed', 'Failed to create ticket')); }
                     finally { setSending(false); }
                   }} disabled={sending}
-                    className="flex items-center justify-center gap-2 w-full bg-indigo-600 text-white rounded-lg px-4 py-2.5 text-sm font-semibold hover:bg-indigo-700 disabled:opacity-60 max-sm:min-h-11 max-sm:min-w-11">
+                    className="flex items-center justify-center gap-2 w-full bg-blue-600 text-white rounded-lg px-4 py-2.5 text-sm font-semibold hover:bg-blue-700 disabled:opacity-60 max-sm:min-h-11 max-sm:min-w-11">
                     {sending ? t('messages.widget.creating', 'Creating...') : <><FaPaperPlane className="w-3.5 h-3.5" /> {t('messages.widget.start_conversation_btn', 'Start conversation')}</>}
                   </button>
                 </div>
@@ -1003,7 +1003,7 @@ const FloatingContactWidget = () => {
                 {localStorage.getItem(LS_TICKET_ID) && (
                   <p className="mt-2 text-xs text-slate-400 dark:text-gray-400">{t('messages.widget.ticket', 'Ticket')} #<span className="font-mono">{localStorage.getItem(LS_TICKET_ID)}</span></p>
                 )}
-                <button onClick={handleClose} className="mt-4 text-sm text-indigo-600 hover:underline max-sm:min-h-11 max-sm:min-w-11">{t('messages.widget.close_btn', 'Close')}</button>
+                <button onClick={handleClose} className="mt-4 text-sm text-blue-600 hover:underline max-sm:min-h-11 max-sm:min-w-11">{t('messages.widget.close_btn', 'Close')}</button>
                 {sentConfirm && (
                   <p className="mt-2 text-xs text-green-600 flex items-center gap-1"><FaCheck size={10} /> {t('messages.widget.sent', 'Sent!')}</p>
                 )}
@@ -1021,12 +1021,12 @@ const FloatingContactWidget = () => {
                 ) : tickets.length === 0 ? (
                   <div className="text-center py-4">
                     <p className="text-sm text-slate-500 dark:text-gray-400 mb-3">{t('messages.widget.no_tickets', 'No tickets yet.')}</p>
-                    <button onClick={() => setView('form')} className="text-sm text-indigo-600 hover:underline max-sm:min-h-11 max-sm:min-w-11">{t('messages.widget.start_new', 'Start a new conversation')}</button>
+                    <button onClick={() => setView('form')} className="text-sm text-blue-600 hover:underline max-sm:min-h-11 max-sm:min-w-11">{t('messages.widget.start_new', 'Start a new conversation')}</button>
                   </div>
                 ) : (
                   tickets.map((ticket) => (
                     <button key={ticket.id} onClick={() => openTicketChat(ticket)}
-                      className="w-full text-left rounded-xl border border-slate-200 p-3 hover:border-indigo-300 hover:bg-indigo-50/50 transition max-sm:min-h-11 max-sm:min-w-11">
+                      className="w-full text-left rounded-xl border border-slate-200 p-3 hover:border-blue-300 hover:bg-blue-50/50 transition max-sm:min-h-11 max-sm:min-w-11">
                       <div className="flex items-center justify-between">
                         <p className="text-sm font-medium text-slate-900 dark:text-gray-100 truncate flex-1">{ticket.subject}</p>
                         <span className={`ml-2 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${
@@ -1078,9 +1078,9 @@ const FloatingContactWidget = () => {
                 <p className="text-xs text-slate-500 dark:text-gray-400">{t('messages.widget.enter_email', 'Enter the email you used to contact us.')}</p>
                 <input type="email" value={lookupEmail} onChange={(e) => setLookupEmail(e.target.value)}
                   placeholder="your@email.com"
-                  className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-indigo-500" />
+                  className="w-full rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-blue-500" />
                 <button onClick={handleLookup} disabled={lookupLoading}
-                  className="w-full rounded-lg bg-indigo-600 text-white px-4 py-2 text-sm font-semibold hover:bg-indigo-700 disabled:opacity-60 max-sm:min-h-11 max-sm:min-w-11">
+                  className="w-full rounded-lg bg-blue-600 text-white px-4 py-2 text-sm font-semibold hover:bg-blue-700 disabled:opacity-60 max-sm:min-h-11 max-sm:min-w-11">
                   {lookupLoading ? t('messages.widget.searching', 'Searching...') : t('messages.widget.lookup', 'Check Tickets Status')}
                 </button>
                 
@@ -1091,7 +1091,7 @@ const FloatingContactWidget = () => {
                     {lookupTickets.map((ticket) => (
                       <div key={ticket.id}>
                         <button onClick={() => viewContactConversation(ticket)}
-                          className="w-full text-left rounded-xl border border-slate-200 p-3 hover:border-indigo-300 transition max-sm:min-h-11 max-sm:min-w-11">
+                          className="w-full text-left rounded-xl border border-slate-200 p-3 hover:border-blue-300 transition max-sm:min-h-11 max-sm:min-w-11">
                           <div className="flex items-center justify-between">
                             <p className="text-sm font-medium text-slate-900 dark:text-gray-100 truncate">{ticket.subject}</p>
                             <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-medium ${
@@ -1101,13 +1101,13 @@ const FloatingContactWidget = () => {
                           <p className="mt-0.5 text-[11px] text-slate-400 dark:text-gray-400">{new Date(ticket.created_at).toLocaleDateString()}</p>
                         </button>
                         {viewingContactTicket?.id === ticket.id && (
-                          <div className="mt-2 space-y-2 pl-2 border-l-2 border-indigo-300">
+                          <div className="mt-2 space-y-2 pl-2 border-l-2 border-blue-300">
                             {contactConv.length === 0 ? <p className="text-xs text-slate-400 dark:text-gray-400">{t('messages.widget.no_replies', 'No replies yet.')}</p> : (
                               contactConv.map((r) => (
-                                <div key={r.id} className={`rounded-xl px-3 py-2 text-sm ${r._failed ? 'bg-red-50 border border-red-200' : r.is_admin ? 'bg-indigo-50 border border-indigo-200' : 'bg-slate-50'}`}>
+                                <div key={r.id} className={`rounded-xl px-3 py-2 text-sm ${r._failed ? 'bg-red-50 border border-red-200' : r.is_admin ? 'bg-blue-50 border border-blue-200' : 'bg-slate-50'}`}>
                                   <div className="flex items-center justify-between gap-2">
                                     <div className="flex-1">
-                                      {r.is_admin && <p className="text-[10px] font-semibold text-indigo-600 mb-0.5">{r.author_name || 'Support'}</p>}
+                                      {r.is_admin && <p className="text-[10px] font-semibold text-blue-600 mb-0.5">{r.author_name || 'Support'}</p>}
                                       <p className="text-slate-700 dark:text-gray-200">{r.message}</p>
                                       {r.attachment_url && r.attachment_type && r.attachment_type.startsWith('audio/') ? (
                                         <div className="mt-1 rounded-lg bg-slate-200 p-1">
@@ -1139,13 +1139,13 @@ const FloatingContactWidget = () => {
                               </p>
                             )}
                             {adminTypingName && (
-                              <p className="text-[10px] text-indigo-600 italic flex items-center gap-1">
-                                <span className="inline-block h-1.5 w-1.5 rounded-full bg-indigo-500 animate-pulse" />
+                              <p className="text-[10px] text-blue-600 italic flex items-center gap-1">
+                                <span className="inline-block h-1.5 w-1.5 rounded-full bg-blue-500 animate-pulse" />
                                 {adminTypingName} {t('messages.widget.is_typing', 'is typing...')}
                               </p>
                             )}
                             {/* Reply input for anonymous contact */}
-                            <div className="mt-2 border-t border-indigo-200 pt-2">
+                            <div className="mt-2 border-t border-blue-200 pt-2">
                               {contactRecorder.isRecording && (
                                 <div className="mb-1 flex items-center gap-1 rounded bg-red-50 px-2 py-1 text-xs text-red-600">
                                   <span className="inline-block h-2 w-2 rounded-full bg-red-500 animate-pulse" />
@@ -1173,7 +1173,7 @@ const FloatingContactWidget = () => {
                                 </label>
                                 <textarea value={contactReplyText} onChange={(e) => { setContactReplyText(e.target.value); if (!guestTypingThrottleRef.current) { guestTypingThrottleRef.current = setTimeout(() => { guestTypingThrottleRef.current = null; }, 2000); guestSocketRef.current?.emit('ticket:typing'); } }}
                                   placeholder={t('messages.widget.type_reply', 'Type a reply...')} rows={1}
-                                  className="flex-1 resize-none rounded border border-slate-300 dark:border-gray-600 px-2 py-2 text-xs outline-none focus:border-indigo-400"
+                                  className="flex-1 resize-none rounded border border-slate-300 dark:border-gray-600 px-2 py-2 text-xs outline-none focus:border-blue-400"
                                   onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleContactReply(); } }} />
                                 {contactRecorder.isRecording ? (
                                   <button onClick={contactRecorder.stop}
@@ -1191,7 +1191,7 @@ const FloatingContactWidget = () => {
                                   </button>
                                 )}
                                 <button onClick={handleContactReply} disabled={(!contactReplyText.trim() && !contactReplyFile && !contactRecorder.recordedFile) || sendingContactReply}
-                                  className="flex h-[36px] w-[36px] items-center justify-center rounded bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 shrink-0 max-sm:min-h-11 max-sm:min-w-11">
+                                  className="flex h-[36px] w-[36px] items-center justify-center rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 shrink-0 max-sm:min-h-11 max-sm:min-w-11">
                                   {sendingContactReply ? <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <FaPaperPlane size={10} />}
                                 </button>
                               </div>
@@ -1205,7 +1205,7 @@ const FloatingContactWidget = () => {
                 {lookupTickets.length === 0 && !lookupLoading && lookupEmail.trim() && !error && (
                   <p className="text-xs text-slate-400 dark:text-gray-400 text-center">{t('messages.widget.no_tickets_email', 'No tickets found for this email.')}</p>
                 )}
-                <button onClick={() => setView('form')} className="w-full text-center text-xs text-indigo-600 hover:underline max-sm:min-h-11 max-sm:min-w-11">{t('messages.widget.start_new', 'Start a new conversation')}</button>
+                <button onClick={() => setView('form')} className="w-full text-center text-xs text-blue-600 hover:underline max-sm:min-h-11 max-sm:min-w-11">{t('messages.widget.start_new', 'Start a new conversation')}</button>
               </div>
             )}
           </div>
@@ -1243,7 +1243,7 @@ const FloatingContactWidget = () => {
                 ) : (
                   <textarea value={replyText} onChange={(e) => { setReplyText(e.target.value); emitTyping(); }}
                     placeholder={t('messages.widget.type_message', 'Type your message...')} rows={1}
-                    className="flex-1 resize-none rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400"
+                    className="flex-1 resize-none rounded-lg border border-slate-300 dark:border-gray-600 px-3 py-2 text-sm outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400"
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendReply(); } }} />
                 )}
                 {authRecorder.isRecording ? (
@@ -1262,7 +1262,7 @@ const FloatingContactWidget = () => {
                   </button>
                 )}
                 <button onClick={handleSendReply} disabled={(!replyText.trim() && !attachmentFile && !authRecorder.recordedFile) || sendingReply}
-                  className="flex h-[36px] w-[36px] items-center justify-center rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 shrink-0 max-sm:min-h-11 max-sm:min-w-11">
+                  className="flex h-[36px] w-[36px] items-center justify-center rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 shrink-0 max-sm:min-h-11 max-sm:min-w-11">
                   {sendingReply ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <FaPaperPlane size={12} />}
                 </button>
               </div>

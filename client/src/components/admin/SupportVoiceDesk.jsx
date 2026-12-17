@@ -461,7 +461,7 @@ const SupportVoiceDesk = ({ tickets = [], onOpenTickets }) => {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-              <FaHeadset className="text-indigo-600" size={18} />
+              <FaHeadset className="text-blue-600" size={18} />
               Voice Desk
             </h2>
             <p className="mt-1 text-sm text-slate-600">
@@ -478,7 +478,7 @@ const SupportVoiceDesk = ({ tickets = [], onOpenTickets }) => {
                   value={agentLine}
                   onChange={(e) => setAgentLine(e.target.value)}
                   aria-label="Agent line"
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-400"
                 >
                   {agentLines.map((line) => (
                     <option key={line} value={line}>{line}</option>
@@ -496,7 +496,7 @@ const SupportVoiceDesk = ({ tickets = [], onOpenTickets }) => {
               <button
                 onClick={() => goAvailable(agentLine)}
                 disabled={busy}
-                className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
               >
                 {busy ? <FaSpinner className="animate-spin" size={14} /> : <FaPhoneAlt size={14} />}
                 Go Available
@@ -519,7 +519,7 @@ const SupportVoiceDesk = ({ tickets = [], onOpenTickets }) => {
             </p>
             <button
               onClick={() => goAvailable(agentLine)}
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
             >
               <FaPhoneAlt size={14} /> Go Available
             </button>
@@ -529,13 +529,13 @@ const SupportVoiceDesk = ({ tickets = [], onOpenTickets }) => {
 
       {/* â”€â”€ Ready state â”€â”€ */}
       {available && !incomingCall && !activeCall && (
-        <div className={`rounded-xl border p-6 shadow-sm ${inQueue ? 'border-green-200 bg-green-50' : 'border-indigo-200 bg-indigo-50'}`}>
+        <div className={`rounded-xl border p-6 shadow-sm ${inQueue ? 'border-green-200 bg-green-50' : 'border-blue-200 bg-blue-50'}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               {inQueue ? (
                 <FaCheckCircle className="text-green-600" size={22} aria-hidden="true" />
               ) : (
-                <FaHeadset className="text-indigo-600" size={22} aria-hidden="true" />
+                <FaHeadset className="text-blue-600" size={22} aria-hidden="true" />
               )}
               <div>
                 <p className="text-sm font-semibold text-slate-900">
@@ -551,7 +551,7 @@ const SupportVoiceDesk = ({ tickets = [], onOpenTickets }) => {
             {!inQueue && (
               <button
                 onClick={connectToQueue}
-                className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
               >
                 <FaPhoneAlt size={14} /> Join queue line
               </button>
@@ -598,16 +598,16 @@ const SupportVoiceDesk = ({ tickets = [], onOpenTickets }) => {
       {/* â”€â”€ Incoming call card â”€â”€ */}
       {incomingCall && !activeCall && (
         <div
-          className="rounded-xl border-2 border-indigo-300 bg-white p-6 shadow-md"
+          className="rounded-xl border-2 border-blue-300 bg-white p-6 shadow-md"
           onKeyDown={handleIncomingKeyDown}
         >
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 text-blue-600">
                 <FaPhoneAlt className="animate-pulse motion-reduce:animate-none" size={20} aria-hidden="true" />
               </span>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">
+                <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
                   Incoming support call
                 </p>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -640,7 +640,7 @@ const SupportVoiceDesk = ({ tickets = [], onOpenTickets }) => {
 
       {/* â”€â”€ Active call card (queue line or bridged call) â”€â”€ */}
       {activeCall && (
-        <div className="rounded-xl border border-indigo-200 bg-white p-6 shadow-md">
+        <div className="rounded-xl border border-blue-200 bg-white p-6 shadow-md">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-green-100 text-green-600">
@@ -676,7 +676,7 @@ const SupportVoiceDesk = ({ tickets = [], onOpenTickets }) => {
                 className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 ${
                   muted
                     ? 'border-amber-300 bg-amber-50 text-amber-700 focus:ring-amber-400'
-                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus:ring-indigo-400'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus:ring-blue-400'
                 }`}
               >
                 {muted ? <FaMicrophoneSlash size={14} /> : <FaMicrophone size={14} />}
@@ -766,7 +766,7 @@ const SupportVoiceDesk = ({ tickets = [], onOpenTickets }) => {
                   value={escalateDept}
                   onChange={(e) => setEscalateDept(e.target.value)}
                   disabled={escalating || consultState !== 'idle' || departments.length === 0}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-400 disabled:opacity-50"
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:opacity-50"
                 >
                   <option value="">{departments.length === 0 ? 'No departments configured' : 'Select departmentâ€¦'}</option>
                   {departments.map((department) => (
@@ -803,7 +803,7 @@ const SupportVoiceDesk = ({ tickets = [], onOpenTickets }) => {
                       <button
                         onClick={handleRetryConsult}
                         disabled={escalating}
-                        className="inline-flex items-center gap-2 rounded-lg border border-indigo-300 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2"
+                        className="inline-flex items-center gap-2 rounded-lg border border-blue-300 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2"
                       >
                         {escalating ? <FaSpinner className="animate-spin" size={14} /> : <FaSyncAlt size={14} />}
                         Retry department
@@ -829,7 +829,7 @@ const SupportVoiceDesk = ({ tickets = [], onOpenTickets }) => {
                     rows={2}
                     maxLength={2000}
                     disabled={escalating}
-                    className="mt-1 w-full resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400 disabled:opacity-60"
+                    className="mt-1 w-full resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400 disabled:opacity-60"
                     placeholder="e.g. Caller says a rent payment went to the wrong accountâ€¦"
                   />
                 </div>
@@ -850,12 +850,12 @@ const SupportVoiceDesk = ({ tickets = [], onOpenTickets }) => {
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-              <FaClipboardList className="text-indigo-600" size={15} /> Current support queue
+              <FaClipboardList className="text-blue-600" size={15} /> Current support queue
             </h3>
             {onOpenTickets && (
               <button
                 onClick={onOpenTickets}
-                className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
+                className="text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline"
               >
                 Open ticket workspace &rarr;
               </button>
@@ -880,7 +880,7 @@ const SupportVoiceDesk = ({ tickets = [], onOpenTickets }) => {
         {/* â”€â”€ Recent calls (in-memory, see TODO) â”€â”€ */}
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-            <FaHeadset className="text-indigo-600" size={15} /> Recent calls
+            <FaHeadset className="text-blue-600" size={15} /> Recent calls
           </h3>
           {!historyLoaded ? (
             <p className="mt-3 text-sm text-slate-500">Loading recent calls...</p>

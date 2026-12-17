@@ -414,7 +414,7 @@ const SuperFinancialAdminDashboard = () => {
   }
 
     return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-100/40 p-6">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-100/40 p-6">
 <DashboardKit
           title="Super Financial Admin"
           scope="National"
@@ -487,7 +487,7 @@ const SuperFinancialAdminDashboard = () => {
               <button
                 type="button"
                 onClick={() => setShowPersonalWithdrawDialog(true)}
-                className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
+                className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
               >
                 Request Personal Withdrawal
               </button>
@@ -1066,7 +1066,7 @@ const SuperFinancialAdminDashboard = () => {
                 : 'Rejection reason'}
             </label>
             <textarea
-              className="mt-2 h-32 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="mt-2 h-32 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               placeholder={
                 withdrawalDecision.action === 'approve'
                   ? 'Note for this payout approval'

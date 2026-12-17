@@ -285,7 +285,7 @@ const AdminUserDetail = () => {
                   <button
                     type="submit"
                     disabled={assigningAgent}
-                    className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-50"
+                    className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
                   >
                     {assigningAgent ? 'Assigning Agent...' : 'Assign Agent'}
                   </button>

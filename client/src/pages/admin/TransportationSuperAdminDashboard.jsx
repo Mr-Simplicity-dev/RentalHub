@@ -202,7 +202,7 @@ export default function TransportationSuperAdminDashboard() {
   const stats = dashboard?.national_statistics || {};
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-100/40 p-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-100/40 p-6">
       <div className="mx-auto max-w-7xl">
 <DashboardKit
           title="Transportation Super Admin"
@@ -222,7 +222,7 @@ export default function TransportationSuperAdminDashboard() {
             <button
               type="button"
               onClick={() => navigate('/admin/transportation/zonal')}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 transition"
+              className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 transition"
             >
               6 Geopolitical Zones &rarr;
             </button>

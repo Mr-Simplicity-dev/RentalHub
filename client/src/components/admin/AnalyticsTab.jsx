@@ -276,7 +276,7 @@ const AnalyticsTab = ({ analytics }) => {
 
                   <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
                     <div
-                      className="bg-purple-500 h-full rounded-full transition-all duration-300"
+                      className="bg-blue-500 h-full rounded-full transition-all duration-300"
                       style={{ width: `${Math.max(pct, count > 0 ? 2 : 0)}%` }}
                     />
                   </div>

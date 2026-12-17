@@ -145,7 +145,7 @@ const AgentWithdrawalPage = () => {
     const configs = {
       pending: { icon: FaClock, bg: 'bg-amber-100', text: 'text-amber-700', label: t('agent_withdrawal.status_pending') },
       approved: { icon: FaCheck, bg: 'bg-blue-100', text: 'text-blue-700', label: t('agent_withdrawal.status_approved') },
-      processing: { icon: FaClock, bg: 'bg-purple-100', text: 'text-purple-700', label: t('agent_withdrawal.status_processing') },
+      processing: { icon: FaClock, bg: 'bg-emerald-100', text: 'text-emerald-700', label: t('agent_withdrawal.status_processing') },
       completed: { icon: FaCheck, bg: 'bg-green-100', text: 'text-green-700', label: t('agent_withdrawal.status_completed') },
       rejected: { icon: FaTimes, bg: 'bg-red-100', text: 'text-red-700', label: t('agent_withdrawal.status_rejected') },
     };
@@ -170,7 +170,7 @@ const AgentWithdrawalPage = () => {
         />
       )}
       {/* Header */}
-      <div className="rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-700 p-6 text-white shadow-lg">
+      <div className="rounded-2xl bg-gradient-to-r from-blue-600 to-blue-700 p-6 text-white shadow-lg">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold">{t('agent_withdrawal.title')}</h1>

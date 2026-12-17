@@ -440,7 +440,7 @@ const FinancialAdminDashboard = () => {
   }
 
     return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-100/40 p-6">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-100/40 p-6">
       <div className="mx-auto max-w-7xl">
         <div className="space-y-6">
 <DashboardKit
@@ -489,7 +489,7 @@ const FinancialAdminDashboard = () => {
                 <button
                   type="button"
                   onClick={() => setShowPersonalWithdrawDialog(true)}
-                  className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
+                  className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
                 >
                   Request Personal Withdrawal
                 </button>
@@ -594,8 +594,8 @@ const FinancialAdminDashboard = () => {
                   {stateAdmins?.length || 0}
                 </p>
               </div>
-              <div className="bg-purple-50 p-3 rounded-lg">
-                <FaUsers className="h-6 w-6 text-purple-600" />
+              <div className="bg-emerald-50 p-3 rounded-lg">
+                <FaUsers className="h-6 w-6 text-emerald-600" />
               </div>
             </div>
             <div className="mt-4">
@@ -686,11 +686,11 @@ const FinancialAdminDashboard = () => {
                             labelLine={false}
                             label={(entry) => `${entry.state}: ${formatCurrency(entry.total_amount)}`}
                             outerRadius={80}
-                            fill="#8884d8"
+                            fill="#2563eb"
                             dataKey="total_amount"
                           >
                             {stats?.top_states?.map((entry, index) => (
-                              <Cell key={`cell-${index}`} fill={['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'][index % 5]} />
+                              <Cell key={`cell-${index}`} fill={['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#1e40af'][index % 5]} />
                             ))}
                           </Pie>
                           <Tooltip formatter={(value) => formatCurrency(value)} />

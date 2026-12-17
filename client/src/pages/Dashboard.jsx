@@ -1305,18 +1305,18 @@ const Dashboard = () => {
       {surveyGate && surveyStatus?.chunk?.gate && (
         <div className="fixed inset-0 z-[100] overflow-y-auto bg-white" role="dialog" aria-modal="true" aria-label="Survey questions">
           <div className="mx-auto flex max-w-3xl items-center justify-between px-4 pt-4">
-            <p className="text-sm font-semibold text-indigo-900">Please answer the next {surveyStatus.chunk.remaining_in_chunk} survey question(s) to continue to your dashboard. Progress: {surveyStatus.chunk.answered_count}/{surveyStatus.chunk.total_questions}</p>
+            <p className="text-sm font-semibold text-blue-900">Please answer the next {surveyStatus.chunk.remaining_in_chunk} survey question(s) to continue to your dashboard. Progress: {surveyStatus.chunk.answered_count}/{surveyStatus.chunk.total_questions}</p>
             <div className="flex gap-3 text-sm"><a className="underline" href="/contact">Help</a><a className="underline" href="/login" onClick={() => { localStorage.removeItem('token'); }}>Log out</a></div>
           </div>
           <SurveyWizard surveyType={surveyStatus?.survey_type || 'tenant'} mode="chunk" chunkKeys={surveyStatus.chunk.next_keys} onComplete={async () => { const res = await api.get('/survey/my-status'); setSurveyStatus(res.data.data); if (!res.data.data.chunk?.gate) setSurveyGate(false); }} />
         </div>
       )}
       {!surveyGate && surveyStatus?.required && !surveyStatus.completed && !surveyDismissed && (
-        <div className="workspace-frame mb-4 flex flex-col gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" role="region" aria-label="Survey">
-          <p className="text-sm text-indigo-900">{t('dashboard.survey_reminder_body','Your answers help us improve Amana RentalHub NG.')}</p>
+        <div className="workspace-frame mb-4 flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" role="region" aria-label="Survey">
+          <p className="text-sm text-blue-900">{t('dashboard.survey_reminder_body','Your answers help us improve Amana RentalHub NG.')}</p>
           <div className="flex gap-2">
-            <button type="button" className="min-h-11 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white" onClick={() => setSurveyModalOpen(true)}>{t('dashboard.survey_continue','Continue Survey')}</button>
-            <button type="button" className="min-h-11 rounded-lg border border-indigo-300 px-4 text-sm font-semibold text-indigo-800" onClick={() => setSurveyDismissed(true)}>Later</button>
+            <button type="button" className="min-h-11 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white" onClick={() => setSurveyModalOpen(true)}>{t('dashboard.survey_continue','Continue Survey')}</button>
+            <button type="button" className="min-h-11 rounded-lg border border-blue-300 px-4 text-sm font-semibold text-blue-800" onClick={() => setSurveyDismissed(true)}>Later</button>
           </div>
         </div>
       )}
@@ -1366,19 +1366,19 @@ const Dashboard = () => {
         )}
 
         {surveyStatus?.required && surveyStatus.part_a_done && !surveyStatus.completed && (
-          <div className="mb-6 flex flex-col items-start justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3 sm:flex-row sm:items-center">
+          <div className="mb-6 flex flex-col items-start justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 sm:flex-row sm:items-center">
             <div>
-              <p className="text-sm font-semibold text-indigo-900">
+              <p className="text-sm font-semibold text-blue-900">
                 {t('dashboard.survey_reminder_title', 'Finish your Surveyresearch survey')}
               </p>
-              <p className="text-xs text-indigo-700">
+              <p className="text-xs text-blue-700">
                 {t('dashboard.survey_reminder_body', 'Your answers help us improve Amana RentalHub NG. It takes about 10 more minutes — you can finish anytime.')}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setSurveyModalOpen(true)}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 max-sm:min-h-11 max-sm:min-w-11"
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 max-sm:min-h-11 max-sm:min-w-11"
             >
               {t('dashboard.survey_continue', 'Continue Survey')}
             </button>
@@ -1566,7 +1566,7 @@ const Dashboard = () => {
                 dataTourId="stat-savings"
               />
               <StatCard
-                icon={<FaCalculator className="text-violet-500" />}
+                icon={<FaCalculator className="text-blue-500" />}
                 title="Rent Calculator"
                 value="Plan your rent"
                 onClick={() => navigate('/rent-calculator')}
@@ -1582,7 +1582,7 @@ const Dashboard = () => {
                 dataTourId="stat-refunds"
               />
               <StatCard
-                icon={<FaClock className="text-indigo-500" />}
+                icon={<FaClock className="text-blue-500" />}
                 title={t('dashboardUx.grace_requests')}
                 value={tenantGraceStatValue}
                 onClick={openGraceModal}
@@ -1622,7 +1622,7 @@ const Dashboard = () => {
                 dataTourId="stat-pending"
               />
               <StatCard
-                icon={<FaEnvelope className="text-purple-500" />}
+                icon={<FaEnvelope className="text-emerald-500" />}
                 title={t('dashboard.unread')}
                 value={stats?.unread_messages || 0}
                 onClick={() => navigate('/messages')}
@@ -1638,7 +1638,7 @@ const Dashboard = () => {
                 dataTourId="stat-refunds"
               />
               <StatCard
-                icon={<FaClock className="text-indigo-500" />}
+                icon={<FaClock className="text-blue-500" />}
                 title="Grace Requests"
                 value={landlordPendingGraceValue}
                 onClick={() => openLandlordGraceModal('enabled')}
@@ -1654,7 +1654,7 @@ const Dashboard = () => {
                 onClick={openWithdrawModal}
               />
               <StatCard
-                icon={<FaClock className="text-indigo-500" />}
+                icon={<FaClock className="text-blue-500" />}
                 title={t('dashboardUx.subscription')}
                 value={getTenantSubscriptionValue()}
                 onClick={() => navigate('/subscribe')}
@@ -1786,7 +1786,7 @@ const Dashboard = () => {
                           {Number(referralInfo.total_referrals || 0).toLocaleString()}
                         </p>
                       </div>
-                      <div className="border-l-2 border-indigo-300 pl-3">
+                      <div className="border-l-2 border-blue-300 pl-3">
                         <p className="text-xs font-medium uppercase text-gray-500">Earned</p>
                         <p className="mt-1 text-lg font-bold text-gray-900">
                           ₦{Number(referralInfo.total_earned || 0).toLocaleString()}
@@ -2352,7 +2352,7 @@ const Dashboard = () => {
                 {refundView !== 'success' && (
                   <button
                     onClick={() => setRefundView(v => v === 'history' ? 'form' : 'history')}
-                    className="text-sm text-indigo-600 hover:underline max-sm:min-h-11 max-sm:min-w-11"
+                    className="text-sm text-blue-600 hover:underline max-sm:min-h-11 max-sm:min-w-11"
                   >
                     {refundView === 'history' ? 'New Request' : 'View History'}
                   </button>
@@ -2406,7 +2406,7 @@ const Dashboard = () => {
                           <span className="text-gray-700">{new Date(rr.requested_at).toLocaleDateString()}</span>
                         </div>
                         {rr.request_category === 'early_exit_refund' && (
-                          <div className="rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2 text-xs text-indigo-700">
+                          <div className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-700">
                             <p className="font-semibold">Relocation refund</p>
                             {rr.requested_move_out_date && (
                               <p>Move-out date: {new Date(rr.requested_move_out_date).toLocaleDateString()}</p>
@@ -2497,10 +2497,10 @@ const Dashboard = () => {
                         </select>
                       </div>
                       {isEarlyExitRefundReason(refundForm.reason) && (
-                        <div className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50 p-4">
+                        <div className="space-y-4 rounded-xl border border-blue-200 bg-blue-50 p-4">
                           <div>
-                            <p className="text-sm font-semibold text-indigo-900">Relocation refund details</p>
-                            <p className="mt-1 text-xs text-indigo-700">
+                            <p className="text-sm font-semibold text-blue-900">Relocation refund details</p>
+                            <p className="mt-1 text-xs text-blue-700">
                               This request is first reviewed by the assigned LGA/state/super admin support hierarchy before your landlord can respond.
                             </p>
                           </div>
@@ -2599,7 +2599,7 @@ const Dashboard = () => {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-slate-200">
               <div className="flex items-center gap-3">
-                <FaClock className="text-indigo-500 text-2xl" />
+                <FaClock className="text-blue-500 text-2xl" />
                 <h2 className="text-lg font-bold text-gray-800">
                   {graceView === 'history' ? 'My Grace Requests' : 'Request Grace Period'}
                 </h2>
@@ -2607,7 +2607,7 @@ const Dashboard = () => {
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setGraceView(v => v === 'history' ? 'form' : 'history')}
-                  className="text-sm text-indigo-600 hover:underline max-sm:min-h-11 max-sm:min-w-11"
+                  className="text-sm text-blue-600 hover:underline max-sm:min-h-11 max-sm:min-w-11"
                 >
                   {graceView === 'history' ? 'New Request' : 'View History'}
                 </button>
@@ -2650,7 +2650,7 @@ const Dashboard = () => {
                             </p>
                           )}
                           {request.admin_note && (
-                            <p className="rounded-lg bg-indigo-50 px-3 py-2 text-xs text-indigo-700">
+                            <p className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-700">
                               <strong>Admin/support note:</strong> {request.admin_note}
                             </p>
                           )}
@@ -3126,14 +3126,14 @@ const Dashboard = () => {
                                   key={opt.value}
                                   type="button"
                                   onClick={() => setApproveForm(p => ({ ...p, refund_type: opt.value }))}
-                                  className={`p-2 border rounded-lg text-xs font-medium transition-colors ${approveForm.refund_type === opt.value ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-gray-200 text-gray-600 hover:border-indigo-300'}`}
+                                  className={`p-2 border rounded-lg text-xs font-medium transition-colors ${approveForm.refund_type === opt.value ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600 hover:border-blue-300'}`}
                                 >
                                   {opt.label}
                                 </button>
                               ))}
                             </div>
                             {approveForm.refund_type === 'full' && (
-                              <div className="bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-2 text-sm text-indigo-700">
+                              <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 text-sm text-blue-700">
                                 Full rent amount of <strong>₦{Number(rr.amount).toLocaleString()}</strong> will be refunded to the tenant's wallet.
                               </div>
                             )}
@@ -3146,7 +3146,7 @@ const Dashboard = () => {
                                       key={m}
                                       type="button"
                                       onClick={() => setApproveForm(p => ({ ...p, refund_months: m }))}
-                                      className={`px-3 py-1.5 rounded-lg text-sm border font-medium transition-colors ${Number(approveForm.refund_months) === m ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-gray-200 text-gray-600 hover:border-indigo-300'}`}
+                                      className={`px-3 py-1.5 rounded-lg text-sm border font-medium transition-colors ${Number(approveForm.refund_months) === m ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600 hover:border-blue-300'}`}
                                     >
                                       {m} {m === 1 ? 'month' : 'months'}
                                     </button>
@@ -3161,7 +3161,7 @@ const Dashboard = () => {
                                   placeholder="Or type exact months..."
                                 />
                                 {approveForm.refund_months && (
-                                  <p className="text-xs text-indigo-600">
+                                  <p className="text-xs text-blue-600">
                                     Estimated refund: <strong>₦{(Number(rr.amount) / 12 * Number(approveForm.refund_months)).toLocaleString()}</strong>
                                     <span className="text-gray-400"> (based on yearly rent ÷ 12)</span>
                                   </p>
@@ -3257,7 +3257,7 @@ const Dashboard = () => {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-slate-200">
               <div className="flex items-center gap-3">
-                <FaClock className="text-indigo-500 text-2xl" />
+                <FaClock className="text-blue-500 text-2xl" />
                 <h2 className="text-lg font-bold text-gray-800">Tenant Grace Requests</h2>
               </div>
               <div className="flex items-center gap-3">
@@ -3613,7 +3613,7 @@ const ActivityItem = ({ activity }) => {
       case 'unlock':
         return <FaCheckCircle className="text-green-500" />;
       case 'message':
-        return <FaEnvelope className="text-purple-500" />;
+        return <FaEnvelope className="text-emerald-500" />;
       case 'review':
         return <FaCheckCircle className="text-green-500" />;
       case 'dispute':
@@ -3625,7 +3625,7 @@ const ActivityItem = ({ activity }) => {
       case 'fumigation_booking':
         return <FaSprayCan className="text-emerald-500" />;
       case 'transport_booking':
-        return <FaTruck className="text-indigo-500" />;
+        return <FaTruck className="text-blue-500" />;
       default:
         return <FaCheckCircle className="text-gray-500" />;
     }

@@ -34,7 +34,7 @@ export default function WalletWithdrawModal({
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b">
           <div className="flex items-center gap-3">
-            <FaWallet className="text-indigo-500 text-2xl" />
+            <FaWallet className="text-blue-500 text-2xl" />
             <h2 className="text-lg font-bold text-gray-800">{t('wallet_withdraw.title', 'Withdraw Funds')}</h2>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
@@ -132,7 +132,7 @@ export default function WalletWithdrawModal({
                 />
                 {accountNameLoading && (
                   <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-indigo-600"></div>
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
                   </div>
                 )}
               </div>
@@ -164,7 +164,7 @@ export default function WalletWithdrawModal({
                 id="withdrawConsent"
                 checked={consentChecked}
                 onChange={(e) => setConsentChecked(e.target.checked)}
-                className="mt-0.5 w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                className="mt-0.5 w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
               />
               <label htmlFor="withdrawConsent" className="text-xs text-gray-700">
                 {t('wallet_withdraw.consent', 'I confirm that the bank account details provided above are correct and belong to me.')}

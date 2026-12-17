@@ -94,7 +94,7 @@ const paymentBadge = (status) => {
     paid: 'badge-success',
     pending: 'badge-warning',
     failed: 'badge-danger',
-    refunded: 'bg-purple-100 text-purple-700',
+    refunded: 'bg-emerald-100 text-emerald-700',
   };
   return styles[status] || 'badge bg-slate-100 text-slate-700';
 };
@@ -430,7 +430,7 @@ export default function RecruitmentAdminTab() {
       <motion.section
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-6 text-white shadow-elevated-lg"
+        className="rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-6 text-white shadow-elevated-lg"
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
@@ -449,7 +449,7 @@ export default function RecruitmentAdminTab() {
               type="button"
               onClick={() => setTriggerModal(true)}
               disabled={loading || !status.is_active}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/20 hover:from-indigo-500 hover:to-indigo-600 transition-all disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-500/20 hover:from-blue-500 hover:to-blue-600 transition-all disabled:opacity-50"
             >
               <FaVideo /> Trigger Interview
             </button>
@@ -497,7 +497,7 @@ export default function RecruitmentAdminTab() {
       >
         <MetricCard icon={<FaUsers />} label="Total Applicants" value={analytics?.total_applicants || 0} color="blue" />
         <MetricCard icon={<FaBriefcase />} label="Fees Collected" value={formatCurrency(analytics?.total_fees_collected || 0)} color="emerald" />
-        <MetricCard icon={<FaCheckCircle />} label="Interview Completed" value={analytics?.interview?.completed || 0} color="indigo" />
+        <MetricCard icon={<FaCheckCircle />} label="Interview Completed" value={analytics?.interview?.completed || 0} color="blue" />
         <MetricCard icon={<FaMapMarkerAlt />} label="Active Locations" value={activeLocations.length} color="amber" />
       </motion.section>
 
@@ -931,7 +931,7 @@ export default function RecruitmentAdminTab() {
                       <button type="button" onClick={() => updateApplicant(applicant.id, 'reject')} className="rounded-lg bg-red-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-red-700 transition-colors">
                         Reject
                       </button>
-                      <button type="button" onClick={() => setInterviewDate(applicant)} className="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-indigo-700 transition-colors">
+                      <button type="button" onClick={() => setInterviewDate(applicant)} className="rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-blue-700 transition-colors">
                         Interview
                       </button>
                       <button type="button" onClick={() => downloadBlob(`/recruitment/admin/reports/applicant/${applicant.id}`, `applicant-${applicant.id}.pdf`)} className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors">

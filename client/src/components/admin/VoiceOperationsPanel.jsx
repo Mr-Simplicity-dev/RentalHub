@@ -26,7 +26,7 @@ const STATUS_TONES = {
   failed: 'bg-red-100 text-red-700',
   'no-answer': 'bg-red-100 text-red-700',
   cancel: 'bg-slate-100 text-slate-600',
-  escalated: 'bg-violet-100 text-violet-700',
+  escalated: 'bg-blue-100 text-blue-700',
 };
 
 const formatDuration = (seconds) => {
@@ -118,7 +118,7 @@ const VoiceOperationsPanel = () => {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-              <FaHeadset className="text-indigo-600" size={18} />
+              <FaHeadset className="text-blue-600" size={18} />
               Voice Operations
             </h2>
             <p className="mt-1 text-sm text-slate-600">
@@ -152,7 +152,7 @@ const VoiceOperationsPanel = () => {
           {/* ── Agents on duty ── */}
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-              <FaHeadset className="text-indigo-600" size={15} />
+              <FaHeadset className="text-blue-600" size={15} />
               Agents on duty
             </h3>
             {duty.length === 0 ? (
@@ -174,7 +174,7 @@ const VoiceOperationsPanel = () => {
           {/* ── Call log ── */}
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-              <FaPhoneAlt className="text-indigo-600" size={15} />
+              <FaPhoneAlt className="text-blue-600" size={15} />
               Call log
             </h3>
             {calls.length === 0 ? (
@@ -236,7 +236,7 @@ const VoiceOperationsPanel = () => {
           {/* ── In-app call-room evidence ── */}
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-              <FaPhoneAlt className="text-indigo-600" size={15} />
+              <FaPhoneAlt className="text-blue-600" size={15} />
               Call-room evidence log
             </h3>
             {roomEvents.length === 0 ? (
@@ -263,7 +263,7 @@ const VoiceOperationsPanel = () => {
                           {formatTime(event.created_at)}
                         </td>
                         <td className="py-2.5 pr-3">
-                          <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-semibold text-violet-700 uppercase">
+                          <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700 uppercase">
                             {String(event.action || '').replace(/_/g, ' ')}
                           </span>
                         </td>
@@ -292,7 +292,7 @@ const VoiceOperationsPanel = () => {
           {/* ── Callback requests ── */}
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-              <FaPhoneVolume className="text-indigo-600" size={15} />
+              <FaPhoneVolume className="text-blue-600" size={15} />
               Callback requests
             </h3>
             {callbacks.length === 0 ? (
@@ -307,7 +307,7 @@ const VoiceOperationsPanel = () => {
                       <SourceBadge source={request.source} />
                       <a
                         href={`tel:${request.phone_number}`}
-                        className="font-mono text-sm font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
+                        className="font-mono text-sm font-semibold text-blue-600 hover:text-blue-800 hover:underline"
                       >
                         {request.phone_number}
                       </a>

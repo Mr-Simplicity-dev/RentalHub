@@ -30,7 +30,7 @@ const statusClass = (status) => {
   if (status === 'rejected') return 'bg-red-100 text-red-700';
   if (status === 'lga_coverage_missing') return 'bg-orange-100 text-orange-700';
   if (status === 'sourcing') return 'bg-blue-100 text-blue-700';
-  if (status === 'approved_assigned') return 'bg-indigo-100 text-indigo-700';
+  if (status === 'approved_assigned') return 'bg-blue-100 text-blue-700';
   return 'bg-amber-100 text-amber-700';
 };
 
@@ -356,7 +356,7 @@ const PropertyRequestWorkflowPanel = ({ mode = 'auto', title = 'Tenant Property 
               <div className="text-right text-xs text-slate-500">
                 <p>Submitted {formatDate(request.created_at)}</p>
                 {request.assigned_admin_name && (
-                  <p className="mt-1 text-indigo-700">Assigned: {request.assigned_admin_name}</p>
+                  <p className="mt-1 text-blue-700">Assigned: {request.assigned_admin_name}</p>
                 )}
               </div>
             </div>
