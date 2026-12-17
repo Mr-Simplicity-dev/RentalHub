@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import api from '../../services/api';
 import { Link } from 'react-router-dom';
 import {
@@ -58,6 +58,86 @@ import {
  * activeValue: current tab value; matching action/service is highlighted.
  */
 const scrollToId = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+// Card clicks open details in a modal — never scroll the page. Items with
+// a route (to) go to that details page and items with onClick keep their
+// own handler; scrollTo items and plain stat cards open this modal, which
+// shows the card's real value/detail, any filtered detail rows the
+// dashboard passed (item.details), or the target section's own content.
+const DetailContext = createContext(null);
+const useOpenDetail = () => useContext(DetailContext);
+
+const sectionHtml = (id) => {
+  if (!id || typeof document === 'undefined') return '';
+  const el = document.getElementById(id);
+  if (!el) return '';
+  const clone = el.cloneNode(true);
+  clone.querySelectorAll('script,style,iframe').forEach((n) => n.remove());
+  clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+  clone.querySelectorAll('button,input,select,textarea,a').forEach((n) => {
+    n.setAttribute('disabled', 'true');
+    n.removeAttribute('href');
+  });
+  return clone.innerHTML;
+};
+
+const DetailModal = ({ item, onClose }) => {
+  const closeRef = useRef(null);
+  useEffect(() => {
+    if (!item) return undefined;
+    closeRef.current?.focus();
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [item, onClose]);
+  if (!item) return null;
+  const rows = item.details?.rows || [];
+  const html = rows.length ? '' : sectionHtml(item.scrollTo);
+  const Icon = item.icon || dashboardIconFor(item.label);
+  return (
+    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-blue-950/60 p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={`${item.label} details`} onClick={onClose}>
+      <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+        <div className="sticky top-0 z-10 flex items-start gap-3 border-b border-slate-100 bg-white px-5 py-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-50 text-lg text-blue-700"><Icon aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-lg font-extrabold text-blue-950">{item.details?.title || item.label}</span>
+            {(item.description || item.detail) ? <span className="block text-sm text-slate-500">{item.description || item.detail}</span> : null}
+          </span>
+          {(item.value != null && item.value !== '') ? <span className="shrink-0 text-2xl font-extrabold text-blue-950">{item.value}</span> : null}
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close details" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-blue-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900"><FaTimes aria-hidden="true" /></button>
+        </div>
+        <div className="px-5 py-4">
+          {rows.length ? (
+            <ul className="divide-y divide-slate-100">
+              {rows.map((row, i) => (
+                <li key={row.id || i} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-blue-950">{row.title}</span>
+                    {row.subtitle ? <span className="block truncate text-[13px] text-slate-500">{row.subtitle}</span> : null}
+                  </span>
+                  {row.meta ? <span className="shrink-0 text-sm font-semibold text-slate-600">{row.meta}</span> : null}
+                  {row.badge ? <span className="shrink-0 rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold capitalize text-emerald-700">{row.badge}</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : html ? (
+            <div className="overflow-x-auto [&_table]:min-w-full" dangerouslySetInnerHTML={{ __html: html }} />
+          ) : (
+            <p className="py-8 text-center text-sm text-slate-500">{item.details?.empty || 'No records yet.'}</p>
+          )}
+          {item.scrollTo && (
+            <div className="mt-4 flex justify-end border-t border-slate-100 pt-4">
+              <button type="button" onClick={() => { onClose(); scrollToId(item.scrollTo); }} className="inline-flex min-h-11 items-center rounded-full border border-blue-900/20 bg-white px-5 text-sm font-extrabold text-blue-950 transition hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900">Open full section</button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 
 // Label keyword -> icon. First match wins, so order matters.
 const ICON_RULES = [
@@ -119,6 +199,7 @@ const Badge = ({ value, className = '', showZero = false }) => {
 };
 
 const Action = ({ item, active, index = 0 }) => {
+  const openDetail = useOpenDetail();
   const Icon = item.icon || dashboardIconFor(item.label);
   const inner = (
     <span className={`flex min-h-[4.5rem] items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-sm ring-1 transition hover:shadow ${active ? 'ring-2 ring-blue-900' : 'ring-slate-200'}`}>
@@ -135,16 +216,18 @@ const Action = ({ item, active, index = 0 }) => {
   return item.to ? (
     <Link to={item.to} className={cls} aria-label={item.label} aria-current={active ? 'page' : undefined}>{inner}</Link>
   ) : (
-    <button type="button" onClick={item.onClick || (() => scrollToId(item.scrollTo))} className={cls} aria-label={item.label} aria-current={active ? 'page' : undefined}>{inner}</button>
+    <button type="button" onClick={item.onClick || (() => openDetail?.(item))} className={cls} aria-label={item.label} aria-current={active ? 'page' : undefined}>{inner}</button>
   );
 };
 
-const Cta = ({ item, children, className }) =>
-  item?.to ? (
+const Cta = ({ item, children, className }) => {
+  const openDetail = useOpenDetail();
+  return item?.to ? (
     <Link to={item.to} className={className} data-testid={item.testId}>{children}</Link>
   ) : (
-    <button type="button" data-testid={item?.testId} onClick={item?.onClick || (() => scrollToId(item?.scrollTo))} className={className}>{children}</button>
+    <button type="button" data-testid={item?.testId} onClick={item?.onClick || (() => openDetail?.({ ...item, label: item?.label || children }))} className={className}>{children}</button>
   );
+};
 
 
 const todayLine = () =>
@@ -180,6 +263,7 @@ const BuildingGraphic = () => (
 );
 
 const HeroButton = ({ item, primary, active }) => {
+  const openDetail = useOpenDetail();
   const Icon = item.icon || dashboardIconFor(item.label);
   const cls = `inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-extrabold shadow transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
     primary ? 'bg-amber-400 text-blue-950 hover:bg-amber-300' : 'border border-white/35 bg-white/10 text-white hover:bg-white/20'
@@ -188,11 +272,12 @@ const HeroButton = ({ item, primary, active }) => {
   return item.to ? (
     <Link to={item.to} className={cls} aria-label={item.label} aria-current={active ? 'page' : undefined}>{inner}</Link>
   ) : (
-    <button type="button" onClick={item.onClick || (() => scrollToId(item.scrollTo))} className={cls} aria-label={item.label} aria-current={active ? 'page' : undefined}>{inner}</button>
+    <button type="button" onClick={item.onClick || (() => openDetail?.(item))} className={cls} aria-label={item.label} aria-current={active ? 'page' : undefined}>{inner}</button>
   );
 };
 
 const StatCard = ({ item, index }) => {
+  const openDetail = useOpenDetail();
   const Icon = item.icon || dashboardIconFor(item.label);
   const inner = (
     <>
@@ -206,8 +291,7 @@ const StatCard = ({ item, index }) => {
   );
   const cls = 'flex min-h-[5rem] w-full items-center gap-3 rounded-2xl bg-white px-4 py-2.5 text-left shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900';
   if (item.to) return <Link to={item.to} className={cls} aria-label={item.label}>{inner}</Link>;
-  if (item.onClick || item.scrollTo) return <button type="button" onClick={item.onClick || (() => scrollToId(item.scrollTo))} className={cls} aria-label={item.label}>{inner}</button>;
-  return <div className={cls}>{inner}</div>;
+  return <button type="button" onClick={item.onClick || (() => openDetail?.(item))} className={cls} aria-label={`${item.label} details`}>{inner}</button>;
 };
 
 const ChartPanel = ({ chart }) => {
@@ -360,6 +444,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
   const [alertDismissed, setAlertDismissed] = useState(false);
   const [visibleCards, setVisibleCards] = useState(8);
   const [visibleGrid, setVisibleGrid] = useState(8);
+  const [detailItem, setDetailItem] = useState(null);
   const allActions = actions.filter(Boolean);
   const buttons = (heroActions?.filter(Boolean).length ? heroActions.filter(Boolean) : allActions.slice(0, 4)).slice(0, 4);
   // Actions not shown as hero buttons keep their place in the service grid.
@@ -433,6 +518,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
   if (!buttons.length && !grid.length && !balance && !cards.length && !statsRight.length && !hasChart && !hasActivity) return null;
   const date = dateLine === false ? null : dateLine || todayLine();
   return (
+    <DetailContext.Provider value={setDetailItem}>
     <section aria-label={`${title || 'Dashboard'} quick actions`} className="mb-5 text-slate-900">
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#03152e] via-[#041e42] to-[#06265c] text-white shadow-xl ring-1 ring-blue-950">
         <div className="pointer-events-none absolute -left-20 -top-28 h-72 w-72 rounded-full border border-amber-300/15" aria-hidden="true" />
@@ -580,5 +666,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
         </div>
       )}
     </section>
+    <DetailModal item={detailItem} onClose={() => setDetailItem(null)} />
+    </DetailContext.Provider>
   );
 }
