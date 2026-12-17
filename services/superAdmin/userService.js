@@ -84,6 +84,7 @@ const getAllUsers = async (req, res) => {
            ${ucol('phone_verified', 'phone_verified', 'FALSE')},
            ${ucol('nin_verified', 'nin_verified', 'FALSE')},
            ${ucol('nin')}, ${ucol('passport_photo_url')},
+           ${(() => { const picCols = ['profile_picture_url','avatar_url','profile_image_url','photo_url','passport_photo_url'].filter(n => cols.users?.has(n)); return picCols.length ? `COALESCE(${picCols.map(n => `NULLIF(u.${n}, '')`).join(', ')}) AS profile_picture_url` : 'NULL AS profile_picture_url'; })()},
            ${ucol('identity_document_type')},
            ${ucol('international_passport_number')},
            ${hasVerifiedBy ? `${USER_VERIFICATION_STATUS_EXPR} AS identity_verification_status` : ucol('identity_verification_status')},
