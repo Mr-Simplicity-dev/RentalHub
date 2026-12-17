@@ -49,6 +49,8 @@ export default function DashboardShell({
   const [results, setResults] = useState([]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState(false);
+  const searchSeq = useRef(0);
   const searchRef = useRef(null);
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -72,14 +74,23 @@ export default function DashboardShell({
     if (q.length < 2) { setResults([]); setSearchOpen(false); return undefined; }
     setSearchOpen(true);
     setSearchLoading(true);
+    setSearchError(false);
+    const seq = ++searchSeq.current;
+    const pageResults = navItems
+      .filter((item) => item.label && item.label.toLowerCase().includes(q.toLowerCase()))
+      .map((item) => ({ type: 'page', id: item.to, title: item.label, subtitle: 'Dashboard page', path: item.to }));
+    setResults(pageResults);
     const timer = setTimeout(async () => {
       try {
         const res = await api.get('/search', { params: { q } });
-        setResults(res.data?.data?.results || res.data?.results || (Array.isArray(res.data?.data) ? res.data.data : []));
-      } catch { setResults([]); } finally { setSearchLoading(false); }
+        if (seq !== searchSeq.current) return;
+        const records = res.data?.data?.results || res.data?.results || (Array.isArray(res.data?.data) ? res.data.data : []);
+        setResults([...pageResults, ...records]);
+      } catch { if (seq === searchSeq.current) setSearchError(true); }
+      finally { if (seq === searchSeq.current) setSearchLoading(false); }
     }, 300);
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [query, navItems]);
 
   useEffect(() => {
     const onKey = (event) => {
@@ -238,6 +249,7 @@ export default function DashboardShell({
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
+        onFocus={() => { if (query.trim().length >= 2) setSearchOpen(true); }}
         onKeyDown={(event) => { if (event.key === 'Escape') setQuery(''); }}
         placeholder={searchPlaceholder}
         aria-keyshortcuts="Meta+K Control+K"
@@ -248,7 +260,8 @@ export default function DashboardShell({
       {searchOpen && query.trim().length >= 2 && (
         <div className="absolute left-0 right-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
           {searchLoading && <p className="px-4 py-3 text-sm text-slate-500">Searching…</p>}
-          {!searchLoading && results.length === 0 && <p className="px-4 py-3 text-sm text-slate-500">No results for “{query.trim()}”</p>}
+          {!searchLoading && searchError && results.length === 0 && <p className="px-4 py-3 text-sm text-red-600">Search is unavailable right now. Please try again.</p>}
+          {!searchLoading && !searchError && results.length === 0 && <p className="px-4 py-3 text-sm text-slate-500">No results for “{query.trim()}”</p>}
           {results.map((r) => (
             <button key={`${r.type}-${r.id}`} type="button" className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-blue-50" onClick={() => goToResult(r.path)}>
               <span className="shrink-0 rounded-full bg-[#0a2a5e] px-2 py-0.5 text-[10px] font-bold uppercase text-white">{r.type}</span>
