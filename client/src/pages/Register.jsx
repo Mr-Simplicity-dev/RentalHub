@@ -1808,7 +1808,7 @@ return (
         className="absolute inset-0 h-full w-full object-cover"
       />
       <div className="account-entry-shade absolute inset-0" />
-      <div className="account-entry-intro relative flex w-full flex-col justify-end space-y-5 text-start">
+      <div className="account-entry-intro relative flex w-full flex-col justify-center space-y-4 text-start">
         <div className="flex justify-start">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/10 backdrop-blur-xl">
             <img src="/rentalhub-mark.svg" className="h-12 w-12 rounded-xl object-contain shadow-sm" alt={t('register.logo_alt')} />
