@@ -86,7 +86,16 @@ export default function DashboardShell({
         if (seq !== searchSeq.current) return;
         const records = res.data?.data?.results || res.data?.results || (Array.isArray(res.data?.data) ? res.data.data : []);
         setResults([...pageResults, ...records]);
-      } catch { if (seq === searchSeq.current) setSearchError(true); }
+      } catch {
+        try {
+          const pr = await api.get('/properties/browse', { params: { search: q, limit: 6 } });
+          if (seq !== searchSeq.current) return;
+          const props = pr.data?.data?.properties || pr.data?.properties || pr.data?.data || [];
+          const fb = (Array.isArray(props)?props:[]).slice(0,6).map(x=>({type:'property',id:x.id,title:x.title||`Property #${x.id}`,subtitle:[x.area,x.city].filter(Boolean).join(', '),path:`/properties/${x.id}`}));
+          setResults([...pageResults, ...fb]);
+          if (!fb.length && !pageResults.length) setSearchError(true);
+        } catch { if (seq === searchSeq.current) setSearchError(true); }
+      }
       finally { if (seq === searchSeq.current) setSearchLoading(false); }
     }, 300);
     return () => clearTimeout(timer);
