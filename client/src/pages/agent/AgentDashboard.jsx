@@ -109,9 +109,10 @@ const AgentDashboard = () => {
 <DashboardKit
           title="Agent Workspace"
           scope={[profile?.full_name, profile?.assigned_state].filter(Boolean).join(' • ')}
-          actions={[{ label: 'Properties', to: '/my-properties' }, { label: 'Add Property', to: '/add-property' }, { label: 'Earnings', to: '/agent/earnings' }, { label: 'Messages', to: '/messages' }]}
-          alert={{ message: 'Review your assigned properties and messages', to: '/my-properties' }}
-          services={[{ label: 'Withdrawals', to: '/agent/withdrawals' }, { label: 'Inspections', to: '/property-protection?view=assigned' }, { label: 'Staff Identity', to: '/my-staff-identity' }, { label: 'Messages', to: '/messages' }]}
+          actions={[{ label: 'Properties', detail: profile?.assigned_state ? `In ${profile.assigned_state}` : 'Your listings', to: '/my-properties' }, { label: 'Add Property', detail: 'List a new property', to: '/add-property' }, { label: 'Earnings', detail: 'Commissions earned', to: '/agent/earnings' }, { label: 'Messages', detail: 'Chats and enquiries', to: '/messages' }]}
+          alert={{ title: 'Assigned properties and messages', body: 'Review your assigned properties and respond to new messages.', to: '/my-properties' }}
+          services={[{ label: 'Withdrawals', description: 'Withdraw your commission earnings', to: '/agent/withdrawals' }, { label: 'Inspections', description: 'Property inspections assigned to you', to: '/property-protection?view=assigned' }, { label: 'Staff Identity', description: 'Your verified staff identity card', to: '/my-staff-identity' }]}
+          servicesViewAll={{ to: '/my-properties' }}
         />
         {!assignment ? (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-800">
