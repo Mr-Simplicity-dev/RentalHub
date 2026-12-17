@@ -1,3 +1,4 @@
+import DashboardKit from '../../components/common/DashboardKit';
 import React, { useState, useEffect, useCallback } from 'react';
 import { FaDollarSign, FaChartLine, FaSyncAlt, FaDownload } from 'react-icons/fa';
 import api from '../../services/api';
@@ -52,7 +53,15 @@ const ZonalFinancialAdminDashboard = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-emerald-100/40 p-6">
       <div className="mx-auto max-w-6xl space-y-6">
-        <div className="rounded-lg bg-white p-6 shadow">
+<DashboardKit
+          title="Zonal Financial Admin"
+          scope={user?.assigned_zone ? `${user.assigned_zone} Zone` : ""}
+          actions={[{ label: 'Overview', scrollTo: 'zonal-finance-zone-overview' }, { label: 'Withdraw', onClick: () => setShowWithdrawDialog(true) }, { label: 'History', scrollTo: 'zonal-finance-withdrawals' }, { label: 'Refresh', onClick: load }]}
+          alert={{ message: 'Review pending withdrawal requests', scrollTo: 'zonal-finance-withdrawals' }}
+          services={[{ label: 'State Breakdown', scrollTo: 'zonal-finance-zone-overview' }, { label: 'Withdrawals', scrollTo: 'zonal-finance-withdrawals' }, { label: 'Request Withdrawal', onClick: () => setShowWithdrawDialog(true) }, { label: 'Refresh Data', onClick: load }]}
+          promo={{ title: 'Zone finance at a glance', body: 'Monitor finance activity across your zone and manage withdrawals.', cta: 'Withdraw', onClick: () => setShowWithdrawDialog(true) }}
+        />
+                <div className="rounded-lg bg-white p-6 shadow">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">Zonal Financial Admin Dashboard</h1>
