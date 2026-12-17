@@ -83,6 +83,8 @@ router.post('/devices', authenticate, async (req, res) => {
       platform: req.body?.platform,
       deviceId: req.body?.device_id || null,
       installationId: req.body?.installation_id,
+      fcmToken: req.body?.fcm_token || null,
+      voipToken: req.body?.voip_token || null,
       ipAddress: requestIp(req),
       userAgent: req.headers?.['user-agent'] || null,
     });
