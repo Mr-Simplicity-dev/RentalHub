@@ -1,3 +1,4 @@
+import DashboardKit from '../../components/common/DashboardKit';
 import PropertyProtectionEntry from '../../components/common/PropertyProtectionEntry';
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -104,7 +105,15 @@ const AdminDashboard = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-admin-50 via-white to-admin-100/40 p-4 sm:p-6">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-8 text-center">
+<DashboardKit
+          title={dashboardTitle}
+          scope={scope.assignedZone || scope.assignedState || user?.assigned_state || ''}
+          actions={[{ label: 'Users', to: '/admin/users' }, { label: 'Properties', to: '/admin/properties' }, { label: 'Applications', to: '/admin/applications' }, { label: 'Verifications', to: '/admin/verifications' }]}
+          alert={{ message: 'Review pending identity verifications', to: '/admin/verifications' }}
+          services={[{ label: 'Property Approvals', to: '/admin/properties?review=pending' }, { label: 'Lawyer Invites', to: '/admin/lawyer-invites' }, { label: 'Agents', to: '/admin/agents' }, { label: 'Compliance', to: '/admin/compliance' }]}
+          promo={{ title: 'Keep your jurisdiction moving', body: 'Approvals, properties and applications for your area, in one workspace.', cta: 'Open properties', to: '/admin/properties' }}
+        />
+                <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold text-gray-900">
             {dashboardTitle}
           </h1>
