@@ -433,7 +433,7 @@ const VerificationStatus = () => {
 
             {!activeRevalidation && (verificationStatus === 'rejected' || verificationStatus === 'not_submitted') && (
               <button
-                onClick={() => navigate('/profile')}
+                onClick={() => navigate('../profile')}
                 className="btn btn-primary"
                 type="button"
               >
