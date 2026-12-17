@@ -36,6 +36,7 @@ export default function DashboardShell({
   helpPath,
   profilePath,
   identityPath,
+  searchPlaceholder = 'Search properties, users, reports...',
   testIdPrefix,
   children,
 }) {
@@ -75,7 +76,7 @@ export default function DashboardShell({
     const timer = setTimeout(async () => {
       try {
         const res = await api.get('/search', { params: { q } });
-        setResults(res.data?.data || res.data?.results || []);
+        setResults(res.data?.data?.results || res.data?.results || (Array.isArray(res.data?.data) ? res.data.data : []));
       } catch { setResults([]); } finally { setSearchLoading(false); }
     }, 300);
     return () => clearTimeout(timer);
@@ -239,7 +240,7 @@ export default function DashboardShell({
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         onKeyDown={(event) => { if (event.key === 'Escape') setQuery(''); }}
-        placeholder="Search properties, users, reports..."
+        placeholder={searchPlaceholder}
         aria-keyshortcuts="Meta+K Control+K"
         aria-label={label}
         className="w-full rounded-full border border-slate-200 bg-white py-2.5 pl-10 pr-16 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#0a2a5e] focus:ring-2 focus:ring-blue-100"
