@@ -345,7 +345,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
     return !statCards.some((c) => norm(c.label) === norm(s.label));
   }).slice(0, 3);
   // Cards section: two lines (8 cards at xl) first, More unveils the rest.
-  const allCards = statCards.filter((c) => c && c.value != null && c.value !== '').slice(0, 16);
+  const allCards = statCards.filter(Boolean).map((c) => ({ ...c, value: c.value == null || c.value === '' ? '—' : c.value })).slice(0, 16);
   const cards = cardsExpanded ? allCards : allCards.slice(0, 8);
   const hasMoreCards = allCards.length > 8;
   const hasChart = (chart?.data || []).some((d) => d && Number.isFinite(Number(d.value)));
