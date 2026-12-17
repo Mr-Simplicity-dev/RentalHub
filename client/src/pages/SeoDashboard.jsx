@@ -1,11 +1,11 @@
 import DashboardKit from '../components/common/DashboardKit';
+import { byDateDesc, categoryChart, fmtCount, recentActivity, shortcutCards } from '../components/common/dashboardOverview';
 import SeoIntelligencePanel from '../components/admin/SeoIntelligencePanel';
 import { useEffect, useState, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import {
   FaGlobe, FaFileCode, FaMapMarkedAlt, FaHome, FaLink,
-  FaSyncAlt, FaSearch, FaExternalLinkAlt, FaCheckCircle,
-  FaExclamationTriangle, FaChartBar,
+  FaSyncAlt, FaSearch, FaExternalLinkAlt, FaChartBar,
 } from 'react-icons/fa';
 import api from '../services/api';
 import { useTranslation } from 'react-i18next';
@@ -116,10 +116,6 @@ const SeoDashboard = () => {
     { label: t('seo_dashboard.stat_sitemap_urls'), value: summary.sitemapUrls, icon: FaLink, color: 'bg-teal-50 text-teal-600' },
   ];
 
-  const maxValue = Math.max(
-    summary.statePages || 0, summary.lgaPages || 0,
-    summary.areaPages || 0, summary.propertyPages || 0, 1
-  );
 
   const barData = [
     { label: t('seo_dashboard.chart_states'), value: summary.statePages || 0, color: 'bg-blue-500' },
@@ -132,96 +128,39 @@ const SeoDashboard = () => {
     <div className="space-y-6">
 <DashboardKit
           title={"SEO Dashboard"}
+          subtitle="Indexable pages, sitemap health and keyword rankings."
+          heroStats={[
+            { label: 'Total SEO Pages', value: fmtCount(summary.totalSeoPages), detail: 'indexable pages' },
+            { label: 'Sitemap URLs', value: fmtCount(summary.sitemapUrls), detail: 'in the sitemap' },
+            { label: 'Keywords Tracked', value: fmtCount(rankings.latestByKeyword?.length), detail: 'latest ranking checks' },
+          ]}
+          statCards={[
+            ...statCards.map((card) => ({ label: card.label, value: fmtCount(card.value), detail: 'SEO pages', icon: card.icon, onClick: handleViewSitemap })),
+            { label: 'Total SEO Pages', value: fmtCount(summary.totalSeoPages), detail: 'indexable pages', onClick: handleViewSitemap },
+            { label: 'States With Pages', value: fmtCount(summary.statesWithPages), detail: 'states with properties', onClick: handleViewSitemap },
+            { label: 'States Without Properties', value: fmtCount(summary.statesWithNoProperties), detail: 'no listings yet', onClick: handleViewSitemap },
+            { label: 'Keywords Tracked', value: fmtCount(rankings.latestByKeyword?.length), detail: 'latest ranking checks', onClick: handleRankingCheck },
+            ...shortcutCards([
+              { label: 'Regenerate Sitemap', description: 'Rebuild the sitemap', badge: summary.sitemapUrls, onClick: handleRegenerate },
+              { label: 'Ping Google', description: 'Submit sitemap to Search Console', onClick: handlePingGoogle },
+            ]),
+          ]}
+          chart={categoryChart(t('seo_dashboard.page_type_distribution'), barData, 'Indexable pages by type')}
+          activity={recentActivity(
+            byDateDesc(rankings.history, (r) => r.checkedAt).map((r) => ({
+              type: 'verification',
+              title: r.keyword || 'Keyword check',
+              detail: r.found ? `Position #${r.position}` : 'Not found in returned results',
+              date: r.checkedAt,
+            })),
+            { label: 'View all', onClick: handleRankingCheck },
+          )}
           scope="National"
           actions={[{ label: 'Regenerate', detail: summary.sitemapUrls ? `${summary.sitemapUrls} sitemap URLs` : 'Rebuild sitemap', onClick: handleRegenerate }, { label: 'Sitemap', detail: summary.totalSeoPages ? `${summary.totalSeoPages} SEO pages` : 'View sitemap', onClick: handleViewSitemap }, { label: 'Ping Google', detail: 'Submit sitemap', onClick: handlePingGoogle }, { label: 'Rankings', detail: rankings.latestByKeyword?.length ? `${rankings.latestByKeyword.length} keywords tracked` : 'Keyword positions', badge: rankings.latestByKeyword?.length || undefined, onClick: handleRankingCheck }]}
           alert={{ title: 'Check indexing health', body: 'Review keyword rankings and indexing health for your SEO pages.', onClick: handleRankingCheck }}
-          services={[]}
+          services={[{ label: 'Refresh', description: 'Reload SEO data and rankings', onClick: () => { loadData(); loadRankings(); } }]}
         />
           {refreshing && <p role="status" className="mb-3 text-xs text-slate-600 motion-safe:animate-pulse">{t('seo_dashboard.syncing')}</p>}
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {statCards.map((card) => (
-          <div key={card.label} className="rounded-xl border border-soft bg-white p-5 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className={`rounded-lg p-3 ${card.color}`}>
-                <card.icon className="text-lg" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{card.value ?? 0}</p>
-                <p className="text-xs text-gray-500">{card.label}</p>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="rounded-xl border border-soft bg-white p-5 shadow-sm">
-          <h3 className="mb-3 text-sm font-semibold text-gray-900">{t('seo_dashboard.page_type_distribution')}</h3>
-          <div className="space-y-3">
-            {barData.map((item) => (
-              <div key={item.label}>
-                <div className="mb-1 flex justify-between text-xs">
-                  <span className="font-medium text-gray-700">{item.label}</span>
-                  <span className="text-gray-500">{item.value}</span>
-                </div>
-                <div className="h-2 rounded-full bg-gray-100">
-                  <div
-                    className={`h-2 rounded-full ${item.color} transition-all`}
-                    style={{ width: `${(item.value / maxValue) * 100}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-soft bg-white p-5 shadow-sm">
-          <h3 className="mb-3 text-sm font-semibold text-gray-900">{t('seo_dashboard.total_seo_pages')}</h3>
-          <div className="flex items-center justify-center py-6">
-            <div className="text-center">
-              <p className="text-5xl font-bold text-primary-600">{summary.totalSeoPages ?? 0}</p>
-              <p className="mt-1 text-sm text-gray-500">{t('seo_dashboard.indexable')}</p>
-            </div>
-          </div>
-          <div className="space-y-2 text-sm">
-            <div className="flex items-center gap-2 text-green-600">
-              <FaCheckCircle /> {t('seo_dashboard.states_with_props', { count: summary.statesWithPages ?? 0 })}
-            </div>
-            {summary.statesWithNoProperties > 0 && (
-              <div className="flex items-center gap-2 text-amber-600">
-                <FaExclamationTriangle /> {t('seo_dashboard.states_no_props', { count: summary.statesWithNoProperties })}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-soft bg-white p-5 shadow-sm">
-          <h3 className="mb-3 text-sm font-semibold text-gray-900">{t('seo_dashboard.health_overview')}</h3>
-          <div className="space-y-3 text-sm">
-            <div className="flex items-center justify-between rounded-lg bg-green-50 p-3">
-              <span className="font-medium text-green-700">{t('seo_dashboard.health_state_pages')}</span>
-              <span className="text-green-600">{summary.statePages}</span>
-            </div>
-            <div className="flex items-center justify-between rounded-lg bg-blue-50 p-3">
-              <span className="font-medium text-blue-700">{t('seo_dashboard.health_lga_pages')}</span>
-              <span className="text-blue-600">{summary.lgaPages}</span>
-            </div>
-            <div className="flex items-center justify-between rounded-lg bg-emerald-50 p-3">
-              <span className="font-medium text-emerald-700">{t('seo_dashboard.health_area_pages')}</span>
-              <span className="text-emerald-600">{summary.areaPages}</span>
-            </div>
-            <div className="flex items-center justify-between rounded-lg bg-orange-50 p-3">
-              <span className="font-medium text-orange-700">{t('seo_dashboard.health_property_pages')}</span>
-              <span className="text-orange-600">{summary.propertyPages}</span>
-            </div>
-            <div className="flex items-center justify-between rounded-lg bg-teal-50 p-3">
-              <span className="font-medium text-teal-700">{t('seo_dashboard.health_sitemap')}</span>
-              <span className="text-teal-600">{summary.sitemapUrls}</span>
-            </div>
-          </div>
-        </div>
-      </div>
 
       <div className="rounded-xl border border-soft bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
