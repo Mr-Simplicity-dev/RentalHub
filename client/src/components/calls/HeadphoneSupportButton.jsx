@@ -182,7 +182,8 @@ const getCallStatusBadge = (record) => {
 
 const HeadphoneSupportButton = ({ compact = false, className = '' }) => {
   const { user, isAuthenticated } = useAuth();
-  const { connected, startCall, startSupportCall } = useSocket();
+  const { connected, startCall, startSupportCall, isUserOnline } = useSocket();
+  const liveOnline = (person) => connected ? isUserOnline(person?.id) : Boolean(person?.online);
   const navigate = useNavigate();
 
   const [open, setOpen] = useState(false);
@@ -884,7 +885,7 @@ const HeadphoneSupportButton = ({ compact = false, className = '' }) => {
                             <div className="flex items-center gap-1.5">
                               <FaCircle
                                 className={`shrink-0 text-[8px] ${
-                                  member.online ? 'text-emerald-500' : 'text-slate-300'
+                                  liveOnline(member) ? 'text-emerald-500' : 'text-slate-300'
                                 }`}
                               />
                               <p className="truncate text-sm font-semibold text-slate-900">
@@ -943,7 +944,7 @@ const HeadphoneSupportButton = ({ compact = false, className = '' }) => {
                             <div className="flex items-center gap-1.5">
                               <FaCircle
                                 className={`shrink-0 text-[8px] ${
-                                  boss.online ? 'text-emerald-500' : 'text-slate-300'
+                                  liveOnline(boss) ? 'text-emerald-500' : 'text-slate-300'
                                 }`}
                               />
                               <p className="truncate text-sm font-semibold text-slate-900">
@@ -1138,9 +1139,9 @@ const HeadphoneSupportButton = ({ compact = false, className = '' }) => {
                                 {getInitials(contact.full_name)}
                                 <span
                                   className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full ring-2 ring-white ${
-                                    contact.online ? 'bg-emerald-500' : 'bg-slate-300'
+                                    liveOnline(contact) ? 'bg-emerald-500' : 'bg-slate-300'
                                   }`}
-                                  title={contact.online ? 'Online' : 'Offline'}
+                                  title={liveOnline(contact) ? 'Online' : 'Offline'}
                                 />
                               </div>
                               <div className="min-w-0">
