@@ -1,3 +1,4 @@
+import DashboardKit from '../../components/common/DashboardKit';
 import CustomerSupportTicketReport from '../../components/admin/CustomerSupportTicketReport';
 import PropertyProtectionEntry from '../../components/common/PropertyProtectionEntry';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
@@ -100,7 +101,15 @@ const ZonalSupportAdminDashboard = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-admin-50 via-white to-admin-100/40 p-4 sm:p-6">
       <div className="mx-auto max-w-7xl space-y-6">
-        <div className="mb-8 text-center">
+<DashboardKit
+          title="Zonal Support"
+          scope={user?.assigned_zone || 'Your zone'}
+          actions={[{ label: 'Overview', to: '/admin/zonal-support-dashboard?tab=overview' }, { label: 'Tickets', to: '/admin/zonal-support-dashboard?tab=tickets' }, { label: 'Escalations', to: '/admin/zonal-support-dashboard?tab=escalations' }, { label: 'Voice Desk', to: '/admin/zonal-support-dashboard?tab=voice' }]}
+          alert={{ message: 'Review escalations across your zone', to: '/admin/zonal-support-dashboard?tab=escalations' }}
+          services={[{ label: 'Lawyers', to: '/admin/zonal-support-dashboard?tab=lawyers' }]}
+          promo={{ title: 'One desk for the whole zone', body: 'Tickets, escalations and voice support across your zone.', cta: 'Open tickets', to: '/admin/zonal-support-dashboard?tab=tickets' }}
+        />
+                <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold text-gray-900">Customer Support</h1>
           <p className="mt-1 text-sm font-semibold text-gray-700">Zonal Support</p>
           <p className="mt-1 text-gray-600">
