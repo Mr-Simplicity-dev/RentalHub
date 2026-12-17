@@ -1146,6 +1146,10 @@ function SuperAdminDashboardContent() {
     { label: "Pending reports", value: pendingReportsCount.toLocaleString("en-NG"), detail: "need review", onClick: () => loadTab("reports") },
     { label: "Fraud alerts", value: fraud.length.toLocaleString("en-NG"), detail: "open alerts", onClick: () => loadTab("fraud") },
     { label: "Identity checks", value: (verificationPagination?.total ?? verifications.length).toLocaleString("en-NG"), detail: "verification records", onClick: () => loadTab("verifications") },
+    { label: "Properties", value: (analytics.totalProperties ?? propertiesTotal)?.toLocaleString?.("en-NG") ?? analytics.totalProperties ?? propertiesTotal, detail: "listings on platform", onClick: () => loadTab("properties") },
+    { label: "Verified users", value: analytics.verifiedUsers?.toLocaleString?.("en-NG") ?? analytics.verifiedUsers, detail: "identity verified", onClick: () => loadTab("verifications") },
+    { label: "Applications", value: analytics.totalApplications?.toLocaleString?.("en-NG") ?? analytics.totalApplications, detail: "rental applications", onClick: () => loadTab("analytics") },
+    { label: "Reports", value: reports.length.toLocaleString("en-NG"), detail: "all platform reports", onClick: () => loadTab("reports") },
   ] : [];
 
   const fraudTotalPages = getTotalPages(fraud.length, PAGE_LIMITS.fraud);
@@ -1177,6 +1181,10 @@ function SuperAdminDashboardContent() {
             { label: 'Properties', detail: propertiesTotal ? `${propertiesTotal} listings` : 'All listings', badge: propertiesTotal || undefined, value: 'properties', onClick: () => loadTab('properties') },
             { label: 'Users', detail: 'Roles and bans', value: 'users', onClick: () => loadTab('users') },
             { label: 'Reports', detail: 'Platform reports', value: 'reports', onClick: () => loadTab('reports') },
+            { label: 'Analytics', detail: 'Platform insights', value: 'analytics', onClick: () => loadTab('analytics') },
+            { label: 'Verifications', detail: 'Identity checks', value: 'verifications', onClick: () => loadTab('verifications') },
+            { label: 'Fraud', detail: 'Fraud alerts', value: 'fraud', onClick: () => loadTab('fraud') },
+            { label: 'Activity logs', detail: 'Recent activity', value: 'logs', onClick: () => loadTab('logs') },
           ]}
           alert={(pendingReportsCount > 0 || fraud.length > 0) ? { title: 'Items need review', body: `${pendingReportsCount} pending report${pendingReportsCount === 1 ? '' : 's'} and ${fraud.length} fraud alert${fraud.length === 1 ? '' : 's'} are waiting.`, onClick: () => loadTab('reports') } : undefined}
         >
