@@ -1,11 +1,8 @@
 import DashboardKit from '../../components/common/DashboardKit';
+import { byDateDesc, fmtCount, recentActivity, seriesChart, shortcutCards, statusChart } from '../../components/common/dashboardOverview';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import {
-  LineChart, Line, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
-} from 'recharts';
-import { FaDollarSign, FaUsers, FaCreditCard, FaChartLine, FaExclamationTriangle, FaChartBar, FaChartPie, FaDownload } from "react-icons/fa";
+import { FaDownload } from "react-icons/fa";
 import api from '../../services/api';
 import { toast } from 'react-toastify';
 import Button from '../../components/common/Button';
@@ -159,7 +156,11 @@ const FinancialAdminDashboard = () => {
           return;
         }
 
-        await fetchLgaFinanceData();
+        if (me.user_type === 'lga_financial_admin') {
+          await fetchLgaFinanceData();
+        } else {
+          await Promise.all([fetchDashboardData(), fetchLgaFinanceData()]);
+        }
       } catch (error) {
         navigate('/login');
       }
@@ -316,30 +317,44 @@ const FinancialAdminDashboard = () => {
     return (
       <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-emerald-100/40 p-6">
         <div className="mx-auto max-w-6xl space-y-6">
+<div id="lga-finance-overview">
 <DashboardKit
-          activeValue={activeTab}
           title="LGA Financial Admin"
+          subtitle="Commission earnings and withdrawal requests in your LGA."
+          heroStats={[
+            { label: 'Total Earned', value: formatCurrency(withdrawableSnapshot.total_earned || 0), detail: 'commission earnings' },
+            { label: 'Withdrawal Requests', value: fmtCount(withdrawals.length), detail: `${fmtCount(pendingCount)} pending` },
+            { label: 'Total Requested', value: formatCurrency(withdrawalTotal), detail: 'all requests' },
+          ]}
+          statCards={[
+            { label: 'Total Earned', value: formatCurrency(withdrawableSnapshot.total_earned || 0), detail: 'commission earnings', scrollTo: 'lga-finance-withdrawals' },
+            { label: 'Withdrawal Requests', value: fmtCount(withdrawals.length), detail: `${fmtCount(pendingCount)} pending`, scrollTo: 'lga-finance-withdrawals' },
+            { label: 'Pending Withdrawals', value: fmtCount(pendingCount), detail: 'awaiting decision', scrollTo: 'lga-finance-withdrawals' },
+            { label: 'Total Requested', value: formatCurrency(withdrawalTotal), detail: 'all withdrawal requests', scrollTo: 'lga-finance-withdrawals' },
+            ...shortcutCards([
+              { label: 'Calculator Fees', description: 'Rent calculator fee earnings in your LGA', scrollTo: 'lga-finance-calculator-fees' },
+              { label: 'Withdrawal History', description: 'Past withdrawal requests', badge: withdrawals.length, scrollTo: 'lga-finance-withdrawals' },
+            ]),
+          ]}
+          chart={statusChart('Withdrawals by status', withdrawals, (w) => w.status,
+            [['Pending', ['pending']], ['Completed', ['completed', 'processed']], ['Rejected', ['rejected']], ['Failed', ['failed', 'reversed']]],
+            'Real withdrawal requests')}
+          activity={recentActivity(
+            byDateDesc(withdrawals, (w) => w.requested_at || w.created_at).map((w) => ({
+              type: 'payment',
+              title: `Withdrawal ${formatCurrency(w.amount)}`,
+              detail: [w.bank_name, String(w.status || 'pending')].filter(Boolean).join(' · '),
+              date: w.requested_at || w.created_at,
+            })),
+            { label: 'View all', scrollTo: 'lga-finance-withdrawals' },
+          )}
           scope={profile.assigned_city ? `${profile.assigned_city} LGA` : profile.assigned_state || ""}
           actions={[{ label: 'Overview', detail: 'Earnings summary', scrollTo: 'lga-finance-overview' }, { label: 'Withdraw', detail: 'Request payout', onClick: () => setShowPersonalWithdrawDialog(true) }, { label: 'History', detail: pendingCount ? `${pendingCount} pending` : `${withdrawals.length} requests`, badge: pendingCount || undefined, scrollTo: 'lga-finance-withdrawals' }, { label: 'Refresh', detail: 'Reload finance data', onClick: fetchLgaFinanceData }]}
           alert={{ title: 'Withdrawal requests to review', body: pendingCount ? `${pendingCount} withdrawal request${pendingCount === 1 ? '' : 's'} pending in your LGA.` : 'Review pending withdrawal requests in your LGA.', scrollTo: 'lga-finance-withdrawals' }}
-          services={[{ label: 'Calculator Fees', description: 'Rent calculator fee earnings in your LGA', scrollTo: 'lga-finance-calculator-fees' }]}
-          servicesViewAll={{ scrollTo: 'lga-finance-overview' }}
+          services={[{ label: 'Refresh', description: 'Reload finance data', onClick: fetchLgaFinanceData }]}
           balance={{ label: 'Withdrawable Balance', value: formatCurrency(withdrawableSnapshot.withdrawable_amount || 0), cta: { label: 'Withdraw', onClick: () => setShowPersonalWithdrawDialog(true) }, breakdown: { scrollTo: 'lga-finance-withdrawals' } }}
         />
-          <div id="lga-finance-overview" className="fin-admin-payments-section grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="rounded-lg bg-white p-5 shadow">
-              <p className="text-sm font-medium text-gray-600">Total Earned</p>
-              <p className="mt-2 text-2xl font-bold text-gray-900">
-                {formatCurrency(withdrawableSnapshot.total_earned || 0)}
-              </p>
-            </div>
-            <div className="rounded-lg bg-white p-5 shadow">
-              <p className="text-sm font-medium text-gray-600">Withdrawal Requests</p>
-              <p className="mt-2 text-2xl font-bold text-gray-900">{withdrawals.length}</p>
-              <p className="mt-1 text-xs text-amber-700">{pendingCount} pending</p>
-            </div>
-          </div>
-
+        </div>
           <div id="lga-finance-withdrawals" className="fin-admin-reports-section rounded-lg bg-white p-6 shadow">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -429,10 +444,41 @@ const FinancialAdminDashboard = () => {
 <DashboardKit
           activeValue={activeTab}
           title="Financial Admin"
+          subtitle="National payments, commissions, withdrawals and frozen funds."
+          heroStats={[
+            { label: 'Volume (7 Days)', value: formatCurrency(stats?.week?.week_amount || 0), detail: weekOverWeek !== null ? `${weekOverWeek >= 0 ? '+' : ''}${weekOverWeek.toFixed(1)}% vs previous week` : 'no prior week data yet' },
+            { label: "Today's Transactions", value: fmtCount(stats?.today?.reduce((sum, t) => sum + (t.today_count || 0), 0)), detail: formatCurrency(stats?.today?.reduce((sum, t) => sum + (t.today_amount || 0), 0)) },
+            { label: 'Frozen Funds', value: formatCurrency(frozenFunds?.reduce((sum, f) => sum + (f.amount || 0), 0)), detail: `${fmtCount(frozenFunds?.length)} active freezes` },
+          ]}
+          statCards={[
+            { label: 'Total Volume (7 Days)', value: formatCurrency(stats?.week?.week_amount || 0), detail: weekOverWeek !== null ? `${weekOverWeek >= 0 ? '+' : ''}${weekOverWeek.toFixed(1)}% vs previous week` : 'No prior week data yet', onClick: () => setActiveTab('transactions') },
+            { label: "Today's Transactions", value: fmtCount(stats?.today?.reduce((sum, t) => sum + (t.today_count || 0), 0)), detail: `${formatCurrency(stats?.today?.reduce((sum, t) => sum + (t.today_amount || 0), 0))} total`, onClick: () => setActiveTab('transactions') },
+            { label: 'State Admins', value: fmtCount(stateAdmins?.length), detail: `${formatCurrency(stateAdmins?.reduce((sum, a) => sum + (a.total_pending || 0), 0))} pending commissions`, onClick: () => setActiveTab('state-admins') },
+            { label: 'Frozen Funds', value: formatCurrency(frozenFunds?.reduce((sum, f) => sum + (f.amount || 0), 0)), detail: `${fmtCount(frozenFunds?.length)} active freezes`, onClick: () => setActiveTab('frozen-funds') },
+            { label: 'Pending Withdrawals', value: fmtCount(pendingCount), detail: 'awaiting review', onClick: () => setActiveTab('withdrawals') },
+            { label: 'Recent Transactions', value: fmtCount(transactions.length), detail: 'latest payments loaded', onClick: () => setActiveTab('transactions') },
+            ...shortcutCards([
+              { label: 'Escalations', description: 'Support escalations needing finance action', onClick: () => setActiveTab('support-escalations') },
+              { label: 'Calculator Fees', description: 'Rent calculator fee earnings', onClick: () => setActiveTab('calculator-fees') },
+              { label: 'Audit Trail', description: 'Finance activity and audit history', badge: transactions.length, onClick: () => setActiveTab('audit-trail') },
+            ]),
+          ]}
+          chart={seriesChart('Transaction Volume (30 Days)', stats?.month,
+            (d) => d.date || d.month, (d) => d.month_amount ?? d.amount,
+            { subtitle: 'Daily payment volume', currency: true, formatValue: (v) => formatCurrency(v) })}
+          activity={recentActivity(
+            byDateDesc(transactions, (t) => t.created_at).map((t) => ({
+              type: 'payment',
+              title: `${String(t.payment_type || 'Payment').replace(/_/g, ' ')} · ${formatCurrency(t.amount)}`,
+              detail: [t.user_name, t.property_state, t.payment_status].filter(Boolean).join(' · '),
+              date: t.created_at,
+            })),
+            { label: 'View all', onClick: () => setActiveTab('transactions') },
+          )}
           scope="National"
           actions={[{ label: 'Overview', detail: 'National finance summary', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'Transactions', detail: 'Payments and commissions', value: 'transactions', onClick: () => setActiveTab('transactions') }, { label: 'Withdrawals', detail: pendingCount ? `${pendingCount} pending` : 'Payout requests', badge: pendingCount || undefined, value: 'withdrawals', onClick: () => setActiveTab('withdrawals') }, { label: 'Frozen Funds', detail: frozenFunds?.length ? `${frozenFunds.length} active freezes` : 'Held balances', badge: frozenFunds?.length || undefined, value: 'frozen-funds', onClick: () => setActiveTab('frozen-funds') }]}
           alert={{ title: 'Withdrawals and frozen funds', body: pendingCount ? `${pendingCount} withdrawal request${pendingCount === 1 ? '' : 's'} pending review.` : 'Review withdrawals and frozen funds awaiting action.', onClick: () => setActiveTab('withdrawals') }}
-          services={[{ label: 'State Admins', description: 'State admin commissions and pending payouts', badge: stateAdmins?.length || undefined, value: 'state-admins', onClick: () => setActiveTab('state-admins') }, { label: 'Escalations', description: 'Support escalations needing finance action', value: 'support-escalations', onClick: () => setActiveTab('support-escalations') }, { label: 'Calculator Fees', description: 'Rent calculator fee earnings', value: 'calculator-fees', onClick: () => setActiveTab('calculator-fees') }, { label: 'Audit Trail', description: 'Finance activity and audit history', value: 'audit-trail', onClick: () => setActiveTab('audit-trail') }, { label: 'Freeze Funds', description: 'Hold a user balance pending review', onClick: openFreezeDialog }, { label: 'Request Withdrawal', description: 'Withdraw your own commission earnings', onClick: () => setShowPersonalWithdrawDialog(true) }, { label: 'Commission Statement', description: 'Download your commission statement', onClick: downloadCommissionStatement }]}
+          services={[{ label: 'Freeze Funds', description: 'Hold a user balance pending review', onClick: openFreezeDialog }, { label: 'Request Withdrawal', description: 'Withdraw your own commission earnings', onClick: () => setShowPersonalWithdrawDialog(true) }, { label: 'Commission Statement', description: 'Download your commission statement', onClick: downloadCommissionStatement }]}
           servicesViewAll={{ onClick: () => setActiveTab('transactions') }}
         />
                 <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
@@ -441,231 +487,10 @@ const FinancialAdminDashboard = () => {
           </p>
         </div>
 
-        {/* Stats Cards */}
-        <div className="fin-admin-payments-section grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Total Volume (7 Days)</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {formatCurrency(stats?.week?.week_amount || 0)}
-                </p>
-              </div>
-              <div className="bg-green-50 p-3 rounded-lg">
-                <FaDollarSign className="h-6 w-6 text-green-600" />
-              </div>
-            </div>
-            <div className="mt-4">
-              <div className="flex items-center text-sm text-green-600">
-                <FaChartLine className="h-4 w-4 mr-1" />
-                {weekOverWeek !== null ? (
-                  <span>
-                    {weekOverWeek >= 0 ? '+' : ''}
-                    {weekOverWeek.toFixed(1)}% vs previous week
-                  </span>
-                ) : (
-                  <span className="text-gray-400">No prior week data yet</span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Today's Transactions</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {stats?.today?.reduce((sum, t) => sum + (t.today_count || 0), 0)}
-                </p>
-              </div>
-              <div className="bg-blue-50 p-3 rounded-lg">
-                <FaCreditCard className="h-6 w-6 text-blue-600" />
-              </div>
-            </div>
-            <div className="mt-4">
-              <p className="text-sm text-gray-600">
-                {formatCurrency(stats?.today?.reduce((sum, t) => sum + (t.today_amount || 0), 0))} total
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">State Admins</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {stateAdmins?.length || 0}
-                </p>
-              </div>
-              <div className="bg-emerald-50 p-3 rounded-lg">
-                <FaUsers className="h-6 w-6 text-emerald-600" />
-              </div>
-            </div>
-            <div className="mt-4">
-              <p className="text-sm text-gray-600">
-                {formatCurrency(stateAdmins?.reduce((sum, a) => sum + (a.total_pending || 0), 0))} pending commissions
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Frozen Funds</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {formatCurrency(frozenFunds?.reduce((sum, f) => sum + (f.amount || 0), 0))}
-                </p>
-              </div>
-              <div className="bg-red-50 p-3 rounded-lg">
-                <FaExclamationTriangle className="h-6 w-6 text-red-600" />
-              </div>
-            </div>
-            <div className="mt-4">
-              <p className="text-sm text-gray-600">
-                {frozenFunds?.length || 0} active freezes
-              </p>
-            </div>
-          </div>
-        </div>
-
         {/* Tabs */}
         <div className="fin-admin-reports-section bg-white rounded-lg shadow">
 
           <div className="p-6">
-            {activeTab === 'overview' && (
-              <div className="space-y-6">
-                {/* Charts Row */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {/* Transaction Volume Chart */}
-                  <div className="bg-white p-4 rounded-lg border">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-lg font-semibold">Transaction Volume (30 Days)</h3>
-                      <FaChartBar className="h-5 w-5 text-gray-400" />
-                    </div>
-                    <div className="h-64">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={stats?.month || []}>
-                          <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="date" />
-                          <YAxis />
-                          <Tooltip formatter={(value) => formatCurrency(value)} />
-                          <Legend />
-                          <Line type="monotone" dataKey="month_amount" stroke="#3b82f6" name="Amount" />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-
-                  {/* Top States Chart */}
-                  <div className="bg-white p-4 rounded-lg border">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-lg font-semibold">Top Performing States</h3>
-                      <FaChartPie className="h-5 w-5 text-gray-400" />
-                    </div>
-                    <div className="h-64">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            data={stats?.top_states || []}
-                            cx="50%"
-                            cy="50%"
-                            labelLine={false}
-                            label={(entry) => `${entry.state}: ${formatCurrency(entry.total_amount)}`}
-                            outerRadius={80}
-                            fill="#2563eb"
-                            dataKey="total_amount"
-                          >
-                            {stats?.top_states?.map((entry, index) => (
-                              <Cell key={`cell-${index}`} fill={['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#1e40af'][index % 5]} />
-                            ))}
-                          </Pie>
-                          <Tooltip formatter={(value) => formatCurrency(value)} />
-                        </PieChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Recent Transactions */}
-                <div className="bg-white p-4 rounded-lg border">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-semibold">Recent Transactions</h3>
-                    <button
-                      onClick={() => setActiveTab('transactions')}
-                      className="text-sm text-blue-600 hover:text-blue-800"
-                    >
-                      View All
-                    </button>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-gray-200">
-                      <thead>
-                        <tr>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Date
-                          </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            User
-                          </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Type
-                          </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Amount
-                          </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            State
-                          </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Status
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
-                        {transactions.slice(0, 5).map((transaction) => (
-                          <tr key={transaction.id}>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                              {formatDate(transaction.created_at)}
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm font-medium text-gray-900">
-                                {transaction.user_name}
-                              </div>
-                              <div className="text-sm text-gray-500">
-                                {transaction.user_email}
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                              <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
-                                {transaction.payment_type}
-                              </span>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                              {formatCurrency(transaction.amount)}
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                              {transaction.property_state || 'N/A'}
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                                transaction.payment_status === 'completed'
-                                  ? 'bg-green-100 text-green-800'
-                                  : transaction.payment_status === 'pending'
-                                  ? 'bg-yellow-100 text-yellow-800'
-                                  : 'bg-red-100 text-red-800'
-                              }`}>
-                                {transaction.payment_status}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            )}
-
             {activeTab === 'support-escalations' && (
               <div className="fin-admin-escalations-section">
                 <DepartmentSupportEscalations department="finance" title="Finance Support Escalations" />
