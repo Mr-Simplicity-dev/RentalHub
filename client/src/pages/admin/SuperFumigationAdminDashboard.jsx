@@ -100,8 +100,8 @@ const SuperFumigationAdminDashboard = () => {
           activeValue={activeTab}
           title="Super Fumigation"
           scope="National"
-          actions={[{ label: 'Overview', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'Operations', value: 'operations', onClick: () => setActiveTab('operations') }, { label: 'Escalations', value: 'escalations', onClick: () => setActiveTab('escalations') }, { label: 'Refresh', onClick: () => loadData(true) }]}
-          alert={{ message: 'Review fumigation support escalations', onClick: () => setActiveTab('escalations') }}
+          actions={[{ label: 'Overview', detail: bookings.length ? `${bookings.length} bookings` : 'National summary', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'Operations', detail: operations.pending ? `${operations.pending} pending` : `${operations.active} active`, badge: operations.pending || undefined, value: 'operations', onClick: () => setActiveTab('operations') }, { label: 'Escalations', detail: 'Support escalations', value: 'escalations', onClick: () => setActiveTab('escalations') }, { label: 'Refresh', detail: providers.length ? `${providers.length} providers` : 'Reload data', onClick: () => loadData(true) }]}
+          alert={{ title: 'Fumigation support escalations', body: operations.pending ? `${operations.pending} booking${operations.pending === 1 ? '' : 's'} pending. Review fumigation support escalations.` : 'Review fumigation support escalations.', onClick: () => setActiveTab('escalations') }}
           services={[]}
         />
               <TransportWorkspace service="fumigation" />
