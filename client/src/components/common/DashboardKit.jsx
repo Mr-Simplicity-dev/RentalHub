@@ -16,7 +16,7 @@ import {
  * (with hide/show balance where earnings exist), four circular icon
  * actions, one amber GO alert, and one icon service grid.
  * RentalHub colours only: blue actions, green GO/accent, gold alert, navy
- * text, mint card. No purple/violet/indigo, no letter/initial circles.
+ * text, mint card. No off-brand colours, no letter/initial circles.
  *
  * actions / services: [{ label, to | onClick | scrollTo, icon?, value? }]
  *   icon is a react-icons component; when omitted a proper icon is chosen
