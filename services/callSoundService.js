@@ -17,14 +17,25 @@ async function savePreference(user,choice,q=db){
 }
 const expiresAt=call=>new Date(new Date(call.createdAt).getTime()+Number(process.env.CALL_RING_TIMEOUT_MS||45000)).toISOString();
 const invitation=call=>({callId:call.id,callType:call.callType,caller:call.caller,receiver:call.receiver,propertyId:call.propertyId,propertyTitle:call.propertyTitle,status:call.status,isSupport:call.isSupport,createdAt:call.createdAt,expiresAt:expiresAt(call),...(call.disputeId?{disputeId:call.disputeId}:{})});
-async function notifyIncoming(call,receiver,{q=db,signAlert=(...args)=>require('./callNotificationActions').issueToken(...args),sendPush=(...args)=>require('../config/utils/pushNotificationService').sendPushToUser(...args)}={}){
+async function notifyIncoming(call,receiver,{_retry=false,q=db,signAlert=(...args)=>require('./callNotificationActions').issueToken(...args),sendPush=(...args)=>require('../config/utils/pushNotificationService').sendPushToUser(...args)}={}){
  const remaining=Math.ceil((Date.parse(expiresAt(call))-Date.now())/1000);if(remaining<=0)return;
  const prefs=await settings(receiver,q);
  const current=await q.query('SELECT status FROM call_sessions WHERE id=$1',[call.id]);if(current.rows[0]?.status!=='ringing')return;const sound=prefs.effectiveSound;
  const callerName=String(call.caller?.call_display_name||call.caller?.full_name||call.caller?.name||'RentalHub caller').slice(0,120);
  const callerDetail=String(call.caller?.call_display_detail||'').slice(0,160);
  const receiverIsSuperAdmin=String(receiver.user_type||'').toLowerCase()==='super_admin';
- return sendPush(receiver.id,{title:`Incoming call: ${callerName}`.slice(0,160),body:callerDetail||'Open Amana RentalHub to answer.',sound:sound==='silent'?null:sound==='greeting'?'call_greeting.wav':'call_normal.wav',channelId:'calls-'+sound+'-v1',ttl:Math.min(45,remaining),data:{type:'incoming_call',callId:call.id,receiverId:receiver.id,callerName,callerDetail,...(receiverIsSuperAdmin&&call.caller?.id!=null?{callerId:String(call.caller.id)}:{}),callType:call.callType||'audio',sound,expiresAt:expiresAt(call),alertToken:signAlert(call.id,receiver.id,expiresAt(call))}});
+ const result = await sendPush(receiver.id,{title:`Incoming call: ${callerName}`.slice(0,160),body:callerDetail||'Open Amana RentalHub to answer.',sound:sound==='silent'?null:sound==='greeting'?'call_greeting.wav':'call_normal.wav',channelId:'calls-'+sound+'-v1',ttl:Math.min(45,remaining),data:{type:'incoming_call',callId:call.id,receiverId:receiver.id,callerName,callerDetail,...(receiverIsSuperAdmin&&call.caller?.id!=null?{callerId:String(call.caller.id)}:{}),callType:call.callType||'audio',sound,expiresAt:expiresAt(call),alertToken:signAlert(call.id,receiver.id,expiresAt(call))}});
+ // Retry once at 15s if device never acked presentation and call still rings.
+ const retry = _retry ? null : setTimeout(async () => {
+   try {
+     const ack = await q.query('SELECT 1 FROM call_alert_acks WHERE call_id=$1',[call.id]).catch(() => ({rows:[1]}));
+     if (ack.rows.length) return;
+     const cur = await q.query('SELECT status FROM call_sessions WHERE id=$1',[call.id]);
+     if (cur.rows[0]?.status === 'ringing') await notifyIncoming(call, receiver, { q, signAlert, sendPush, _retry: true });
+   } catch {}
+ }, 15000);
+ if (retry.unref) retry.unref();
+ return result;
 }
 const recoverInvitation=(call,userId,now=Date.now())=>call&&Number(call.receiver?.id)===Number(userId)&&call.status==='ringing'&&Date.parse(expiresAt(call))>now?invitation(call):null;
 async function notifyStopped(call,{sendPush=(...args)=>require('../config/utils/pushNotificationService').sendPushToUser(...args)}={}) {
