@@ -320,10 +320,11 @@ const FinancialAdminDashboard = () => {
           activeValue={activeTab}
           title="LGA Financial Admin"
           scope={profile.assigned_city ? `${profile.assigned_city} LGA` : profile.assigned_state || ""}
-          actions={[{ label: 'Overview', scrollTo: 'lga-finance-overview' }, { label: 'Withdraw', onClick: () => setShowPersonalWithdrawDialog(true) }, { label: 'History', scrollTo: 'lga-finance-withdrawals' }, { label: 'Refresh', onClick: fetchLgaFinanceData }]}
-          alert={{ message: 'Review pending withdrawal requests', scrollTo: 'lga-finance-withdrawals' }}
-          services={[{ label: 'Calculator Fees', scrollTo: 'lga-finance-calculator-fees' }]}
-          balance={{ label: 'Withdrawable Balance', value: formatCurrency(withdrawableSnapshot.withdrawable_amount || 0) }}
+          actions={[{ label: 'Overview', detail: 'Earnings summary', scrollTo: 'lga-finance-overview' }, { label: 'Withdraw', detail: 'Request payout', onClick: () => setShowPersonalWithdrawDialog(true) }, { label: 'History', detail: pendingCount ? `${pendingCount} pending` : `${withdrawals.length} requests`, badge: pendingCount || undefined, scrollTo: 'lga-finance-withdrawals' }, { label: 'Refresh', detail: 'Reload finance data', onClick: fetchLgaFinanceData }]}
+          alert={{ title: 'Withdrawal requests to review', body: pendingCount ? `${pendingCount} withdrawal request${pendingCount === 1 ? '' : 's'} pending in your LGA.` : 'Review pending withdrawal requests in your LGA.', scrollTo: 'lga-finance-withdrawals' }}
+          services={[{ label: 'Calculator Fees', description: 'Rent calculator fee earnings in your LGA', scrollTo: 'lga-finance-calculator-fees' }]}
+          servicesViewAll={{ scrollTo: 'lga-finance-overview' }}
+          balance={{ label: 'Withdrawable Balance', value: formatCurrency(withdrawableSnapshot.withdrawable_amount || 0), cta: { label: 'Withdraw', onClick: () => setShowPersonalWithdrawDialog(true) }, breakdown: { scrollTo: 'lga-finance-withdrawals' } }}
         />
           <div id="lga-finance-overview" className="fin-admin-payments-section grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="rounded-lg bg-white p-5 shadow">
@@ -419,6 +420,8 @@ const FinancialAdminDashboard = () => {
     );
   }
 
+    const pendingCount = withdrawals.filter((item) => String(item.status || '').toLowerCase() === 'pending').length;
+
     return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-100/40 p-6">
       <div className="mx-auto max-w-7xl">
@@ -427,9 +430,10 @@ const FinancialAdminDashboard = () => {
           activeValue={activeTab}
           title="Financial Admin"
           scope="National"
-          actions={[{ label: 'Overview', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'Transactions', value: 'transactions', onClick: () => setActiveTab('transactions') }, { label: 'Withdrawals', value: 'withdrawals', onClick: () => setActiveTab('withdrawals') }, { label: 'Frozen Funds', value: 'frozen-funds', onClick: () => setActiveTab('frozen-funds') }]}
-          alert={{ message: 'Review withdrawals and frozen funds', onClick: () => setActiveTab('withdrawals') }}
-          services={[{ label: 'State Admins', value: 'state-admins', onClick: () => setActiveTab('state-admins') }, { label: 'Escalations', value: 'support-escalations', onClick: () => setActiveTab('support-escalations') }, { label: 'Calculator Fees', value: 'calculator-fees', onClick: () => setActiveTab('calculator-fees') }, { label: 'Audit Trail', value: 'audit-trail', onClick: () => setActiveTab('audit-trail') }, { label: 'Freeze Funds', onClick: openFreezeDialog }, { label: 'Request Withdrawal', onClick: () => setShowPersonalWithdrawDialog(true) }, { label: 'Commission Statement', onClick: downloadCommissionStatement }]}
+          actions={[{ label: 'Overview', detail: 'National finance summary', value: 'overview', onClick: () => setActiveTab('overview') }, { label: 'Transactions', detail: 'Payments and commissions', value: 'transactions', onClick: () => setActiveTab('transactions') }, { label: 'Withdrawals', detail: pendingCount ? `${pendingCount} pending` : 'Payout requests', badge: pendingCount || undefined, value: 'withdrawals', onClick: () => setActiveTab('withdrawals') }, { label: 'Frozen Funds', detail: frozenFunds?.length ? `${frozenFunds.length} active freezes` : 'Held balances', badge: frozenFunds?.length || undefined, value: 'frozen-funds', onClick: () => setActiveTab('frozen-funds') }]}
+          alert={{ title: 'Withdrawals and frozen funds', body: pendingCount ? `${pendingCount} withdrawal request${pendingCount === 1 ? '' : 's'} pending review.` : 'Review withdrawals and frozen funds awaiting action.', onClick: () => setActiveTab('withdrawals') }}
+          services={[{ label: 'State Admins', description: 'State admin commissions and pending payouts', badge: stateAdmins?.length || undefined, value: 'state-admins', onClick: () => setActiveTab('state-admins') }, { label: 'Escalations', description: 'Support escalations needing finance action', value: 'support-escalations', onClick: () => setActiveTab('support-escalations') }, { label: 'Calculator Fees', description: 'Rent calculator fee earnings', value: 'calculator-fees', onClick: () => setActiveTab('calculator-fees') }, { label: 'Audit Trail', description: 'Finance activity and audit history', value: 'audit-trail', onClick: () => setActiveTab('audit-trail') }, { label: 'Freeze Funds', description: 'Hold a user balance pending review', onClick: openFreezeDialog }, { label: 'Request Withdrawal', description: 'Withdraw your own commission earnings', onClick: () => setShowPersonalWithdrawDialog(true) }, { label: 'Commission Statement', description: 'Download your commission statement', onClick: downloadCommissionStatement }]}
+          servicesViewAll={{ onClick: () => setActiveTab('transactions') }}
         />
                 <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
           <p className="text-xs font-medium text-emerald-800">
