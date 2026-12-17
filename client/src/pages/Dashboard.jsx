@@ -42,6 +42,10 @@ import {
   FaKey,
   FaTicketAlt,
   FaCalculator,
+  FaPlusCircle,
+  FaReceipt,
+  FaHeadset,
+  FaThLarge,
 
 } from 'react-icons/fa';
 import Loader from '../components/common/Loader';
@@ -56,6 +60,7 @@ import SurveyWizard from '../components/survey/SurveyWizard';
 import RentSavingsModal from '../components/dashboard/RentSavingsModal';
 import AdSpace from '../components/common/AdSpace';
 import ListingAssistancePanel from '../components/properties/ListingAssistancePanel';
+import DashboardKit from '../components/common/DashboardKit';
 
 const NIGERIAN_BANKS = [
   'Access Bank',
@@ -245,6 +250,26 @@ const Dashboard = () => {
   const [landlordPropertyFeeLoading, setLandlordPropertyFeeLoading] = useState(false);
   const [referralInfo, setReferralInfo] = useState(null);
   const [referralLoading, setReferralLoading] = useState(false);
+
+  // Load the landlord wallet up front so the dashboard balance (eye toggle)
+  // and the Available to Withdraw stat show a real value, not only after
+  // the withdraw/fund modal is opened. Same endpoint openWithdrawModal uses.
+  useEffect(() => {
+    if (user?.user_type !== 'landlord') return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.get('/payments/wallet/landlord-balance');
+        if (!cancelled && res.data?.success) {
+          setLandlordWallet(res.data.data);
+          if (res.data.data?.property_fee) setLandlordPropertyFee(res.data.data.property_fee);
+        }
+      } catch {
+        // Balance stays '—'; openWithdrawModal retries and surfaces the error.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [user?.user_type]);
   const [withdrawForm, setWithdrawForm] = useState({ amount: '', bank_name: '', account_number: '', account_name: '' });
   const [withdrawLoading, setWithdrawLoading] = useState(false);
   const [withdrawHistory, setWithdrawHistory] = useState([]);
@@ -1300,6 +1325,101 @@ const Dashboard = () => {
   const tenantGraceStatValue = stats?.grace_period_requests_count || 0;
   const landlordPendingGraceValue = stats?.pending_grace_period_count || 0;
 
+  // DashboardKit (navy overview) wiring. The kit alert replaces the old
+  // verification boxes and the in-frame survey banner: it only appears when
+  // a verification or survey condition actually exists, verification first.
+  const isTenant = user?.user_type === 'tenant';
+  const verificationAlert = !user?.identity_verified
+    ? {
+        revalidation_required: {
+          message: 'Credential revalidation required — review the request and submit the required information.',
+          to: '/verification-status',
+        },
+        not_submitted: {
+          message: `${t('dashboard.verify_title')} — ${t('dashboard.verify_text')}`,
+          to: '/verification-status',
+        },
+        pending: {
+          message: 'Verification submitted — your passport is pending admin review.',
+          to: '/verification-status',
+        },
+        provider_pending: {
+          message: 'Verification in progress — we will update you when the review finishes.',
+          to: '/verification-status',
+        },
+        rejected: {
+          message: 'Verification rejected — review your details and upload a new live passport photo.',
+          to: '/verification-status',
+        },
+      }[verificationReviewStatus]
+    : undefined;
+  const surveyAlert =
+    surveyStatus?.required && !surveyStatus.completed
+      ? {
+          message: t('dashboard.survey_reminder_body', 'Your answers help us improve Amana RentalHub NG.'),
+          onClick: () => setSurveyModalOpen(true),
+        }
+      : undefined;
+  const dashboardAlert = verificationAlert || surveyAlert;
+  const dashboardBalance = isTenant
+    ? {
+        label: 'Next rent due',
+        value: stats?.next_rent_amount
+          ? `₦${Number(stats.next_rent_amount).toLocaleString()}`
+          : 'No rent due shown',
+        detail: stats?.next_rent_due_at
+          ? `Due ${new Date(stats.next_rent_due_at).toLocaleDateString()}`
+          : 'Browse properties or plan with rent savings.',
+      }
+    : {
+        label: 'Available balance',
+        value: landlordWallet
+          ? `₦${Number(landlordWallet.available_to_withdraw || 0).toLocaleString()}`
+          : '—',
+        detail: landlordWallet
+          ? Number(landlordWallet.pending_balance || 0) > 0
+            ? `₦${Number(landlordWallet.pending_balance).toLocaleString()} pending clearance`
+            : 'Cleared rent ready to withdraw'
+          : undefined,
+      };
+  const dashboardActions = isTenant
+    ? [
+        // Same destination the old rent-due hero's Pay rent button used.
+        { label: 'Pay Rent', icon: FaWallet, onClick: () => navigate('/properties') },
+        { label: 'Browse', icon: FaHome, to: '/properties' },
+        { label: 'Saved', icon: FaHeart, to: '/saved-properties' },
+        { label: 'Agreements', icon: FaFileSignature, to: '/tenancy-agreements' },
+      ]
+    : [
+        { label: 'Add Property', icon: FaPlusCircle, to: '/add-property' },
+        { label: 'Properties', icon: FaHome, to: '/my-properties' },
+        { label: 'Transactions', icon: FaReceipt, to: '/payment-history' },
+        { label: 'Applications', icon: FaFileAlt, to: '/applications' },
+      ];
+  const dashboardServices = isTenant
+    ? [
+        { label: 'Applications', description: 'Track your applications', icon: FaFileAlt, to: '/applications' },
+        // Label + onClick differ from the Agreements circle action so
+        // DashboardKit's label/destination dedupe does not drop this service.
+        { label: 'Tenancy Agreements', description: 'View your agreements', icon: FaFileSignature, onClick: () => navigate('/tenancy-agreements') },
+        { label: 'Payments', description: 'Rent and payment history', icon: FaMoneyBillWave, to: '/payment-history' },
+        { label: 'Rent Savings', description: 'Save for future rent', icon: FaPiggyBank, onClick: openRentSavingsAgreement },
+        { label: 'Transport', description: 'Book moving transport and view bookings', icon: FaTruck, onClick: () => setShowTransportModal(true) },
+        { label: 'Disputes', description: 'Resolve rental issues', icon: FaBalanceScale, to: '/my-disputes' },
+        { label: 'Support', description: 'Get help when you need it', icon: FaHeadset, to: '/support' },
+        { label: 'More', description: 'Explore more services', icon: FaThLarge, scrollTo: 'dashboard-more-services' },
+      ]
+    : [
+        { label: 'Agreements', description: 'View your agreements', icon: FaFileSignature, to: '/tenancy-agreements' },
+        { label: 'Withdraw Funds', description: 'Withdraw cleared rent to your bank', icon: FaUniversity, onClick: openWithdrawModal },
+        { label: 'Fund Wallet', description: 'Top up your wallet balance', icon: FaWallet, onClick: openFundModal },
+        { label: 'Disputes', description: 'Resolve rental issues', icon: FaBalanceScale, to: '/my-disputes' },
+        { label: 'Damage Reports', description: 'View property reports for your properties', icon: FaTools, to: '/my-damage-reports' },
+        { label: 'Legal Assistance', description: 'Request private assistance with paid coverage', icon: FaGavel, to: '/assistance' },
+        { label: 'Support', description: 'Get help when you need it', icon: FaHeadset, to: '/support' },
+        { label: 'More', description: 'Explore more services', icon: FaThLarge, scrollTo: 'dashboard-more-services' },
+      ];
+
   return (
     <div className="rental-workspace bg-gray-50 min-h-screen py-5 sm:py-8">
       {surveyGate && surveyStatus?.chunk?.gate && (
@@ -1311,7 +1431,7 @@ const Dashboard = () => {
           <SurveyWizard surveyType={surveyStatus?.survey_type || 'tenant'} mode="chunk" chunkKeys={surveyStatus.chunk.next_keys} onComplete={async () => { const res = await api.get('/survey/my-status'); setSurveyStatus(res.data.data); if (!res.data.data.chunk?.gate) setSurveyGate(false); }} />
         </div>
       )}
-      {!surveyGate && surveyStatus?.required && !surveyStatus.completed && !surveyDismissed && (
+      {!surveyGate && verificationAlert && surveyStatus?.required && !surveyStatus.completed && !surveyDismissed && (
         <div className="workspace-frame mb-4 flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" role="region" aria-label="Survey">
           <p className="text-sm text-blue-900">{t('dashboard.survey_reminder_body','Your answers help us improve Amana RentalHub NG.')}</p>
           <div className="flex gap-2">
@@ -1339,23 +1459,60 @@ const Dashboard = () => {
         <EmailVerificationNotice />
         <section className="workspace-header" aria-labelledby="workspace-title">
           <h1 id="workspace-title">{t('dashboard.welcome', {name: user?.full_name || 'User'})}</h1>
-          <div className="workspace-header-actions">
-            {user?.user_type === 'tenant' ? (
-              <button type="button" className="workspace-primary" onClick={() => navigate('/properties')}>
-                {t('dashboard.qa_browse')}
-              </button>
-            ) : user?.user_type === 'landlord' ? (
-              <>
-                <button type="button" className="workspace-primary" onClick={() => navigate('/add-property')}>
-                  {t('dashboard.qa_add')}
-                </button>
-                <button type="button" className="workspace-outline" onClick={() => navigate('/my-properties')}>
-                  {t('dashboard.qa_my_props')}
-                </button>
-              </>
-            ) : null}
-          </div>
         </section>
+
+        {/* Navy overview: replaces the old rent-due hero, verification boxes,
+            tenant unlock alert and header buttons (no stacking/duplicates).
+            The stat grid below stays, once. */}
+        <DashboardKit
+          scope={isTenant ? 'Tenant overview' : 'Landlord overview'}
+          title={isTenant ? 'Your Rental Home' : 'Your Rental Business'}
+          subtitle={
+            isTenant
+              ? 'Rent, savings and agreements in one place.'
+              : 'Properties, applications and earnings in one place.'
+          }
+          balance={dashboardBalance}
+          actions={dashboardActions}
+          alert={dashboardAlert}
+          services={dashboardServices}
+        >
+          {isTenant ? (
+            <div className="flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-6 text-sm font-bold text-blue-950 transition hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                onClick={() => navigate('/properties')}
+              >
+                Pay Rent <span aria-hidden="true">→</span>
+              </button>
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-white underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                onClick={openRentSavingsAgreement}
+              >
+                Rent Savings <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-6 text-sm font-bold text-blue-950 transition hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                onClick={openWithdrawModal}
+              >
+                Withdraw Funds <span aria-hidden="true">→</span>
+              </button>
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-white underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                onClick={openFundModal}
+              >
+                Fund Wallet <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+          )}
+        </DashboardKit>
 
         {user?.diaspora_country && (
           <DiasporaContextBanner
@@ -1365,108 +1522,7 @@ const Dashboard = () => {
           />
         )}
 
-        {surveyStatus?.required && surveyStatus.part_a_done && !surveyStatus.completed && (
-          <div className="mb-6 flex flex-col items-start justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 sm:flex-row sm:items-center">
-            <div>
-              <p className="text-sm font-semibold text-blue-900">
-                {t('dashboard.survey_reminder_title', 'Finish your Surveyresearch survey')}
-              </p>
-              <p className="text-xs text-blue-700">
-                {t('dashboard.survey_reminder_body', 'Your answers help us improve Amana RentalHub NG. It takes about 10 more minutes — you can finish anytime.')}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSurveyModalOpen(true)}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 max-sm:min-h-11 max-sm:min-w-11"
-            >
-              {t('dashboard.survey_continue', 'Continue Survey')}
-            </button>
-          </div>
-        )}
-
-        
-
-        {/* Verification Alert */}
-        {!user?.identity_verified && verificationReviewStatus === 'revalidation_required' && (
-          <div className="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-6 text-center">
-            <div className="flex flex-col items-center">
-              <FaClock className="mb-3 text-2xl text-amber-600" />
-              <h3 className="font-semibold text-amber-900">Credential Revalidation Required</h3>
-              <p className="mt-2 text-sm text-amber-800">
-                A super administrator requested updated identity credentials. Review the exact request and submit the required information.
-              </p>
-              <button
-                onClick={() => navigate('/verification-status')}
-                className="mt-3 text-sm font-semibold text-amber-900 hover:text-amber-950 max-sm:min-h-11 max-sm:min-w-11"
-              >
-                Complete Revalidation {'>'}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {!user?.identity_verified && verificationReviewStatus === 'not_submitted' && (
-          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 mb-6 text-center">
-            <div className="flex flex-col items-center">
-              <FaClock className="text-yellow-600 text-2xl mb-3" />
-              <h3 className="font-semibold text-yellow-800">
-                {t('dashboard.verify_title')}
-              </h3>
-              <p className="text-sm text-yellow-700 mt-2">
-                {t('dashboard.verify_text')}
-              </p>
-              <button
-                onClick={() => navigate('/verification-status')}
-                className="mt-3 text-sm font-semibold text-yellow-800 hover:text-yellow-900 max-sm:min-h-11 max-sm:min-w-11"
-              >
-                {t('dashboard.verify_action')} →
-              </button>
-            </div>
-          </div>
-        )}
-
-        {!user?.identity_verified && verificationReviewStatus === 'pending' && (
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6 text-center">
-            <div className="flex flex-col items-center">
-              <FaClock className="text-blue-600 text-2xl mb-3" />
-              <h3 className="font-semibold text-blue-800">
-                {t('dashboardUx.verification_submitted')}
-              </h3>
-              <p className="text-sm text-blue-700 mt-2">
-                Your passport was submitted. It is pending admin review.
-              </p>
-              <button
-                onClick={() => navigate('/verification-status')}
-                className="mt-3 text-sm font-semibold text-blue-800 hover:text-blue-900 max-sm:min-h-11 max-sm:min-w-11"
-              >
-                {t('dashboardUx.view_verification')} →
-              </button>
-            </div>
-          </div>
-        )}
-
-        {!user?.identity_verified && verificationReviewStatus === 'rejected' && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-6 mb-6 text-center">
-            <div className="flex flex-col items-center">
-              <FaClock className="text-red-600 text-2xl mb-3" />
-              <h3 className="font-semibold text-red-800">
-                {t('dashboardUx.verification_rejected')}
-              </h3>
-              <p className="text-sm text-red-700 mt-2">
-                Your verification was rejected. Review your details and upload a new live passport photo.
-              </p>
-              <button
-                onClick={() => navigate('/verification-status')}
-                className="mt-3 text-sm font-semibold text-red-800 hover:text-red-900 max-sm:min-h-11 max-sm:min-w-11"
-              >
-                Fix Verification {'>'}
-              </button>
-            </div>
-          </div>
-        )}
-
-                {/* Lawyer Invite Banner - only show when pending/not_accepted, NOT when accepted or not_sent */}
+        {/* Lawyer Invite Banner - only show when pending/not_accepted, NOT when accepted or not_sent */}
         {stats?.lawyer_invite_status && stats.lawyer_invite_status !== 'accepted' && stats.lawyer_invite_status !== 'not_sent' && (
           <div className={`${lawyerInviteSummary.containerClass} border rounded-lg p-6 mb-6 text-center`}>
             <div className="flex flex-col items-center">
@@ -1481,35 +1537,6 @@ const Dashboard = () => {
           </div>
         )}
 
-        {/* Tenant Unlock Alert */}
-        {user?.user_type === 'tenant' && (
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6 text-center">
-            <div className="flex flex-col items-center">
-              <FaCheckCircle className="text-blue-600 text-2xl mb-3" />
-              <h3 className="font-semibold text-blue-800">
-                {t('dashboardUx.pay_property_details')}
-              </h3>
-              <button
-                onClick={() => navigate('/properties')}
-                className="mt-4 btn btn-primary text-sm"
-              >
-                {t('dashboardUx.browse_properties')}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {user?.user_type === 'tenant' && (
-          <section aria-labelledby="rent-due-title" className="mb-6 rounded-2xl bg-primary-900 p-5 text-white shadow-sm">
-            <h2 id="rent-due-title" className="text-sm font-semibold uppercase tracking-wide text-primary-100">Next rent</h2>
-            <p className="mt-1 text-2xl font-extrabold">{stats?.next_rent_amount ? `₦${Number(stats.next_rent_amount).toLocaleString()}` : 'No rent due shown'}</p>
-            <p className="text-sm text-primary-100">{stats?.next_rent_due_at ? `Due ${new Date(stats.next_rent_due_at).toLocaleDateString()}` : 'Browse properties or plan with rent savings.'}</p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" className="min-h-11 rounded-lg bg-white px-4 text-sm font-bold text-primary-900" onClick={() => navigate('/properties')}>Pay rent</button>
-              <button type="button" className="min-h-11 rounded-lg border border-white/50 px-4 text-sm font-semibold" onClick={openRentSavingsAgreement}>Rent savings</button>
-            </div>
-          </section>
-        )}
         {Object.keys(cardErrors).filter(k=>cardErrors[k]).length>0 && (
           <div role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
             Some dashboard cards could not load ({Object.keys(cardErrors).filter(k=>cardErrors[k]).join(', ')}). Values shown may be incomplete.
@@ -1900,7 +1927,7 @@ const Dashboard = () => {
         <AdSpace placement="dashboard_inline" contained={false} className="mt-8" />
 
         {/* Quick Actions */}
-        <section className="dashboard-messages-section tour-quick-actions grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
+        <section id="dashboard-more-services" className="dashboard-messages-section tour-quick-actions grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
           {user?.user_type === 'tenant' ? (
             <>
               <QuickActionCard
