@@ -3,10 +3,12 @@ const router = express.Router();
 const db = require('../config/middleware/database');
 const { authenticate } = require('../config/middleware/auth');
 
-// One header search for the entire dashboard.
-// Role-scoped: national/super admins see all; state/zonal/LGA admins see
-// their assigned area; landlords/agents see their own properties and related
-// records; tenants see public properties plus their own records.
+// Header search scoped to the CURRENT dashboard only (Simple, 2026-12-17):
+// in Transportation it searches transportation only, in Marketing only
+// marketing, etc. No universal/outside results. The frontend passes
+// ?scope=<dashboard>&base=<dashboard path>; the scope is validated against
+// the user's role, so a dashboard cannot search another dashboard's records.
+// Super Admin's own dashboard legitimately contains everything.
 const NATIONAL = /^(super_|national_)/;
 const ADMINISH = /(admin|lawyer|support|financial|transportation|fumigation|marketing|recruitment|seo)/;
 
@@ -25,11 +27,59 @@ function scopeFor(user) {
   return { kind: 'self', role };
 }
 
+
+// Record types each dashboard may search — only its own.
+const DASHBOARD_RECORDS = {
+  super_admin: null, // null = everything (its dashboard contains all)
+  admin: ['property','user','application','payment','dispute','report','verification'],
+  state_admin: ['property','user','application','payment','dispute','report','verification'],
+  financial: ['payment','transfer','account'],
+  support: ['ticket','dispute','report'],
+  fumigation: ['fumigation'],
+  transportation: ['transport'],
+  recruitment: ['recruitment'],
+  seo: ['property','ad'],
+  tenant: ['property','payment','application'],
+  landlord: ['property','application','payment'],
+  agent: ['property','application'],
+  marketing: ['survey'],
+  lawyer: ['legal','dispute'],
+};
+// Dashboard families each role is allowed to search (its own dashboard).
+function allowedDashboards(role) {
+  if (role === 'super_admin') return Object.keys(DASHBOARD_RECORDS);
+  if (/transportation/.test(role)) return ['transportation'];
+  if (/fumigation/.test(role)) return ['fumigation'];
+  if (/support/.test(role)) return ['support'];
+  if (/financial/.test(role)) return ['financial'];
+  if (/recruitment/.test(role)) return ['recruitment'];
+  if (/seo/.test(role)) return ['seo'];
+  if (/lawyer/.test(role)) return ['lawyer'];
+  if (role === 'marketing_agent' || /marketing/.test(role)) return ['marketing'];
+  if (role === 'state_admin' || role === 'zonal_admin') return ['state_admin','admin'];
+  if (role === 'admin' || role === 'lga_admin') return ['admin'];
+  if (['tenant','landlord','agent'].includes(role)) return [role];
+  return [];
+}
+function resolveDashboard(req) {
+  const role = String(req.user?.user_type || '').toLowerCase();
+  const allowed = allowedDashboards(role);
+  const requested = String(req.query.scope || '').trim().toLowerCase();
+  if (requested) return allowed.includes(requested) ? requested : null; // other dashboard -> nothing
+  return allowed[0] || null;
+}
+
 router.get('/', authenticate, async (req, res) => {
   const q = String(req.query.q || '').trim().slice(0, 80);
   if (q.length < 2) return res.json({ success: true, data: { results: [] } });
   const like = `%${q.replace(/[%_\\]/g, '\\$&')}%`;
   const scope = scopeFor(req.user);
+  const dashboard = resolveDashboard(req);
+  if (!dashboard) return res.json({ success: true, data: { results: [] } });
+  const allowedTypes = DASHBOARD_RECORDS[dashboard];
+  const can = (type) => !allowedTypes || allowedTypes.includes(type);
+  const base = /^\/(admin|super-admin)(\/[a-z0-9\/-]*)?$/i.test(String(req.query.base || ''))
+    ? String(req.query.base) : null;
   const uid = req.user.id;
   const results = [];
   const push = (type, rows, map) => rows.forEach((r) => results.push({ type, ...map(r) }));
@@ -37,7 +87,7 @@ router.get('/', authenticate, async (req, res) => {
   const section = async (name, fn) => { try { await fn(); } catch (e) { console.error(`[globalSearch] ${name} failed:`, e.message); } };
   try {
     // Properties
-    await section('properties', async () => {
+    if (can('property')) await section('properties', async () => {
       const params = [like];
       let where = `(p.title ILIKE $1 OR p.city ILIKE $1 OR p.area ILIKE $1 OR p.full_address ILIKE $1 OR CAST(p.id AS TEXT) = $2)`;
       params.push(q);
@@ -54,7 +104,7 @@ router.get('/', authenticate, async (req, res) => {
     });
 
     // Users / tenants (admin scopes only; never expose sensitive fields)
-    if (scope.kind === 'all' || scope.kind === 'area') await section('users', async () => {
+    if (can('user') && (scope.kind === 'all' || scope.kind === 'area')) await section('users', async () => {
       const params = [like, q];
       let where = `(full_name ILIKE $1 OR email ILIKE $1 OR phone ILIKE $1 OR CAST(id AS TEXT) = $2) AND deleted_at IS NULL`;
       if (scope.kind === 'area' && scope.state) { params.push(scope.state); where += ` AND (assigned_state ILIKE $${params.length} OR assigned_city ILIKE $${params.length})`; }
@@ -68,7 +118,7 @@ router.get('/', authenticate, async (req, res) => {
     });
 
     // Payments (own for non-admins, all/area for admins)
-    await section('payments', async () => {
+    if (can('payment')) await section('payments', async () => {
       const params = [like, q];
       let where = `(pay.transaction_reference ILIKE $1 OR CAST(pay.id AS TEXT) = $2 OR CAST(pay.amount AS TEXT) = $2)`;
       if (scope.kind === 'self' || scope.kind === 'owner') { params.push(uid); where += ` AND pay.user_id = $${params.length}`; }
@@ -83,7 +133,7 @@ router.get('/', authenticate, async (req, res) => {
     });
 
     // Applications
-    await section('applications', async () => {
+    if (can('application')) await section('applications', async () => {
       const params = [like, q];
       let where = `(p.title ILIKE $1 OR CAST(a.id AS TEXT) = $2 OR a.status ILIKE $1)`;
       if (scope.kind === 'self') { params.push(uid); where += ` AND a.tenant_id = $${params.length}`; }
@@ -100,7 +150,7 @@ router.get('/', authenticate, async (req, res) => {
 
     // Extra dashboard items (admin scopes): guarded generic table search so
     // typing any dashboard item/record type finds it; missing tables -> skip.
-    if (scope.kind === 'all' || scope.kind === 'area') {
+    if (dashboard === 'marketing' || dashboard === 'lawyer' || scope.kind === 'all' || scope.kind === 'area') {
       const tables = [
         ['broadcasts','broadcast','/admin/broadcasts'],['disputes','dispute','/admin/disputes'],
         ['support_tickets','ticket','/admin/support'],['reports','report','/admin/reports'],
@@ -113,7 +163,9 @@ router.get('/', authenticate, async (req, res) => {
         ['identity_verification_requests','verification','/admin/verifications'],
         ['lawyer_cases','legal','/admin/legal'],['bank_transfer_requests','transfer','/admin/bank-transfers'],
       ];
-      for (const [table,type,path] of tables) {
+      for (const [table,type,defaultPath] of tables) {
+        if (!can(type)) continue;
+        const path = base || defaultPath;
         await section(table, async () => {
           const { rows: cols } = await db.query(
             `SELECT column_name FROM information_schema.columns WHERE table_name=$1 AND data_type IN ('character varying','text','character')`, [table]);
