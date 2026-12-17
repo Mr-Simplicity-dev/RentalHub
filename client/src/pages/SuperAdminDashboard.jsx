@@ -1228,7 +1228,7 @@ function SuperAdminDashboardContent() {
         >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-800">Withdrawable Earnings</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-300">Withdrawable Earnings</p>
               <button
                 type="button"
                 onClick={() => {
@@ -1243,7 +1243,7 @@ function SuperAdminDashboardContent() {
                     );
                   }
                 }}
-                className="mt-0.5 inline-flex min-h-11 items-center gap-2 rounded-lg text-2xl font-extrabold text-blue-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                className="mt-0.5 inline-flex min-h-11 items-center gap-2 rounded-lg text-2xl font-extrabold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                 title={isWithdrawableVisible ? 'Lock earnings' : 'Unlock earnings'}
                 aria-label={isWithdrawableVisible ? 'Lock withdrawable earnings' : 'Unlock withdrawable earnings'}
               >
@@ -1251,17 +1251,17 @@ function SuperAdminDashboardContent() {
                   {isWithdrawableVisible ? formatCurrency(withdrawableSnapshot.withdrawable_amount) : '*****'}
                 </span>
                 {isWithdrawableVisible ? (
-                  <FaEyeSlash className="h-4 w-4 text-blue-700" />
+                  <FaEyeSlash className="h-4 w-4 text-emerald-300" />
                 ) : (
-                  <FaEye className="h-4 w-4 text-blue-700" />
+                  <FaEye className="h-4 w-4 text-emerald-300" />
                 )}
               </button>
-              <div className="flex flex-wrap gap-2 text-xs font-medium text-blue-800">
+              <div className="flex flex-wrap gap-2 text-xs font-medium text-emerald-200">
                 {commissionPasswordStatus.has_commission_password ? (
                   <>
                     <button
                       type="button"
-                      className="underline hover:text-blue-950"
+                      className="underline hover:text-white"
                       onClick={() => openCommissionPasswordDialog('change')}
                     >
                       Change password
@@ -1269,7 +1269,7 @@ function SuperAdminDashboardContent() {
                     <span aria-hidden="true">|</span>
                     <button
                       type="button"
-                      className="underline hover:text-blue-950"
+                      className="underline hover:text-white"
                       onClick={() => openCommissionPasswordDialog('reset')}
                     >
                       Forgot?
@@ -1278,7 +1278,7 @@ function SuperAdminDashboardContent() {
                 ) : (
                   <button
                     type="button"
-                    className="underline hover:text-blue-950"
+                    className="underline hover:text-white"
                     onClick={() => openCommissionPasswordDialog('setup')}
                   >
                     Set commission password
@@ -1289,7 +1289,7 @@ function SuperAdminDashboardContent() {
             <button
               type="button"
               onClick={() => setShowPersonalWithdrawDialog(true)}
-              className="min-h-11 rounded-full bg-blue-600 px-5 text-sm font-bold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-800"
+              className="min-h-11 rounded-full bg-amber-400 px-5 text-sm font-bold text-blue-950 transition hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
             >
               Request Personal Withdrawal
             </button>

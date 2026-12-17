@@ -12,11 +12,14 @@ import {
 
 /**
  * DashboardKit — the single integrated web role-dashboard header, replacing
- * the old hero + quick-navigation + service-grid stack: mint status card
- * (with hide/show balance where earnings exist), four circular icon
- * actions, one amber GO alert, and one icon service grid.
- * RentalHub colours only: blue actions, green GO/accent, gold alert, navy
- * text, mint card. No off-brand colours, no letter/initial circles.
+ * the old hero + quick-navigation + service-grid stack: navy overview /
+ * status hero in the old navy hero style (slate-900 to blue-950, white
+ * title/balance, mint scope/eye accents, gold balance label; hide/show
+ * balance where earnings exist), then four circular icon actions, one
+ * amber GO alert, and one icon service grid.
+ * Only the overview/status area is navy. Everything below it keeps the
+ * original existing RentalHub colours/design: mint card, blue actions,
+ * green GO/accent, gold alert, navy text. No purple, no letter circles.
  *
  * actions / services: [{ label, to | onClick | scrollTo, icon?, value? }]
  *   icon is a react-icons component; when omitted a proper icon is chosen
@@ -143,31 +146,33 @@ export default function DashboardKit({ title, scope, actions = [], alert, servic
   if (!main.length && !grid.length && !balance) return null;
   return (
     <section aria-label={`${title || 'Dashboard'} quick actions`} className="mb-4 rounded-3xl bg-emerald-50 p-4 text-slate-900 shadow-sm ring-1 ring-emerald-100">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong className="text-blue-950">{title}</strong>
-        {scope ? <span className="text-sm font-medium text-emerald-800">{scope}</span> : null}
-      </div>
+      <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-blue-950 to-blue-950 p-5 text-white shadow-xl ring-1 ring-blue-900">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <strong className="text-xl font-extrabold tracking-tight text-white">{title}</strong>
+          {scope ? <span className="text-sm font-medium text-emerald-300">{scope}</span> : null}
+        </div>
 
       {balance && (
         <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-800">{balance.label}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-300">{balance.label}</p>
             <button
               type="button"
               onClick={() => setBalanceVisible((v) => !v)}
-              className="mt-0.5 inline-flex min-h-11 items-center gap-2 text-2xl font-extrabold text-blue-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded-lg"
+              className="mt-0.5 inline-flex min-h-11 items-center gap-2 rounded-lg text-2xl font-extrabold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
               aria-label={balanceVisible ? `Hide ${balance.label}` : `Show ${balance.label}`}
               aria-pressed={balanceVisible}
             >
               <span data-testid={balance.testId}>{balanceVisible ? balance.value : '*****'}</span>
-              {balanceVisible ? <FaEyeSlash aria-hidden="true" className="text-base text-blue-700" /> : <FaEye aria-hidden="true" className="text-base text-blue-700" />}
+              {balanceVisible ? <FaEyeSlash aria-hidden="true" className="text-base text-emerald-300" /> : <FaEye aria-hidden="true" className="text-base text-emerald-300" />}
             </button>
-            {balance.detail ? <p className="text-xs font-medium text-emerald-800">{balance.detail}</p> : null}
+            {balance.detail ? <p className="text-xs font-medium text-emerald-100">{balance.detail}</p> : null}
           </div>
           {children}
         </div>
       )}
-      {!balance && children}
+      {!balance && children ? <div className="mt-3">{children}</div> : null}
+      </div>
 
       {main.length > 0 && (
         <div className="mt-4 grid grid-cols-4 gap-3 text-center">
