@@ -133,8 +133,8 @@ const SeoDashboard = () => {
 <DashboardKit
           title={"SEO Dashboard"}
           scope="National"
-          actions={[{ label: 'Regenerate', onClick: handleRegenerate }, { label: 'Sitemap', onClick: handleViewSitemap }, { label: 'Ping Google', onClick: handlePingGoogle }, { label: 'Rankings', onClick: handleRankingCheck }]}
-          alert={{ message: 'Check keyword rankings and indexing health', onClick: handleRankingCheck }}
+          actions={[{ label: 'Regenerate', detail: summary.sitemapUrls ? `${summary.sitemapUrls} sitemap URLs` : 'Rebuild sitemap', onClick: handleRegenerate }, { label: 'Sitemap', detail: summary.totalSeoPages ? `${summary.totalSeoPages} SEO pages` : 'View sitemap', onClick: handleViewSitemap }, { label: 'Ping Google', detail: 'Submit sitemap', onClick: handlePingGoogle }, { label: 'Rankings', detail: rankings.latestByKeyword?.length ? `${rankings.latestByKeyword.length} keywords tracked` : 'Keyword positions', badge: rankings.latestByKeyword?.length || undefined, onClick: handleRankingCheck }]}
+          alert={{ title: 'Check indexing health', body: 'Review keyword rankings and indexing health for your SEO pages.', onClick: handleRankingCheck }}
           services={[]}
         />
           {refreshing && <p role="status" className="mb-3 text-xs text-slate-600 motion-safe:animate-pulse">{t('seo_dashboard.syncing')}</p>}
