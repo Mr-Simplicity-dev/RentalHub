@@ -11,6 +11,7 @@ import BackToSuperAdminOverview from '../admin/BackToSuperAdminOverview';
 import RoleBadge from './RoleBadge';
 import UserAvatar from './UserAvatar';
 import { NotificationDayGroups, NotificationSearchField, useNotificationSearch } from './NotificationSearch';
+import { collectDomDashboardSearchItems, mergeDashboardSearchResults, searchRegisteredDashboardItems } from './dashboardSearchIndex';
 
 /**
  * DashboardShell — the shared Super-Admin-standard workspace shell for the
@@ -92,15 +93,21 @@ export default function DashboardShell({
     const pageResults = navItems
       .filter((item) => item.label && item.label.toLowerCase().includes(q.toLowerCase()))
       .map((item) => ({ type: 'page', id: item.to, title: item.label, subtitle: 'This dashboard', path: item.to }));
-    setResults(pageResults);
+    // This dashboard's own cards/sections first (e.g. typing "Captured"
+    // in Marketing finds the Captured card; clicking opens its details).
+    const localResults = mergeDashboardSearchResults(
+      [...searchRegisteredDashboardItems(q), ...collectDomDashboardSearchItems(q)],
+      pageResults,
+    );
+    setResults(localResults);
     const timer = setTimeout(async () => {
       try {
         const res = await api.get('/search', { params: { q, scope: searchScope, base: homePath || location.pathname } });
         if (seq !== searchSeq.current) return;
         const records = res.data?.data?.results || res.data?.results || (Array.isArray(res.data?.data) ? res.data.data : []);
-        setResults([...pageResults, ...records]);
+        setResults(mergeDashboardSearchResults(localResults, records));
       } catch {
-        if (seq === searchSeq.current && !pageResults.length) setSearchError(true);
+        if (seq === searchSeq.current && !localResults.length) setSearchError(true);
       }
       finally { if (seq === searchSeq.current) setSearchLoading(false); }
     }, 300);
@@ -166,7 +173,12 @@ export default function DashboardShell({
 
   const handleLogout = () => { setProfileMenuOpen(false); logout(); navigate('/login'); };
 
-  const goToResult = (path) => { if (!path) return; setSearchOpen(false); setQuery(''); navigate(path); };
+  const goToResult = (result) => {
+    if (!result) return;
+    setSearchOpen(false); setQuery('');
+    if (typeof result.open === 'function') result.open();
+    else if (result.path) navigate(result.path);
+  };
 
   const tabParam = new URLSearchParams(location.search).get('tab');
   const isOverview = location.pathname === homePath && (!tabParam || tabParam === 'overview');
@@ -256,7 +268,7 @@ export default function DashboardShell({
     <form
       role="search"
       className={className}
-      onSubmit={(event) => { event.preventDefault(); goToResult(results[0]?.path); }}
+      onSubmit={(event) => { event.preventDefault(); goToResult(results[0]); }}
     >
       <FaSearch aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400" />
       <input
@@ -278,7 +290,7 @@ export default function DashboardShell({
           {!searchLoading && searchError && results.length === 0 && <p className="px-4 py-3 text-sm text-red-600">Search is unavailable right now. Please try again.</p>}
           {!searchLoading && !searchError && results.length === 0 && <p className="px-4 py-3 text-sm text-slate-500">No results for “{query.trim()}”</p>}
           {results.map((r) => (
-            <button key={`${r.type}-${r.id}`} type="button" className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-blue-50" onClick={() => goToResult(r.path)}>
+            <button key={`${r.type}-${r.id}`} type="button" className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-blue-50" onClick={() => goToResult(r)}>
               <span className="shrink-0 rounded-full bg-[#0a2a5e] px-2 py-0.5 text-[10px] font-bold uppercase text-white">{r.type}</span>
               <span className="min-w-0">
                 <span className="block truncate text-sm font-semibold text-slate-900">{r.title}</span>
