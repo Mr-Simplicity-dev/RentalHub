@@ -30,7 +30,9 @@ const ensurePushSchema = async () => {
     ALTER TABLE push_device_tokens
       ADD COLUMN IF NOT EXISTS ip_address VARCHAR(64),
       ADD COLUMN IF NOT EXISTS user_agent TEXT,
-      ADD COLUMN IF NOT EXISTS installation_id UUID;
+      ADD COLUMN IF NOT EXISTS installation_id UUID,
+      ADD COLUMN IF NOT EXISTS fcm_token TEXT,
+      ADD COLUMN IF NOT EXISTS voip_token TEXT;
   `);
   schemaReady = true;
 };
@@ -40,7 +42,7 @@ const isExpoPushToken = (token) => {
   return normalized.length <= 255 && EXPO_TOKEN_PATTERN.test(normalized);
 };
 
-const registerDevice = async ({ userId, token, platform, deviceId = null, ipAddress = null, userAgent = null, installationId = null }) => {
+const registerDevice = async ({ userId, token, platform, deviceId = null, ipAddress = null, userAgent = null, installationId = null, fcmToken = null, voipToken = null }) => {
   await ensurePushSchema();
   const resolvedInstallationId = typeof installationId === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(installationId) ? installationId : randomUUID();
   const normalizedToken = String(token || '').trim();
@@ -85,6 +87,10 @@ const registerDevice = async ({ userId, token, platform, deviceId = null, ipAddr
       resolvedInstallationId,
     ]
   );
+  if (fcmToken || voipToken) {
+    await db.query('UPDATE push_device_tokens SET fcm_token=COALESCE($2,fcm_token), voip_token=COALESCE($3,voip_token) WHERE id=$1',
+      [result.rows[0].id, fcmToken ? String(fcmToken).slice(0, 512) : null, voipToken ? String(voipToken).slice(0, 512) : null]);
+  }
   return result.rows[0];
 };
 
@@ -101,12 +107,24 @@ const unregisterDevice = async ({ userId, token }) => {
 const sendPushToUser = async (userId, notification = {}, { q = db } = {}) => {
   if (q === db) await ensurePushSchema();
   const tokenResult = await q.query(
-    `SELECT expo_push_token, platform, device_id
+    `SELECT expo_push_token, platform, device_id, fcm_token, voip_token
      FROM push_device_tokens
      WHERE user_id = $1 AND enabled = TRUE`,
     [userId]
   );
   if (!tokenResult.rows.length) return { sent: 0 };
+  let directSent = 0;
+  if (notification.data?.type === 'incoming_call') {
+    try {
+      const direct = require('../../services/callPushDirect');
+      for (const row of tokenResult.rows) {
+        const data = { ...(notification.data || {}), receiverId: Number(userId) };
+        if (row.platform === 'android' && row.fcm_token) directSent += (await direct.sendFcmCall(row.fcm_token, data, notification.ttl)).sent || 0;
+        if (row.platform === 'ios' && row.voip_token) directSent += (await direct.sendApnsVoip(row.voip_token, data, notification.ttl)).sent || 0;
+      }
+    } catch (error) { logger.error('Direct call push failed:', error.message); }
+    if (directSent > 0) return { sent: directSent, direct: true };
+  }
 
   const messages = tokenResult.rows.filter(row => !notification.nativeCallOnly || (row.platform === 'android' && row.device_id?.endsWith(':incoming-v1'))).map(({ expo_push_token: to, platform, device_id }) => ({
     to,
