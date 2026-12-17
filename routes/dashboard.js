@@ -879,4 +879,67 @@ router.get("/admin/stats", authenticate, async (req, res) => {
   }
 });
 
+
+// GET /api/dashboard/recent-activity — mockup Recent Activity feed for every
+// dashboard: leases, applications, maintenance, payments, users, properties.
+// Admin-like roles see platform events; tenant/landlord see their own.
+router.get("/recent-activity", authenticate, async (req, res) => {
+  try {
+    const role = String(req.user?.user_type || "").toLowerCase();
+    const isAdminLike = /admin|lawyer|agent|support|financial|fumigation|transportation|recruitment|marketing/.test(role);
+    const uid = req.user.id;
+    const own = isAdminLike ? "" : role === "landlord" ? "AND p.landlord_id = $1" : "AND a.tenant_id = $1";
+    const params = isAdminLike ? [] : [uid];
+    const sources = [
+      `SELECT 'lease' AS type, 'New lease signed' AS title,
+              COALESCE(p.title, t.full_name, 'Tenancy agreement') AS detail,
+              COALESCE(a.move_in_confirmed_at, a.created_at) AS created_at
+         FROM tenancy_agreements a
+         LEFT JOIN properties p ON p.id = a.property_id
+         LEFT JOIN users t ON t.id = a.tenant_id
+        WHERE TRUE ${isAdminLike ? "" : role === "landlord" ? "AND a.landlord_id = $1" : "AND a.tenant_id = $1"}
+        ORDER BY COALESCE(a.move_in_confirmed_at, a.created_at) DESC LIMIT 4`,
+      `SELECT 'application' AS type, 'New tenant application' AS title,
+              COALESCE(u.full_name || ' · ', '') || COALESCE(p.title, 'Property') AS detail, a.created_at
+         FROM applications a
+         LEFT JOIN properties p ON p.id = a.property_id
+         LEFT JOIN users u ON u.id = a.tenant_id
+        WHERE TRUE ${own}
+        ORDER BY a.created_at DESC LIMIT 4`,
+      `SELECT 'maintenance' AS type, 'Maintenance completed' AS title,
+              COALESCE(p.title, dr.report_title, 'Property report') AS detail,
+              COALESCE(dr.published_at, dr.created_at) AS created_at
+         FROM property_damage_reports dr
+         LEFT JOIN properties p ON p.id = dr.property_id
+        WHERE TRUE ${isAdminLike ? "" : role === "landlord" ? "AND p.landlord_id = $1" : "AND dr.created_by_user_id = $1"}
+        ORDER BY COALESCE(dr.published_at, dr.created_at) DESC LIMIT 4`,
+      `SELECT 'payment' AS type, 'Payment received' AS title,
+              COALESCE(u.full_name || ' · ', '') || '₦' || TO_CHAR(pay.amount, 'FM999,999,999') AS detail,
+              COALESCE(pay.completed_at, pay.created_at) AS created_at
+         FROM payments pay
+         LEFT JOIN users u ON u.id = pay.user_id
+        WHERE pay.payment_status = 'completed' ${isAdminLike ? "" : "AND pay.user_id = $1"}
+        ORDER BY COALESCE(pay.completed_at, pay.created_at) DESC LIMIT 4`,
+      ...(isAdminLike ? [
+        `SELECT 'user' AS type, 'New user registered' AS title,
+                COALESCE(full_name, 'User') || ' · ' || REPLACE(COALESCE(user_type, 'user'), '_', ' ') AS detail, created_at
+           FROM users WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 4`,
+        `SELECT 'property' AS type, 'New property listed' AS title,
+                COALESCE(title, 'Property') AS detail, created_at
+           FROM properties ORDER BY created_at DESC LIMIT 4`,
+      ] : []),
+    ];
+    const settled = await Promise.allSettled(sources.map((q) => db.query(q, params)));
+    const data = settled
+      .flatMap((r) => (r.status === "fulfilled" ? r.value.rows : []))
+      .filter((r) => r.created_at)
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      .slice(0, 8);
+    res.json({ success: true, data });
+  } catch (error) {
+    req.logger?.error("Recent activity error:", error.message);
+    res.status(500).json({ success: false, message: "Failed to fetch recent activity" });
+  }
+});
+
 module.exports = router;
