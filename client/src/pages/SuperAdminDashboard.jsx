@@ -1165,6 +1165,15 @@ function SuperAdminDashboardContent() {
     { label: "Landlords", value: roleCount("landlord")?.toLocaleString("en-NG") ?? null, detail: "registered landlords", onClick: () => loadTab("users") },
     { label: "Pending identity checks", value: verifications.filter((v) => String(v.status || "").toLowerCase() === "pending").length.toLocaleString("en-NG"), detail: "awaiting review", onClick: () => loadTab("verifications") },
     { label: "Activity logs", value: logs.length.toLocaleString("en-NG"), detail: "recent records loaded", onClick: () => loadTab("logs") },
+    // ALL pre-redesign overview shortcut cards restored (40 cards across
+    // Platform Management / Marketing & Content / Trust & Safety /
+    // Data & System / Research & Governance), two lines first, More unveils all.
+    ...shortcutCategories.flatMap((cat) => cat.items.map((item) => ({
+      label: item.label,
+      value: "Open →",
+      detail: `${cat.label} — ${item.detail}`,
+      onClick: () => loadTab(item.name),
+    }))),
   ];
 
   const fraudTotalPages = getTotalPages(fraud.length, PAGE_LIMITS.fraud);
