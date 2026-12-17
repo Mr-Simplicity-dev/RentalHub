@@ -204,8 +204,27 @@ const AdminLayoutContent = () => {
     scrollDashboardToTarget(location.hash, mainContentRef.current);
   }, [location.hash, location.pathname, location.search]);
 
-  // One header search for the entire dashboard: global records only.
-  // Typing must never hide sidebar navigation links.
+  // Header search scoped to THIS dashboard only: its own pages + records,
+  // no universal/outside results and no outside fallback endpoints.
+  const searchScope = (() => {
+    const path = location.pathname;
+    if (path.includes('transportation')) return 'transportation';
+    if (path.includes('fumigation')) return 'fumigation';
+    if (path.includes('support-dashboard')) return 'support';
+    if (path.includes('financial-dashboard')) return 'financial';
+    if (path.includes('recruitment')) return 'recruitment';
+    if (path.includes('seo')) return 'seo';
+    if (path.startsWith('/super-admin')) return 'super_admin';
+    if (path === '/admin') return role === 'state_admin' || role === 'zonal_admin' ? 'state_admin' : 'admin';
+    if (/transportation/.test(role)) return 'transportation';
+    if (/fumigation/.test(role)) return 'fumigation';
+    if (/support/.test(role)) return 'support';
+    if (/financial/.test(role)) return 'financial';
+    if (/recruitment/.test(role)) return 'recruitment';
+    if (/seo/.test(role)) return 'seo';
+    if (role === 'super_admin') return 'super_admin';
+    return 'admin';
+  })();
   useEffect(() => {
     const query = navSearchQuery.trim().toLowerCase();
     if (query.length < 2) { setGlobalResults([]); setSearchOpen(false); return undefined; }
@@ -213,42 +232,37 @@ const AdminLayoutContent = () => {
     setSearchError(false);
     setSearchOpen(true);
     const seq = ++searchSeqRef.current;
+    // This dashboard's own pages only: sidebar links + links staying on
+    // this dashboard path (its tabs/cards), never outside destinations.
     const pageResults = Array.from(document.querySelectorAll('aside a[href], main a[href]'))
       .map((a) => ({ label: (a.textContent || '').trim().replace(/\s+/g, ' '), href: a.getAttribute('href') }))
-      .filter((item, i, arr) => item.label && item.href && item.label.toLowerCase().includes(query)
-        && arr.findIndex((x) => x.href === item.href && x.label === item.label) === i)
+      .filter((item) => {
+        if (!item.label || !item.href || !item.label.toLowerCase().includes(query)) return false;
+        try {
+          const url = new URL(item.href, window.location.origin);
+          return url.pathname === location.pathname
+            || (searchScope === 'super_admin' && url.pathname.startsWith('/super-admin'))
+            || (searchScope === 'transportation' && url.pathname.includes('transportation'))
+            || (searchScope === 'fumigation' && url.pathname.includes('fumigation'));
+        } catch { return false; }
+      })
+      .filter((item, i, arr) => arr.findIndex((x) => x.href === item.href && x.label === item.label) === i)
       .slice(0, 6)
-      .map((item) => ({ type: 'page', id: item.href, title: item.label, subtitle: 'Dashboard page', path: item.href }));
+      .map((item) => ({ type: 'page', id: item.href, title: item.label, subtitle: 'This dashboard', path: item.href }));
     setGlobalResults(pageResults);
     const timer = setTimeout(async () => {
       try {
-        const res = await api.get('/search', { params: { q: navSearchQuery.trim() } });
+        const res = await api.get('/search', { params: { q: navSearchQuery.trim(), scope: searchScope, base: location.pathname } });
         if (seq !== searchSeqRef.current) return;
         setGlobalResults([...pageResults, ...(res.data?.data?.results || [])]);
         setSearchOpen(true);
       } catch {
-        // Fallback if /search is not deployed yet: existing endpoints.
-        try {
-          const [pr, ur] = await Promise.allSettled([
-            api.get('/properties/browse', { params: { search: navSearchQuery.trim(), limit: 6 } }),
-            api.get('/super/users', { params: { search: navSearchQuery.trim(), limit: 6 } }),
-          ]);
-          if (seq !== searchSeqRef.current) return;
-          const props = pr.status==='fulfilled' ? (pr.value.data?.data?.properties || pr.value.data?.properties || pr.value.data?.data || []) : [];
-          const users = ur.status==='fulfilled' ? (ur.value.data?.data?.users || ur.value.data?.users || ur.value.data?.data || []) : [];
-          const fb = [
-            ...(Array.isArray(props)?props:[]).slice(0,6).map(x=>({type:'property',id:x.id,title:x.title||`Property #${x.id}`,subtitle:[x.area,x.city].filter(Boolean).join(', '),path:`/properties/${x.id}`})),
-            ...(Array.isArray(users)?users:[]).slice(0,6).map(x=>({type:'user',id:x.id,title:x.full_name||x.email||`User #${x.id}`,subtitle:x.email||'',path:`/admin/users/${x.id}`})),
-          ];
-          setGlobalResults([...pageResults, ...fb]);
-          if (!fb.length && !pageResults.length) setSearchError(true);
-          setSearchOpen(true);
-        } catch { if (seq === searchSeqRef.current) { setSearchError(true); setSearchOpen(true); } }
+        if (seq === searchSeqRef.current) { if (!pageResults.length) setSearchError(true); setSearchOpen(true); }
       }
       finally { if (seq === searchSeqRef.current) setSearchLoading(false); }
     }, 300);
     return () => clearTimeout(timer);
-  }, [navSearchQuery]);
+  }, [navSearchQuery, location.pathname, searchScope]);
 
   // Cmd/Ctrl+K focuses the header search (mockup command-K hint).
   useEffect(() => {
@@ -738,9 +752,9 @@ const AdminLayoutContent = () => {
               onChange={(event) => setNavSearchQuery(event.target.value)}
               onFocus={() => { if (navSearchQuery.trim().length >= 2) setSearchOpen(true); }}
               onKeyDown={(event) => { if (event.key === 'Escape') setNavSearchQuery(''); }}
-              placeholder="Search properties, users, reports..."
+              placeholder="Search this dashboard..."
               aria-keyshortcuts="Meta+K Control+K"
-              aria-label="Search entire dashboard"
+              aria-label="Search this dashboard"
               className="w-full rounded-full border border-slate-200 bg-white py-2.5 pl-10 pr-16 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#0a2a5e] focus:ring-2 focus:ring-blue-100"
             />
             <kbd aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">⌘K</kbd>
