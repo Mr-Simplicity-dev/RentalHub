@@ -29,11 +29,11 @@ const LiveRatingFlyIn = React.lazy(() => import('../components/ratings/LiveRatin
 const PlatformRatingPrompt = React.lazy(() => import('../components/ratings/PlatformRatingPrompt'));
 
 
-import Home from './Home';
+const Home = React.lazy(() => import('./Home'));
 const Login = React.lazy(() => import('./Login'));
 const CustomerGoogleSignIn = React.lazy(() => import('./CustomerGoogleSignIn'));
 const Register = React.lazy(() => import('./Register'));
-import NotFound from './NotFound';
+const NotFound = React.lazy(() => import('./NotFound'));
 
 const AssistedRegistration = React.lazy(() => import('./admin/AssistedRegistration'));
 const RegistrationPayment = React.lazy(() => import('./RegistrationPayment'));
