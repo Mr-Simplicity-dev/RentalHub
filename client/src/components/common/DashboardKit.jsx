@@ -204,7 +204,7 @@ const StatCard = ({ item, index }) => {
       </span>
     </>
   );
-  const cls = 'flex min-h-[5rem] w-full items-center gap-3 rounded-2xl bg-white px-4 py-2.5 text-left shadow-sm ring-1 ring-slate-200 transition hover:shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900';
+  const cls = 'flex min-h-[5rem] w-full items-center gap-3 rounded-2xl bg-white px-4 py-2.5 text-left shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900';
   if (item.to) return <Link to={item.to} className={cls} aria-label={item.label}>{inner}</Link>;
   if (item.onClick || item.scrollTo) return <button type="button" onClick={item.onClick || (() => scrollToId(item.scrollTo))} className={cls} aria-label={item.label}>{inner}</button>;
   return <div className={cls}>{inner}</div>;
@@ -353,8 +353,8 @@ const ActivityPanel = ({ activity }) => {
 export default function DashboardKit({ title, subtitle, scope, dateLine, actions = [], heroActions, heroStats, statCards = [], chart, activity, alert, services = [], servicesTitle = 'Services', servicesViewAll, promo, balance, activeValue, children }) {
   const [balanceVisible, setBalanceVisible] = useState(false);
   const [alertDismissed, setAlertDismissed] = useState(false);
-  const [cardsExpanded, setCardsExpanded] = useState(false);
-  const [gridExpanded, setGridExpanded] = useState(false);
+  const [visibleCards, setVisibleCards] = useState(8);
+  const [visibleGrid, setVisibleGrid] = useState(8);
   const allActions = actions.filter(Boolean);
   const buttons = (heroActions?.filter(Boolean).length ? heroActions.filter(Boolean) : allActions.slice(0, 4)).slice(0, 4);
   // Actions not shown as hero buttons keep their place in the service grid.
@@ -398,7 +398,7 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
   }).slice(0, 3);
   // Cards section: two lines (8 cards at xl) first, More unveils the rest.
   const allCards = statCards.filter(Boolean).map((c) => ({ ...c, value: c.value == null || c.value === '' ? '—' : c.value })); // ALL cards restored, no cap
-  const cards = cardsExpanded ? allCards : allCards.slice(0, 8);
+  const cards = allCards.slice(0, visibleCards);
   const hasMoreCards = allCards.length > 8;
   const hasChart = (chart?.data || []).some((d) => d && Number.isFinite(Number(d.value)));
   const [fetchedActivity, setFetchedActivity] = useState(null);
@@ -491,8 +491,8 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
           </div>
           {hasMoreCards && (
             <div className="mt-3 flex justify-center">
-              <button type="button" onClick={() => setCardsExpanded((v) => !v)} aria-expanded={cardsExpanded} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-blue-900/20 bg-white px-6 text-sm font-extrabold text-blue-950 shadow-sm transition hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900">
-                {cardsExpanded ? 'Show less' : `More (${allCards.length - 8} more cards)`} <span aria-hidden="true">{cardsExpanded ? '↑' : '↓'}</span>
+              <button type="button" onClick={() => setVisibleCards((v) => (v >= allCards.length ? 8 : Math.min(v + 8, allCards.length)))} aria-expanded={visibleCards > 8} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-blue-900/20 bg-white px-6 text-sm font-extrabold text-blue-950 shadow-sm transition hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900">
+                {visibleCards >= allCards.length ? 'Show less' : `More (${allCards.length - visibleCards} more cards)`} <span aria-hidden="true">{visibleCards >= allCards.length ? '↑' : '↓'}</span>
               </button>
             </div>
           )}
@@ -544,12 +544,12 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
             )}
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {(gridExpanded ? grid : grid.slice(0, 8)).map((item, i) => <Action key={item.label} item={item} index={i} active={isActive(item)} />)}
+            {grid.slice(0, visibleGrid).map((item, i) => <Action key={item.label} item={item} index={i} active={isActive(item)} />)}
           </div>
           {grid.length > 8 && (
             <div className="mt-3 flex justify-center">
-              <button type="button" onClick={() => setGridExpanded((v) => !v)} aria-expanded={gridExpanded} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-blue-900/20 bg-white px-6 text-sm font-extrabold text-blue-950 shadow-sm transition hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900">
-                {gridExpanded ? 'Show less' : `More (${grid.length - 8} more cards)`} <span aria-hidden="true">{gridExpanded ? '↑' : '↓'}</span>
+              <button type="button" onClick={() => setVisibleGrid((v) => (v >= grid.length ? 8 : Math.min(v + 8, grid.length)))} aria-expanded={visibleGrid > 8} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-blue-900/20 bg-white px-6 text-sm font-extrabold text-blue-950 shadow-sm transition hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900">
+                {visibleGrid >= grid.length ? 'Show less' : `More (${grid.length - visibleGrid} more cards)`} <span aria-hidden="true">{visibleGrid >= grid.length ? '↑' : '↓'}</span>
               </button>
             </div>
           )}
