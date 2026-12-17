@@ -154,7 +154,7 @@ const getAnalytics = async (req, res) => {
       ? `date_trunc('${config.bucket}', NOW()) - ${config.span}`
       : `date_trunc('month', NOW())`;
 
-    const [operations, clientServices, users, properties, apps, verified, byState, userGrowth] = await Promise.all([
+    const [operations, clientServices, users, properties, apps, verified, byState, userGrowth, revenueByMonth] = await Promise.all([
       getOperationsAnalytics(range),
       getClientServiceAnalytics(range),
       db.query(
@@ -201,6 +201,28 @@ const getAnalytics = async (req, res) => {
           AND u.deleted_at IS NULL
          GROUP BY b.bucket_start
          ORDER BY b.bucket_start`
+      ),
+      // Real platform revenue: completed payments (same definition as
+      // paymentUtils.getPaymentStats total_revenue), last 6 calendar
+      // months including zero months so the chart axis is continuous.
+      db.query(
+        `WITH buckets AS (
+           SELECT generate_series(
+             date_trunc('month', NOW()) - INTERVAL '5 months',
+             date_trunc('month', NOW()),
+             INTERVAL '1 month'
+           ) AS bucket_start
+         )
+         SELECT
+           TO_CHAR(b.bucket_start, 'Mon YYYY') AS month,
+           COALESCE(SUM(p.amount), 0)::FLOAT AS revenue,
+           COUNT(p.id)::INT AS transactions
+         FROM buckets b
+         LEFT JOIN payments p
+           ON date_trunc('month', COALESCE(p.completed_at, p.created_at)) = b.bucket_start
+          AND p.payment_status = 'completed'
+         GROUP BY b.bucket_start
+         ORDER BY b.bucket_start`
       )
     ]);
 
@@ -215,7 +237,8 @@ const getAnalytics = async (req, res) => {
         verifiedUsers: Number(verified.rows[0].count),
         propertiesByState: byState.rows,
         operations: { ...operations, client_services: clientServices },
-        userGrowth: userGrowth.rows
+        userGrowth: userGrowth.rows,
+        revenueByMonth: revenueByMonth.rows
       }
     });
   } catch (err) {
