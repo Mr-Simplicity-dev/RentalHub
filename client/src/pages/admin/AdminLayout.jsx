@@ -685,6 +685,52 @@ const AdminLayoutContent = () => {
     return raw.replace(/[-_]+/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
   })();
 
+  // One global header search, rendered in both the desktop and mobile
+  // headers (same state/results; only the desktop input takes Cmd/Ctrl+K).
+  const renderGlobalSearch = (mobile = false) => (
+          <form
+            role="search"
+            className={mobile ? "relative w-full" : "relative mr-auto min-w-[150px] flex-1 max-w-xl"}
+            onSubmit={(event) => {
+              event.preventDefault();
+              const topResult = globalResults[0];
+              if (navSearchQuery.trim() && topResult?.path) {
+                setSearchOpen(false);
+                setNavSearchQuery('');
+                navigate(topResult.path);
+              }
+            }}
+          >
+            <FaSearch aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400" />
+            <input
+              ref={mobile ? undefined : searchInputRef}
+              type="search"
+              value={navSearchQuery}
+              onChange={(event) => setNavSearchQuery(event.target.value)}
+              onKeyDown={(event) => { if (event.key === 'Escape') setNavSearchQuery(''); }}
+              placeholder="Search properties, users, reports..."
+              aria-keyshortcuts="Meta+K Control+K"
+              aria-label="Search entire dashboard"
+              className="w-full rounded-full border border-slate-200 bg-white py-2.5 pl-10 pr-16 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#0a2a5e] focus:ring-2 focus:ring-blue-100"
+            />
+            <kbd aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">⌘K</kbd>
+            {searchOpen && navSearchQuery.trim().length >= 2 && (
+              <div className="absolute left-0 right-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
+                {searchLoading && <p className="px-4 py-3 text-sm text-slate-500">Searching…</p>}
+                {!searchLoading && globalResults.length === 0 && <p className="px-4 py-3 text-sm text-slate-500">No results for “{navSearchQuery.trim()}”</p>}
+                {globalResults.map((r) => (
+                  <button key={`${r.type}-${r.id}`} type="button" className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-blue-50"
+                    onClick={() => { setSearchOpen(false); setNavSearchQuery(''); navigate(r.path); }}>
+                    <span className="shrink-0 rounded-full bg-[#0a2a5e] px-2 py-0.5 text-[10px] font-bold uppercase text-white">{r.type}</span>
+                    <span className="min-w-0"><span className="block truncate text-sm font-semibold text-slate-900">{r.title}</span>
+                    <span className="block truncate text-xs text-slate-500">{r.subtitle}</span></span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </form>
+  );
+
   return (
     <div className={`staff-workspace min-h-screen ${roleTheme.mainBg} lg:flex`}>
       {mobileSidebarOpen && (
@@ -728,6 +774,18 @@ const AdminLayoutContent = () => {
             </div>
             <button type="button" aria-label="Close admin menu" className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 lg:hidden" onClick={() => setMobileSidebarOpen(false)}><FaTimes /></button>
           </div>
+        </div>
+
+                <nav
+                  className="min-h-0 flex-1 overflow-y-auto px-3 py-2 space-y-3"
+                  onClick={(event) => {
+                    if (event.target.closest('a')) {
+                      setMobileSidebarOpen(false);
+                      scrollDashboardToTarget('', mainContentRef.current);
+                    }
+                  }}
+                >
+
           {/* SUPER SUPPORT */}
           {isSuperSupportAdmin && (
             <div>
@@ -773,20 +831,39 @@ const AdminLayoutContent = () => {
                   Reports
                 </NavLink>
 
+                <NavLink to="/admin/super-support-dashboard?tab=voice" className={() => supportNavItem('voice')}>
+                  <FaPhone className="mr-3" />
+                  Voice Desk
+                </NavLink>
+
+                <NavLink to="/admin/super-support-dashboard?tab=voice_ops" className={() => supportNavItem('voice_ops')}>
+                  <FaHeadset className="mr-3" />
+                  Voice Ops
+                </NavLink>
+
+                <NavLink to="/admin/super-support-dashboard?tab=lawyers" className={() => supportNavItem('lawyers')}>
+                  <FaUserShield className="mr-3" />
+                  Lawyer Directory
+                </NavLink>
+
+                <NavLink to="/admin/super-support-dashboard?tab=pool" className={() => supportNavItem('pool')}>
+                  <FaUsers className="mr-3" />
+                  Admin Pool
+                </NavLink>
+
+                <NavLink to="/admin/super-support-dashboard?tab=activity" className={() => supportNavItem('activity')}>
+                  <FaChartLine className="mr-3" />
+                  Activity
+                </NavLink>
+
+                <NavLink to="/admin/super-support-dashboard?tab=settings" className={() => supportNavItem('settings')}>
+                  <FaCog className="mr-3" />
+                  Settings
+                </NavLink>
+
               </div>
             </div>
           )}
-        </div>
-
-                <nav
-                  className="min-h-0 flex-1 overflow-y-auto px-3 py-2 space-y-3"
-                  onClick={(event) => {
-                    if (event.target.closest('a')) {
-                      setMobileSidebarOpen(false);
-                      scrollDashboardToTarget('', mainContentRef.current);
-                    }
-                  }}
-                >
 
           {/* SUPER ADMIN */}
           {isSuperAdmin && (
@@ -1300,7 +1377,7 @@ const AdminLayoutContent = () => {
           {isFumigationAdmin && role !== 'super_fumigation_admin' && (
             <div>
                             <div className="space-y-1">
-                <NavLink to={`${fumigationBasePath}#fumigation-overview`} className={navItem}>
+                <NavLink to={fumigationBasePath} className={navItem}>
                   <FaSprayCan className="mr-3" />
                   Overview
                 </NavLink>
@@ -1553,6 +1630,16 @@ const AdminLayoutContent = () => {
                   <FaArrowUp className="mr-3" />
                   Escalations
                 </NavLink>
+
+                <NavLink to="/admin/lga-support-dashboard?tab=voice" className={() => supportNavItem('voice')}>
+                  <FaPhone className="mr-3" />
+                  Voice Desk
+                </NavLink>
+
+                <NavLink to="/admin/lga-support-dashboard?tab=lawyers" className={() => supportNavItem('lawyers')}>
+                  <FaUserShield className="mr-3" />
+                  Lawyer Directory
+                </NavLink>
               </div>
             </div>
           )}
@@ -1702,6 +1789,20 @@ const AdminLayoutContent = () => {
                   </NavLink>
                 )}
 
+                  {isStateSupportAdmin && (
+                   <NavLink to="/admin/state-support-dashboard?tab=voice" className={() => supportNavItem('voice')}>
+                    <FaPhone className="mr-3" />
+                    Voice Desk
+                  </NavLink>
+                )}
+
+                  {isStateSupportAdmin && (
+                   <NavLink to="/admin/state-support-dashboard?tab=lawyers" className={() => supportNavItem('lawyers')}>
+                    <FaUserShield className="mr-3" />
+                    Lawyer Directory
+                  </NavLink>
+                )}
+
                 {(isStateFinancialAdmin || isStateSupportAdmin) && (
                   <NavLink to="/admin/transportation/state" className={navItem}>
                     <FaTruck className="mr-3" />
@@ -1714,6 +1815,7 @@ const AdminLayoutContent = () => {
           )}
 
           {!isSuperAdmin && !isCoreAdmin && !isStateAdmin && !isZonalAdmin && messagesNavLink}
+          {!isSuperAdmin && !isCoreAdmin && !isStateAdmin && !isZonalAdmin && settingsNavLink}
           {!isSuperAdmin && <NavLink to={`${shellBase}/code-of-conduct`} className={navItem}><FaFileAlt className="mr-3" />{role === "recruitment_admin" || user?.is_recruitment_admin ? "Conduct documents and reviews" : "My Code of Conduct"}</NavLink>}
           {['super_support_admin', 'state_support_admin', 'lga_support_admin', 'zonal_support_admin'].includes(role) && (
             <NavLink to={`${shellBase}/whatsapp-support`} className={navItem}><FaWhatsapp className="mr-3" />WhatsApp support inbox</NavLink>
@@ -1766,47 +1868,7 @@ const AdminLayoutContent = () => {
       {/* MAIN CONTENT */}
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
         <header className="staff-toolbar sticky top-0 z-30 hidden items-center gap-1 border-b border-gray-200 bg-white/95 px-6 py-2.5 shadow-sm backdrop-blur lg:flex ">
-          <form
-            role="search"
-            className="relative mr-auto min-w-[150px] flex-1 max-w-xl"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const topResult = globalResults[0];
-              if (navSearchQuery.trim() && topResult?.path) {
-                setSearchOpen(false);
-                setNavSearchQuery('');
-                navigate(topResult.path);
-              }
-            }}
-          >
-            <FaSearch aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400" />
-            <input
-              ref={searchInputRef}
-              type="search"
-              value={navSearchQuery}
-              onChange={(event) => setNavSearchQuery(event.target.value)}
-              onKeyDown={(event) => { if (event.key === 'Escape') setNavSearchQuery(''); }}
-              placeholder="Search properties, users, reports..."
-              aria-keyshortcuts="Meta+K Control+K"
-              aria-label="Search entire dashboard"
-              className="w-full rounded-full border border-slate-200 bg-white py-2.5 pl-10 pr-16 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#0a2a5e] focus:ring-2 focus:ring-blue-100"
-            />
-            <kbd aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">⌘K</kbd>
-            {searchOpen && navSearchQuery.trim().length >= 2 && (
-              <div className="absolute left-0 right-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
-                {searchLoading && <p className="px-4 py-3 text-sm text-slate-500">Searching…</p>}
-                {!searchLoading && globalResults.length === 0 && <p className="px-4 py-3 text-sm text-slate-500">No results for “{navSearchQuery.trim()}”</p>}
-                {globalResults.map((r) => (
-                  <button key={`${r.type}-${r.id}`} type="button" className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-blue-50"
-                    onClick={() => { setSearchOpen(false); setNavSearchQuery(''); navigate(r.path); }}>
-                    <span className="shrink-0 rounded-full bg-[#0a2a5e] px-2 py-0.5 text-[10px] font-bold uppercase text-white">{r.type}</span>
-                    <span className="min-w-0"><span className="block truncate text-sm font-semibold text-slate-900">{r.title}</span>
-                    <span className="block truncate text-xs text-slate-500">{r.subtitle}</span></span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </form>
+          {renderGlobalSearch()}
 
           <div className="flex items-center gap-1">
             {isTransportDashboard(location.pathname) && <TransportHeaderActions />}
@@ -1979,6 +2041,9 @@ const AdminLayoutContent = () => {
             {avatarInitials}
           </Link>
         </header>
+        <div className="border-b border-gray-200 bg-white/95 px-4 py-2 lg:hidden">
+          {renderGlobalSearch(true)}
+        </div>
 
         {showNotifications && (
           <div
