@@ -720,15 +720,17 @@ const attachAuthSession = (res, data, options = {}) => {
   const request = options.request || res.req;
   if (!isNativeAuthClient(request)) return require('./webAuthSessions').getService().create(request,res,data,{parentId:options.parentId,maxAge:options.maxAge});
 
-  // Native clients keep the 24h session token in secure device storage.
+  // Native clients keep the 7d session token in secure device storage.
   // Mint the existing 1h Bearer access token without browser cookies.
   let accessToken = data.token;
+  let nativeSessionToken = data.token;
   let tokenVersion = data?.user?.token_version || 1;
   try {
     const decoded = jwt.verify(data.token, process.env.JWT_SECRET, { algorithms: ['HS256'], ignoreExpiration: true });
     if (decoded?.userId) {
       tokenVersion = decoded.tv || tokenVersion;
       accessToken = generateAccessToken(decoded.userId, decoded.userType, { tokenVersion });
+      nativeSessionToken = generateToken(decoded.userId, decoded.userType, { tokenVersion, expiresIn: '7d' });
     }
   } catch (_) {}
 
@@ -740,7 +742,7 @@ const attachAuthSession = (res, data, options = {}) => {
       csrf_token: csrfToken,
     };
     if (options.exposeSessionToken) {
-      responseData.session_token = data.token;
+      responseData.session_token = nativeSessionToken;
     }
     return responseData;
   }
@@ -755,7 +757,7 @@ const attachAuthSession = (res, data, options = {}) => {
   // Strict cookie mode must still expose the device session token to an
   // explicitly identified native client. Browser sessions remain cookie-only.
   if (options.exposeSessionToken) {
-    responseData.session_token = data.token;
+    responseData.session_token = nativeSessionToken;
   }
 
   return responseData;
