@@ -7,18 +7,6 @@ const TransportationTrackingService = require('../services/transportationTrackin
 const db = require('../config/middleware/database');
 const logger = require('../config/utils/logger') || console;
 
-// Middleware to verify driver authorization
-const requireDriverOrAdmin = (req, res, next) => {
-  if (!req.user) {
-    return res.status(401).json({ success: false, message: 'Authentication required' });
-  }
-  const driverRoles = ['super_admin','super_transportation_admin','state_transportation_admin','zonal_transportation_admin','lga_transportation_admin','transportation_admin','driver','transportation_driver'];
-  if (!driverRoles.includes(req.user.user_type)) {
-    return res.status(403).json({ success: false, message: 'Access denied: transportation driver only' });
-  }
-  return next();
-};
-
 const phoneKey = (req) => {
   if (req.user.phone_verified !== true) return '';
   let d = String(req.user.phone || '').replace(/\D/g, '');
@@ -27,6 +15,28 @@ const phoneKey = (req) => {
   return d.length >= 10 && d.length <= 15 ? d : '';
 };
 const PHONE_KEY_SQL = (col) => `CASE WHEN LENGTH(REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g')) = 13 AND REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') LIKE '234%' THEN SUBSTRING(REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') FROM 4) WHEN LENGTH(REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g')) = 11 AND REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') LIKE '0%' THEN SUBSTRING(REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') FROM 2) ELSE REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') END`;
+
+// Middleware to verify driver authorization.
+// Widened gate: role OR assigned booking (driver_id / exact verified phone)
+// OR driver profile. Strangers (none of these) are blocked.
+// Per-booking checks in handlers still restrict to the assigned trip.
+const requireDriverOrAdmin = async (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ success: false, message: 'Authentication required' });
+  }
+  const driverRoles = ['super_admin','super_transportation_admin','state_transportation_admin','zonal_transportation_admin','lga_transportation_admin','transportation_admin','driver','transportation_driver'];
+  if (driverRoles.includes(req.user.user_type)) return next();
+  try {
+    const key = phoneKey(req);
+    const checks = [
+      db.query(`SELECT 1 FROM transportation_bookings WHERE driver_id = $1 OR ($2 != '' AND ${PHONE_KEY_SQL('driver_phone')} = $2) LIMIT 1`, [req.user.id, key]),
+      db.query('SELECT 1 FROM transportation_driver_profiles WHERE user_id = $1 LIMIT 1', [req.user.id]),
+    ];
+    const results = await Promise.allSettled(checks);
+    if (results.some(r => r.status === 'fulfilled' && r.value.rows && r.value.rows.length)) return next();
+  } catch (e) { logger.warn?.('Driver gate check failed:', e.message); }
+  return res.status(403).json({ success: false, message: 'Access denied: transportation driver only' });
+};
 
 /**
  * GET /api/transportation/driver/assigned

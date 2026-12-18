@@ -7,35 +7,6 @@ const FumigationTrackingService = require('../services/fumigationTrackingService
 const db = require('../config/middleware/database');
 const logger = require('../config/utils/logger') || console;
 
-// Middleware to verify team specialist authorization
-const requireTeamOrAdmin = (req, res, next) => {
-  if (!req.user) {
-    return res.status(401).json({ success: false, message: 'Authentication required' });
-  }
-
-  // Reject transportation administrators explicitly
-  const transportRoles = [
-    'super_transportation_admin',
-    'state_transportation_admin',
-    'lga_transportation_admin',
-    'zonal_transportation_admin',
-    'transportation_admin'
-  ];
-  if (transportRoles.includes(req.user.user_type)) {
-    return res.status(403).json({
-      success: false,
-      message: 'Access denied: Transportation administrators cannot access fumigation operations'
-    });
-  }
-
-  // Team/admin roles only (was: any authenticated user).
-  const teamRoles = ['super_admin','super_fumigation_admin','state_fumigation_admin','zonal_fumigation_admin','lga_fumigation_admin','fumigation_admin','fumigation_team','fumigation_specialist','team_member'];
-  if (!teamRoles.includes(req.user.user_type)) {
-    return res.status(403).json({ success: false, message: 'Access denied: fumigation team only' });
-  }
-  return next();
-};
-
 // Exact verified-phone key (no substring matching): strip 234/0 prefix,
 // require 10-15 digits and a verified phone on the account.
 const phoneKey = (req) => {
@@ -46,6 +17,28 @@ const phoneKey = (req) => {
   return d.length >= 10 && d.length <= 15 ? d : '';
 };
 const PHONE_KEY_SQL = (col) => `CASE WHEN LENGTH(REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g')) = 13 AND REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') LIKE '234%' THEN SUBSTRING(REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') FROM 4) WHEN LENGTH(REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g')) = 11 AND REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') LIKE '0%' THEN SUBSTRING(REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') FROM 2) ELSE REGEXP_REPLACE(COALESCE(${col},''),'\\D','','g') END`;
+
+// Middleware to verify team specialist authorization.
+// Widened gate: role OR assigned booking (team_id / exact verified phone)
+// OR fumigation team profile. Strangers (none of these) are blocked.
+// Per-booking checks in handlers still restrict to the assigned job.
+const requireTeamOrAdmin = async (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ success: false, message: 'Authentication required' });
+  }
+  const teamRoles = ['super_admin','super_fumigation_admin','state_fumigation_admin','zonal_fumigation_admin','lga_fumigation_admin','fumigation_admin','fumigation_team','fumigation_specialist','team_member'];
+  if (teamRoles.includes(req.user.user_type)) return next();
+  try {
+    const key = phoneKey(req);
+    const checks = [
+      db.query(`SELECT 1 FROM fumigation_cleaning_bookings WHERE team_id = $1 OR ($2 != '' AND ${PHONE_KEY_SQL('team_phone')} = $2) LIMIT 1`, [req.user.id, key]),
+      db.query('SELECT 1 FROM fumigation_team_profiles WHERE user_id = $1 LIMIT 1', [req.user.id]),
+    ];
+    const results = await Promise.allSettled(checks);
+    if (results.some(r => r.status === 'fulfilled' && r.value.rows && r.value.rows.length)) return next();
+  } catch (e) { logger.warn?.('Fumigation gate check failed:', e.message); }
+  return res.status(403).json({ success: false, message: 'Access denied: fumigation team only' });
+};
 
 /**
  * GET /api/fumigation/team/assigned
