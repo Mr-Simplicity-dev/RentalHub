@@ -27,8 +27,23 @@ async function change(db, id, action) {
 }
 
 const host = call => Number(call.hostUserId || call.caller?.id);
-const ready = (db, id, person) => change(db, id, (call, room) => {
+// A conference guest is owned by ONE device, like the caller/receiver:
+// the device that accepted the invitation. `deviceId` claims it;
+// `allowDeviceReclaim` (set by the socket layer only when the previous
+// device is offline) lets a reconnecting device take over. A second
+// live device of the same account can neither join nor signal.
+const claimGuestDevice = (room, personId, deviceId, allowDeviceReclaim) => {
+  const guest = room.guests.find(entry => entry.id === Number(personId));
+  if (!guest || !deviceId) return;
+  if (guest.deviceId && guest.deviceId !== deviceId && !allowDeviceReclaim) {
+    throw Error('This call is active on another device.');
+  }
+  guest.deviceId = deviceId;
+};
+
+const ready = (db, id, person, deviceId, allowDeviceReclaim = false) => change(db, id, (call, room) => {
   if (!members(call).includes(Number(person.id))) throw Error('You are not in this call.');
+  claimGuestDevice(room, person.id, deviceId, allowDeviceReclaim);
   if (!room.ready.includes(Number(person.id))) room.ready.push(Number(person.id));
 });
 
@@ -46,7 +61,7 @@ const invite = (db, id, actor, target) => change(db, id, (call, room) => {
   return entry;
 });
 
-const respond = (db, id, person, accept) => change(db, id, async (call, room) => {
+const respond = (db, id, person, accept, deviceId) => change(db, id, async (call, room) => {
   const entry = room.invites.find(item => item.id === Number(person.id));
   if (!entry || entry.invitedBy !== host(call)) throw Error('This invitation has expired.');
   room.invites = room.invites.filter(item => item !== entry);
@@ -54,7 +69,7 @@ const respond = (db, id, person, accept) => change(db, id, async (call, room) =>
     const current = await db.query(`SELECT 1 FROM users WHERE id=$1 AND is_active IS TRUE AND deleted_at IS NULL
       AND account_suspended_at IS NULL AND NULLIF(account_suspended_reason,'') IS NULL`, [person.id]);
     if (!current.rowCount) throw Error('You are no longer eligible to join.');
-    room.guests.push({ id: Number(person.id), name: person.full_name || 'Participant', role: getRole(person), status: 'connecting' });
+    room.guests.push({ id: Number(person.id), name: person.full_name || 'Participant', role: getRole(person), status: 'connecting', ...(deviceId ? { deviceId } : {}) });
   }
 });
 
@@ -72,7 +87,7 @@ const state = call => {
   }));
   const active = call.conference?.ready || [];
   return { callId: call.id, originalIds: primary(call), people: [...original,
-    ...guests.map(person => ({ ...person, status: active.includes(person.id) ? 'joined' : 'connecting' }))], ready: active };
+    ...guests.map(({ deviceId, ...person }) => ({ ...person, status: active.includes(person.id) ? 'joined' : 'connecting' }))], ready: active };
 };
 
 const canRelay = (call, from, to) => {
@@ -102,4 +117,4 @@ async function findPending(db, recipientId) {
   return current[0] || null;
 }
 
-module.exports = { ready, invite, respond, leave, state, canRelay, members, findPending };
+module.exports = { ready, invite, respond, leave, state, canRelay, members, findPending, claimGuestDevice };

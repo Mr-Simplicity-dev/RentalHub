@@ -266,7 +266,10 @@ const ownerDeviceFor = (call, userId) => {
   if (!call) return null;
   if (Number(call.caller?.id) === Number(userId)) return call.callerDeviceId || null;
   if (Number(call.receiver?.id) === Number(userId)) return call.answeredByDeviceId || call.receiverDeviceId || null;
-  return null;
+  // Conference guest: the device that accepted the invitation owns the
+  // guest seat; other devices of that account stay passive.
+  const guest = (call.conference?.guests || []).find(person => Number(person.id) === Number(userId));
+  return guest?.deviceId || null;
 };
 // True when this socket is the owning device for its user on this call.
 // Calls created before device claims existed have no owner recorded: allow
@@ -317,7 +320,8 @@ const emitToCallPeer = (io, call, fromUserId, eventName, payload = {}) => {
   }
   for (const guest of call.conference?.guests || []) {
     if (Number(guest.id) !== Number(fromUserId)) {
-      io.to(toUserRoom(guest.id)).emit(eventName, { callId: call.id, userId: Number(fromUserId), ...payload });
+      io.to(guest.deviceId ? toDeviceRoom(guest.id, guest.deviceId) : toUserRoom(guest.id))
+        .emit(eventName, { callId: call.id, userId: Number(fromUserId), ...payload });
     }
   }
 };
@@ -365,6 +369,41 @@ const scheduleDisconnectGrace = (io, bridge, call, userId, deviceId) => {
   emitToCallPeer(io, call, userId, 'call:peer-disconnected', {
     graceMs: CALL_DISCONNECT_GRACE_MS, expiresAt,
   });
+};
+
+// Conference guest whose owning device vanished: same reconnect grace as
+// the original pair, then the guest seat is released (tile/slot freed,
+// mesh peers told via conference state) instead of leaving a zombie
+// participant in the room forever. The call itself continues.
+const scheduleGuestDisconnectGrace = (io, call, userId, deviceId) => {
+  const key = `${call.id}:${userId}`;
+  if (disconnectGrace.has(key)) return;
+  const expiresAt = Date.now() + CALL_DISCONNECT_GRACE_MS;
+  const timer = setTimeout(async () => {
+    disconnectGrace.delete(key);
+    const current = activeCalls.get(call.id);
+    if (!current || current.status !== 'accepted') return;
+    if (deviceId ? isDeviceOnline(userId, deviceId) : isUserOnline(userId)) return;
+    const guest = (current.conference?.guests || []).find(person => Number(person.id) === Number(userId));
+    if (!guest || (deviceId && guest.deviceId && guest.deviceId !== deviceId)) return;
+    try {
+      const { call: updated } = await conference.leave(db, current.id, { id: Number(userId) }, Number(userId));
+      const latest = activeCalls.get(current.id);
+      if (latest) activeCalls.set(current.id, { ...latest, conference: updated.conference });
+      const payload = conference.state(updated);
+      for (const person of payload.people) io.to(toUserRoom(person.id)).emit('call:conference:state', payload);
+      io.to(toUserRoom(userId)).emit('call:ended', { callId: current.id, reason: 'peer_disconnected' });
+    } catch { /* already removed/ended */ }
+  }, CALL_DISCONNECT_GRACE_MS);
+  if (typeof timer.unref === 'function') timer.unref();
+  disconnectGrace.set(key, { timer, callId: call.id, userId: Number(userId), deviceId, expiresAt, guest: true });
+  for (const person of conference.members(call)) {
+    if (Number(person) !== Number(userId)) {
+      io.to(toUserRoom(person)).emit('call:peer-disconnected', {
+        callId: call.id, userId: Number(userId), graceMs: CALL_DISCONNECT_GRACE_MS, expiresAt,
+      });
+    }
+  }
 };
 
 const getPublicUser = (user) => ({
@@ -1165,6 +1204,17 @@ const configureRealtimeSocket = (io) => {
       if (!call || call.status !== 'accepted') { clearDisconnectGrace(entry.callId, user.id); continue; }
       if (entry.deviceId !== socketDeviceId(socket) && isDeviceOnline(user.id, entry.deviceId)) continue;
       clearDisconnectGrace(entry.callId, user.id);
+      if (entry.guest) {
+        // Guest seat reclaim: previous device is gone (checked above),
+        // so this device becomes the guest owner.
+        void conference.ready(db, call.id, user, socketDeviceId(socket), true)
+          .then(({ call: updated }) => {
+            const latest = activeCalls.get(call.id);
+            if (latest) activeCalls.set(call.id, { ...latest, conference: updated.conference });
+            const payload = conference.state(updated);
+            for (const person of payload.people) io.to(toUserRoom(person.id)).emit('call:conference:state', payload);
+          }).catch(() => {});
+      }
       if (Number(call.caller?.id) === Number(user.id)) call.callerDeviceId = socketDeviceId(socket);
       if (Number(call.receiver?.id) === Number(user.id)) {
         call.answeredByDeviceId = socketDeviceId(socket);
@@ -1803,10 +1853,11 @@ const configureRealtimeSocket = (io) => {
             caseAccess: (...args) => require('../../services/propertyProtectionService').meeting(...args),
           })) throw Error('You are no longer allowed to join this call.');
         }
-        const { call: joined } = await conference.respond(db, call.id, user, accept);
+        const { call: joined } = await conference.respond(db, call.id, user, accept, socketDeviceId(socket));
         if (accept) {
           socket.emit('call:accepted', { ...buildSignalPayload(joined, user.id),
-            roomGuest: true, status: 'accepted', conference: conference.state(joined) });
+            roomGuest: true, status: 'accepted', answeredByDeviceId: socketDeviceId(socket),
+            conference: conference.state(joined) });
           await recordCallRoomEvent({ callId: call.id, action: 'add_participant',
             actorUserId: Number(call.hostUserId || call.caller?.id), targetUserId: user.id });
         }
@@ -1819,7 +1870,12 @@ const configureRealtimeSocket = (io) => {
     socket.on('call:conference:ready', async (payload = {}, callback) => {
       try {
         if (!socket.data.callConference) throw Error('Update Amana RentalHub before joining.');
-        const { call } = await conference.ready(db, payload.callId, user);
+        const knownGuest = (activeCalls.get(payload.callId)?.conference?.guests || [])
+          .find(person => Number(person.id) === Number(user.id));
+        const allowDeviceReclaim = !knownGuest?.deviceId
+          || knownGuest.deviceId === socketDeviceId(socket)
+          || !isDeviceOnline(user.id, knownGuest.deviceId);
+        const { call } = await conference.ready(db, payload.callId, user, socketDeviceId(socket), allowDeviceReclaim);
         emitConference(call);
         callback?.({ success: true, data: conference.state(call) });
       } catch (error) { callback?.({ success: false, message: error.message }); }
@@ -1833,11 +1889,12 @@ const configureRealtimeSocket = (io) => {
         `${cleanCandidate ? 'ice' : 'signal'}:${user.id}:${payload.callId}`,
         cleanCandidate ? CALL_RATE_LIMITS.icePerMinute : CALL_RATE_LIMITS.signalPerMinute
       );
-      if (!rate.allowed || !conference.canRelay(call, user.id, target) || (!cleanDescription && !cleanCandidate)) {
+      if (!rate.allowed || !isOwnerSocket(call, socket) || !conference.canRelay(call, user.id, target) || (!cleanDescription && !cleanCandidate)) {
         callback?.({ success: false, ...(rate.allowed ? {} : { code: 'RATE_LIMITED', retryAfterMs: rate.retryAfterMs }) });
         return;
       }
-      io.to(toUserRoom(Number(target))).emit('call:conference:signal', {
+      const targetOwner = ownerDeviceFor(call, target);
+      io.to(targetOwner ? toDeviceRoom(Number(target), targetOwner) : toUserRoom(Number(target))).emit('call:conference:signal', {
         callId: call.id, from: user.id,
         ...(cleanDescription ? { description: cleanDescription } : { candidate: cleanCandidate }),
       });
@@ -1986,6 +2043,10 @@ const configureRealtimeSocket = (io) => {
 
       if (!isParticipant) {
         if (call.conference?.guests?.some(person => Number(person.id) === Number(user.id))) {
+          if (!isOwnerSocket(call, socket)) {
+            callback?.({ success: false, code: 'ANSWERED_ELSEWHERE', message: 'This call is active on another device' });
+            return;
+          }
           try {
             const { call: updated } = await conference.leave(db, call.id, user, user.id);
             emitConference(updated);
@@ -2463,9 +2524,18 @@ const configureRealtimeSocket = (io) => {
       // leaving the call 'accepted' forever.
       if (!isDeviceOnline(user.id, socketDeviceId(socket))) {
         for (const call of activeCalls.values()) {
-          if (call.status !== 'accepted' || !isCallParticipant(call, user.id)) continue;
-          if (ownerDeviceFor(call, user.id) !== socketDeviceId(socket)) continue;
-          scheduleDisconnectGrace(io, bridge, call, user.id, socketDeviceId(socket));
+          if (call.status !== 'accepted') continue;
+          if (isCallParticipant(call, user.id)) {
+            if (ownerDeviceFor(call, user.id) !== socketDeviceId(socket)) continue;
+            scheduleDisconnectGrace(io, bridge, call, user.id, socketDeviceId(socket));
+          } else if ((call.conference?.guests || []).some(person => Number(person.id) === Number(user.id))) {
+            const owner = ownerDeviceFor(call, user.id);
+            // Legacy guest with no claimed device: only when the account
+            // is fully offline. Claimed guest: only its owner device.
+            if (owner && owner !== socketDeviceId(socket)) continue;
+            if (!owner && isUserOnline(user.id)) continue;
+            scheduleGuestDisconnectGrace(io, call, user.id, owner || null);
+          }
         }
       }
     });
