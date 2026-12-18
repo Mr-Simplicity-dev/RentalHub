@@ -475,7 +475,7 @@ const createManualPlatformLawyer = async (req, res) => {
 
       expiresInHours: invite.expires_in_hours,
 
-      assignedByName: req.user.full_name || 'RentalHub NG',
+      assignedByName: req.user.full_name || 'Amana RentalHub NG',
 
     });
 
@@ -587,7 +587,7 @@ const resendManualPlatformLawyerInvite = async (req, res) => {
 
       expiresInHours: invite.expires_in_hours,
 
-      assignedByName: req.user.full_name || 'RentalHub NG',
+      assignedByName: req.user.full_name || 'Amana RentalHub NG',
 
     });
 

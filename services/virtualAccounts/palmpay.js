@@ -119,8 +119,8 @@ const createOneTimeAccount = async ({ reference, amount, name, email, descriptio
     orderId: String(reference).slice(0, 32),
     notifyUrl: process.env.PALMPAY_NOTIFY_URL || undefined,
     callBackUrl: redirectUrl || undefined,
-    title: 'RentalHub payment',
-    description: String(description || 'RentalHub payment').slice(0, 200),
+    title: 'Amana RentalHub payment',
+    description: String(description || 'Amana RentalHub payment').slice(0, 200),
     userId: String(reference).slice(0, 32),
     productType: 'bank_transfer',
   });

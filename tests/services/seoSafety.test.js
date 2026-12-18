@@ -263,7 +263,7 @@ test('public link audit reports only confirmed broken links and ignores outside 
       get: async url => ({
         status: url.endsWith('/properties/7') ? 404 : 200,
         headers: {},
-        data: url === site + '/' ? '<title>RentalHub</title><a href="/properties/7">Listing</a><a href="http://127.0.0.1/private">Outside</a>' : ''
+        data: url === site + '/' ? '<title>Amana RentalHub</title><a href="/properties/7">Listing</a><a href="http://127.0.0.1/private">Outside</a>' : ''
       })
     }
   });

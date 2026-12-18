@@ -684,7 +684,7 @@
   },
   {
     "key": "T7.1",
-    "prompt": "Before today, had you heard of RentalHub NG with the website rentalhub.com.ng?",
+    "prompt": "Before today, had you heard of Amana RentalHub NG with the website rentalhub.com.ng?",
     "options": [
       "Yes",
       "No",
@@ -764,7 +764,7 @@
   },
   {
     "key": "T7.15",
-    "prompt": "Which THREE functions above would most influence you to try RentalHub NG? Write the numbers: ________  ________  ________",
+    "prompt": "Which THREE functions above would most influence you to try Amana RentalHub NG? Write the numbers: ________  ________  ________",
     "options": []
   },
   {
@@ -779,7 +779,7 @@
   },
   {
     "key": "T8.1",
-    "prompt": "If RentalHub NG had suitable verified listings in your area today, how likely would you be to create an account?",
+    "prompt": "If Amana RentalHub NG had suitable verified listings in your area today, how likely would you be to create an account?",
     "options": [
       "Definitely would",
       "Probably would",
@@ -790,7 +790,7 @@
   },
   {
     "key": "T8.2",
-    "prompt": "How likely would you be to use RentalHub NG as your FIRST place to search for your next home?",
+    "prompt": "How likely would you be to use Amana RentalHub NG as your FIRST place to search for your next home?",
     "options": [
       "Very likely",
       "Likely",
@@ -801,7 +801,7 @@
   },
   {
     "key": "T8.3",
-    "prompt": "Would you still use agents outside RentalHub NG?",
+    "prompt": "Would you still use agents outside Amana RentalHub NG?",
     "options": [
       "Yes, definitely",
       "Probably",
@@ -812,7 +812,7 @@
   },
   {
     "key": "T8.4",
-    "prompt": "Would you invite a landlord/agent to use RentalHub NG if the property you wanted was not listed there?",
+    "prompt": "Would you invite a landlord/agent to use Amana RentalHub NG if the property you wanted was not listed there?",
     "options": [
       "Yes",
       "Maybe",
@@ -821,7 +821,7 @@
   },
   {
     "key": "T8.5",
-    "prompt": "What would stop you from using RentalHub NG? Select all that apply.",
+    "prompt": "What would stop you from using Amana RentalHub NG? Select all that apply.",
     "options": [
       "Too few listings",
       "I trust offline agents more",
@@ -846,7 +846,7 @@
       "Percentage of completed transaction",
       "Subscription",
       "Advertising-supported/free",
-      "I would not pay RentalHub",
+      "I would not pay Amana RentalHub",
       "Not sure"
     ]
   },
@@ -876,7 +876,7 @@
   },
   {
     "key": "T8.9",
-    "prompt": "How likely are you to recommend RentalHub to another renter IF it consistently solved the problems you rated most important?  (0 = not at all likely; 10 = extremely likely)",
+    "prompt": "How likely are you to recommend Amana RentalHub to another renter IF it consistently solved the problems you rated most important?  (0 = not at all likely; 10 = extremely likely)",
     "options": [
       "0",
       "1",
@@ -893,7 +893,7 @@
   },
   {
     "key": "T8.10",
-    "prompt": "What single failure would make you stop trusting RentalHub immediately?",
+    "prompt": "What single failure would make you stop trusting Amana RentalHub immediately?",
     "options": []
   },
   {
@@ -923,7 +923,7 @@
   },
   {
     "key": "T9.6",
-    "prompt": "What should RentalHub NG NEVER do?",
+    "prompt": "What should Amana RentalHub NG NEVER do?",
     "options": []
   },
   {
@@ -933,7 +933,7 @@
   },
   {
     "key": "T9.8",
-    "prompt": "Any other comment you want the RentalHub NG team to hear?",
+    "prompt": "Any other comment you want the Amana RentalHub NG team to hear?",
     "options": []
   },
   {
@@ -1577,7 +1577,7 @@
   },
   {
     "key": "L8.1",
-    "prompt": "Before today, had you heard of RentalHub NG?",
+    "prompt": "Before today, had you heard of Amana RentalHub NG?",
     "options": [
       "Yes",
       "No",
@@ -1662,7 +1662,7 @@
   },
   {
     "key": "L8.16",
-    "prompt": "Which THREE functions above would most influence you to try RentalHub NG? Write the numbers: ________  ________  ________",
+    "prompt": "Which THREE functions above would most influence you to try Amana RentalHub NG? Write the numbers: ________  ________  ________",
     "options": []
   },
   {
@@ -1677,7 +1677,7 @@
   },
   {
     "key": "L9.1",
-    "prompt": "If RentalHub NG had active renters in your area today, how likely would you be to list one property?",
+    "prompt": "If Amana RentalHub NG had active renters in your area today, how likely would you be to list one property?",
     "options": [
       "Definitely would",
       "Probably would",
@@ -1688,7 +1688,7 @@
   },
   {
     "key": "L9.2",
-    "prompt": "Would you give RentalHub NG an exclusive listing?",
+    "prompt": "Would you give Amana RentalHub NG an exclusive listing?",
     "options": [
       "Yes",
       "Maybe for a limited period",
@@ -1698,7 +1698,7 @@
   },
   {
     "key": "L9.3",
-    "prompt": "Would you continue using offline agents alongside RentalHub NG?",
+    "prompt": "Would you continue using offline agents alongside Amana RentalHub NG?",
     "options": [
       "Yes, definitely",
       "Probably",
@@ -1709,7 +1709,7 @@
   },
   {
     "key": "L9.4",
-    "prompt": "What would stop you from listing on RentalHub NG? Select all that apply.",
+    "prompt": "What would stop you from listing on Amana RentalHub NG? Select all that apply.",
     "options": [
       "Too few serious tenants",
       "Fees too high",
@@ -1735,13 +1735,13 @@
       "Monthly/annual landlord subscription",
       "Pay for promoted/featured listings",
       "Advertising-supported/free",
-      "I would not pay RentalHub",
+      "I would not pay Amana RentalHub",
       "Not sure"
     ]
   },
   {
     "key": "L9.6",
-    "prompt": "If RentalHub NG successfully introduced a tenant who completed a tenancy, what maximum platform fee would you consider before preferring your existing method?",
+    "prompt": "If Amana RentalHub NG successfully introduced a tenant who completed a tenancy, what maximum platform fee would you consider before preferring your existing method?",
     "options": [
       "₦0",
       "Below ₦5,000",
@@ -1766,7 +1766,7 @@
   },
   {
     "key": "L9.8",
-    "prompt": "Would you recommend RentalHub NG to another landlord IF it consistently brought serious verified applicants and reduced disputes?  (0 = not at all likely; 10 = extremely likely)",
+    "prompt": "Would you recommend Amana RentalHub NG to another landlord IF it consistently brought serious verified applicants and reduced disputes?  (0 = not at all likely; 10 = extremely likely)",
     "options": [
       "0",
       "1",
@@ -1783,12 +1783,12 @@
   },
   {
     "key": "L9.9",
-    "prompt": "What single failure would make you remove all your properties from RentalHub NG?",
+    "prompt": "What single failure would make you remove all your properties from Amana RentalHub NG?",
     "options": []
   },
   {
     "key": "L9.10",
-    "prompt": "What proof would you need before trusting RentalHub NG with important rental transactions?",
+    "prompt": "What proof would you need before trusting Amana RentalHub NG with important rental transactions?",
     "options": []
   },
   {
@@ -1818,7 +1818,7 @@
   },
   {
     "key": "L10.6",
-    "prompt": "What should RentalHub NEVER do to landlords or tenants?",
+    "prompt": "What should Amana RentalHub NEVER do to landlords or tenants?",
     "options": []
   },
   {
@@ -1828,7 +1828,7 @@
   },
   {
     "key": "L10.8",
-    "prompt": "Any other comment you want the RentalHub team to hear?",
+    "prompt": "Any other comment you want the Amana RentalHub team to hear?",
     "options": []
   }
 ]

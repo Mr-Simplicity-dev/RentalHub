@@ -37,7 +37,7 @@ test('mailer sends the canonical display name, files, both message formats and c
   const sent = [];
   vm.runInNewContext(source, {
     module, exports: module.exports, setTimeout, clearTimeout,
-    process: { env: { RESEND_API_KEY: 'not-a-real-key', EMAIL_FROM: 'RentalHub NG <support@rentalhub.com.ng>', EMAIL_TIMEOUT_MS: '20' } },
+    process: { env: { RESEND_API_KEY: 'not-a-real-key', EMAIL_FROM: 'Amana RentalHub NG <support@rentalhub.com.ng>', EMAIL_TIMEOUT_MS: '20' } },
     require(name) {
       if (name === './logger') return { info() {}, warn() {}, error() {} };
       if (name === './emailBranding') return branding;

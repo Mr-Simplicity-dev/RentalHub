@@ -38,7 +38,7 @@ From codebase inspection:
 - App Store/Play Store links - not confirmed published; **DO NOT advertise store links unless verified**
 
 ## Issues found
-- **Brand overlap**: In SVG generator (generate.js), Amana rendered with `font-family: 'Segoe Script',...` and positioned with large negative vertical offset relative to RentalHub; in HTML flyers absolute positioning can cause overlap/collision. Needs robust lockup.
+- **Brand overlap**: In SVG generator (generate.js), Amana rendered with `font-family: 'Segoe Script',...` and positioned with large negative vertical offset relative to Amana RentalHub; in HTML flyers absolute positioning can cause overlap/collision. Needs robust lockup.
 - **Encoding artifacts**: flyer.html contains entities like `&amp;` (ok internally) but also shows `�?�` rendering artifact in footer in the file content read; raw `&#x20;` not obviously present in SVGs but HTML has encoding issues.
 - **Template repetition**: 10 SVG campaigns share same skeleton/patterns; HTML flyers (t2-t10) feel similar structure.
 - **Unverified claims**: "100%" appears repeatedly; "inspected", "vetted", "verified before live" overused.
@@ -47,7 +47,7 @@ From codebase inspection:
 ## Changes made
 - Created BRAND-LOCKUP.md
 - Created FLYER-AUDIT.md (this file)
-- Redesigned all 10 SVG campaigns (generate.js): fixed brand lockup (Amana script above RentalHub NG, proper spacing), removed unverified claims (100%, inspected before live, vetted agent, concierge, guarantees, 10,000+, testimonials with names), rewrote to truthful features (verified listings, transparent pricing, secure payments, rental requests)
+- Redesigned all 10 SVG campaigns (generate.js): fixed brand lockup (Amana script above Amana RentalHub NG, proper spacing), removed unverified claims (100%, inspected before live, vetted agent, concierge, guarantees, 10,000+, testimonials with names), rewrote to truthful features (verified listings, transparent pricing, secure payments, rental requests)
 - Regenerated flyers/svg/*.svg via generate-flyers.js
 - Cleaned HTML flyers: removed 100%, fixed entities/formatting, rewrote copy to truthful claims
 - Cleaned marketing/ad-copy.md and marketing/video-ad-scripts.md of unverified claims/store links where possible

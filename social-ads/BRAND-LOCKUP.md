@@ -10,11 +10,11 @@
 Read as:
 ```
 Amana
-RentalHub NG
+Amana RentalHub NG
 ```
-- "Amana" uses AmanaScript (script). Never overlap, cover, or collide with "RentalHub".
-- "RentalHub" is the wordmark (bold sans-serif). "NG" is lighter weight.
-- Maintain clear space around the entire lockup (logo + Amana + RentalHub NG).
+- "Amana" uses AmanaScript (script). Never overlap, cover, or collide with "Amana RentalHub".
+- "Amana RentalHub" is the wordmark (bold sans-serif). "NG" is lighter weight.
+- Maintain clear space around the entire lockup (logo + Amana + Amana RentalHub NG).
 - Logo and wordmark must keep correct aspect ratio.
 - Never clip, distort, recolor, stretch, or replace the official mark arbitrarily.
 - NG must remain legible.

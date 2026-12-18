@@ -115,10 +115,10 @@ const resolveAccountName = (user = {}) => {
   return sanitizeName(user.full_name);
 };
 
-const accountReferenceForUser = (userId) => `RENTALHUB-DVA-${Number(userId)}`;
+const accountReferenceForUser = (userId) => `AMANA RENTALHUB-DVA-${Number(userId)}`;
 
 const oneTimeReferenceFor = (registrationReference) =>
-  `RENTALHUB-OT-${crypto
+  `AMANA RENTALHUB-OT-${crypto
     .createHash('sha256')
     .update(String(registrationReference))
     .digest('hex')
@@ -307,7 +307,7 @@ const createRegistrationAccount = async ({ registration, logger = console }) => 
       amount,
       name,
       email: registration.email,
-      description: `RentalHub registration ${reference}`,
+      description: `Amana RentalHub registration ${reference}`,
       redirectUrl: `${process.env.FRONTEND_URL || 'https://rentalhub.com.ng'}/register`,
     });
 

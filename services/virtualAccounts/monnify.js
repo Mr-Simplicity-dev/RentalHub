@@ -142,7 +142,7 @@ const createOneTimeAccount = async ({ reference, amount, name, email, descriptio
     customerName: String(name).slice(0, 150),
     customerEmail: email || undefined,
     paymentReference: String(reference).slice(0, 100),
-    paymentDescription: String(description || 'RentalHub payment').slice(0, 200),
+    paymentDescription: String(description || 'Amana RentalHub payment').slice(0, 200),
     currencyCode: 'NGN',
     contractCode: contractCode(),
     redirectUrl: redirectUrl || undefined,

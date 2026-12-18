@@ -88,7 +88,7 @@ const RESTRICTED_BY_DEFAULT_ACTIVITIES = Object.freeze([
   'Collect rent, deposits, or service fees into a personal bank account or wallet',
   'Sign binding contracts or alter property ownership records on behalf of Amana',
   'Make unauthorised financial or legal promises on behalf of Amana',
-  'Collect sensitive identity documents outside approved RentalHub procedures',
+  'Collect sensitive identity documents outside approved Amana RentalHub procedures',
 ]);
 
 const IMPERSONATION_CATEGORIES = Object.freeze([
@@ -106,7 +106,7 @@ const PAYMENT_SAFETY_NOTICE = Object.freeze({
   title: 'IMPORTANT PAYMENT SAFETY NOTICE',
   paragraphs: [
     'Verifying an Amana staff member does not automatically authorise that person to collect rent, deposits, service fees or other payments on behalf of Amana.',
-    "Always make payments through Amana's officially approved payment channels within the RentalHub platform.",
+    "Always make payments through Amana's officially approved payment channels within the Amana RentalHub platform.",
     "Never transfer money to a staff member's personal bank account or wallet based solely on their staff identity or verbal instructions.",
     'If anyone requests payment outside the official platform, stop and contact Amana through its official support channels.',
   ],
