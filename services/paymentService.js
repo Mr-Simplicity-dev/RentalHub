@@ -3014,12 +3014,12 @@ async function notifyRentPayment(paymentId, event) {
       if (email) {
         await sendEmail({
           to: email,
-          subject: `RentalHub rent payment #${row.id}`,
+          subject: `Amana RentalHub rent payment #${row.id}`,
           html: `<p>${message}</p><p>— Amana RentalHub NG</p>`,
         }).catch((error) => logger.error(`Rent payment email failed: ${error.message}`));
       }
       if (phone) {
-        await sendSMS(phone, `RentalHub: ${message}`).catch((error) =>
+        await sendSMS(phone, `Amana RentalHub: ${message}`).catch((error) =>
           logger.error(`Rent payment SMS failed: ${error.message}`)
         );
       }
@@ -5033,7 +5033,7 @@ async function handleFailedPayment(data, webhookLogger) {
                 <div style="padding: 12px 16px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; font-size: 14px; color: #991b1b; margin: 16px 0;">
                   <strong>Reason:</strong> ${reason}
                 </div>
-                <p style="font-size: 13px; color: #64748b;">No funds were deducted from your account. You can retry the payment anytime from your RentalHub dashboard on web or mobile.</p>
+                <p style="font-size: 13px; color: #64748b;">No funds were deducted from your account. You can retry the payment anytime from your Amana RentalHub dashboard on web or mobile.</p>
               </div>
             `,
           });

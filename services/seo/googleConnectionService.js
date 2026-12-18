@@ -133,7 +133,7 @@ function createGoogleConnections({
     }
     const scopes = String(tokens.scope || '').split(/\s+/).filter(Boolean);
     if (!row.requested_scopes.every(scope => scopes.includes(scope))) fail(403, 'GOOGLE_SCOPE_NOT_GRANTED', 'Google did not grant the requested permission. Try connecting again.');
-    if (!tokens.refresh_token) fail(400, 'GOOGLE_OFFLINE_ACCESS_REQUIRED', 'Google did not return offline access. Remove the old RentalHub grant in your Google account and reconnect.');
+    if (!tokens.refresh_token) fail(400, 'GOOGLE_OFFLINE_ACCESS_REQUIRED', 'Google did not return offline access. Remove the old Amana RentalHub grant in your Google account and reconnect.');
     const saved = await store.query("UPDATE seo_integrations SET credentials_encrypted=$2,scopes=$3::jsonb,status='connected',error_code=NULL,version=version+1,connected_by=$4,connected_at=NOW(),updated_at=NOW() WHERE provider=$1 AND version=$5 RETURNING provider", [row.provider, seal({
       refresh_token: tokens.refresh_token
     }, row.provider), JSON.stringify(scopes), actor.id, row.connection_version]);

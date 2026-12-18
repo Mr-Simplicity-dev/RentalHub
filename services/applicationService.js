@@ -43,7 +43,7 @@ const sanitizeForNegotiation = (application) => {
   APPLICATION_IDENTITY_FIELDS.forEach((field) => {
     delete sanitized[field];
   });
-  for(const key of ['message','note','message_text'])if(typeof sanitized[key]==='string'&&require('../config/utils/contactPolicy').inspect(sanitized[key]).blocked)sanitized[key]='Contact details hidden. Continue the discussion in RentalHub.';
+  for(const key of ['message','note','message_text'])if(typeof sanitized[key]==='string'&&require('../config/utils/contactPolicy').inspect(sanitized[key]).blocked)sanitized[key]='Contact details hidden. Continue the discussion in Amana RentalHub.';
   if(Array.isArray(sanitized.negotiation_history))sanitized.negotiation_history=sanitized.negotiation_history.map(sanitizeForNegotiation);
   // Contact details are shared only through authorised private support forms.
   return sanitized;

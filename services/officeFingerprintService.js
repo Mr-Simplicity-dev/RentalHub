@@ -46,7 +46,7 @@ const requestConsent = async (actor, reference, body) => {
   } catch (error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
   try {
     // Do not expose the approval code through staff-visible SMS delivery records.
-    const sent = await require('../config/utils/smsService').sendSMS(row.phone, `Your RentalHub fingerprint enrollment approval code is ${code}. Share it with the office agent only if you agree to fingerprint storage. Expires in 5 minutes.`, { purpose: 'otp_verification', trackDelivery: false });
+    const sent = await require('../config/utils/smsService').sendSMS(row.phone, `Your Amana RentalHub fingerprint enrollment approval code is ${code}. Share it with the office agent only if you agree to fingerprint storage. Expires in 5 minutes.`, { purpose: 'otp_verification', trackDelivery: false });
     if (!sent.success) throw new Error();
   } catch {
     await db.query('UPDATE office_fingerprint_challenges SET consumed_at=NOW() WHERE id=$1', [id]);

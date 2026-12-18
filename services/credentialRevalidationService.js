@@ -559,7 +559,7 @@ exports.submitRequest = async (req, res) => {
         verified: false,
         pending: true,
         status: 'provider_pending',
-        message: 'Prembly received the check. RentalHub is waiting for its signed callback.',
+        message: 'Prembly received the check. Amana RentalHub is waiting for its signed callback.',
       };
     }
   }

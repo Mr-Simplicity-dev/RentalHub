@@ -68,7 +68,7 @@ function createTechnicalAudit({
       try {
         if (canonicalUrl(canonical[0].attribs.href, frontend()) !== url) add('CANONICAL_OTHER', 'medium', 'Canonical points to another public page.', 'Review whether this page should be indexed separately.');
       } catch {
-        add('CANONICAL_INVALID', 'high', 'Canonical is not a clean RentalHub URL.', 'Correct the canonical URL.');
+        add('CANONICAL_INVALID', 'high', 'Canonical is not a clean Amana RentalHub URL.', 'Correct the canonical URL.');
       }
     }
     if (tags('h1').length !== 1) add('HEADING', 'medium', 'Page needs one clear main heading.', 'Check the main page heading.');
@@ -115,7 +115,7 @@ function createTechnicalAudit({
   };
   const run = async (input, actor) => {
     const urls = Array.isArray(input.urls) ? input.urls : [];
-    if (!urls.length || urls.length > 10) fail(400, 'AUDIT_URL_LIMIT', 'Choose between one and ten public RentalHub pages.');
+    if (!urls.length || urls.length > 10) fail(400, 'AUDIT_URL_LIMIT', 'Choose between one and ten public Amana RentalHub pages.');
     const targets = [...new Set(urls.map(u => canonicalUrl(u, frontend())))],
       known = new Set((await sitemap()).map(x => typeof x === 'string' ? x : x.url)),
       pages = [];

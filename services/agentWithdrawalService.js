@@ -603,7 +603,7 @@ class AgentWithdrawalService {
         const label = transferStatus === 'success' ? 'completed' : transferStatus;
         await sendSMS(
           contact.phone,
-          `RentalHub: withdrawal #${withdrawal.id} of ${formatNaira(withdrawal.amount)} is now ${label}.`
+          `Amana RentalHub: withdrawal #${withdrawal.id} of ${formatNaira(withdrawal.amount)} is now ${label}.`
         );
       }
     } catch (smsError) {
@@ -668,7 +668,7 @@ class AgentWithdrawalService {
       const amount = formatNaira(withdrawal.amount);
       const ref = `#${withdrawal.id}`;
       const messages = {
-        requested: `A withdrawal of ${amount} was requested from your RentalHub earnings (ref ${ref}). If you did not request this, contact support@rentalhub.com.ng immediately.`,
+        requested: `A withdrawal of ${amount} was requested from your Amana RentalHub earnings (ref ${ref}). If you did not request this, contact support@rentalhub.com.ng immediately.`,
         approved: `Your withdrawal of ${amount} (ref ${ref}) was approved.`,
         rejected: `Your withdrawal of ${amount} (ref ${ref}) was rejected.${extra.reason ? ` Reason: ${extra.reason}` : ''}`,
         processing: `Your withdrawal of ${amount} (ref ${ref}) is being processed.`,
@@ -680,13 +680,13 @@ class AgentWithdrawalService {
       if (contact.email) {
         await sendEmail({
           to: contact.email,
-          subject: `RentalHub withdrawal ${ref}: ${event}`,
+          subject: `Amana RentalHub withdrawal ${ref}: ${event}`,
           html: `<p>Hello${greeting},</p><p>${message}</p><p>— Amana RentalHub NG</p>`,
         }).catch((error) => logger.error(`Withdrawal email failed: ${error.message}`));
       }
 
       if (contact.phone) {
-        await sendSMS(contact.phone, `RentalHub: ${message}`).catch((error) =>
+        await sendSMS(contact.phone, `Amana RentalHub: ${message}`).catch((error) =>
           logger.error(`Withdrawal SMS failed: ${error.message}`)
         );
       }

@@ -32,7 +32,7 @@ function createSearchConsole({
   };
   const selectProperty = async (siteUrl, actor) => {
     const available = await sites();
-    if (!available.some(s => s.siteUrl === siteUrl)) fail(400, 'PROPERTY_ACCESS_REQUIRED', 'Verify the RentalHub property in Search Console and grant this Google account access.');
+    if (!available.some(s => s.siteUrl === siteUrl)) fail(400, 'PROPERTY_ACCESS_REQUIRED', 'Verify the Amana RentalHub property in Search Console and grant this Google account access.');
     await store.transaction(async tx => {
       await tx.query("UPDATE seo_integrations SET property_url=$1,version=version+1,updated_at=NOW() WHERE provider='search_console'", [siteUrl]);
       await tx.query("UPDATE seo_sync_runs SET status='cancelled',completed_at=NOW() WHERE provider='search_console' AND status IN ('queued','running','retry')");
@@ -49,7 +49,7 @@ function createSearchConsole({
   const connected = async () => {
     const c = await google.connection('search_console');
     if (c?.status !== 'connected') fail(409, 'GOOGLE_NOT_CONNECTED', 'Connect Search Console first.');
-    if (!c.property_url || !ownSite(c.property_url)) fail(409, 'PROPERTY_ACCESS_REQUIRED', 'Select your verified RentalHub property first.');
+    if (!c.property_url || !ownSite(c.property_url)) fail(409, 'PROPERTY_ACCESS_REQUIRED', 'Select your verified Amana RentalHub property first.');
     return c;
   };
   const enqueue = async (input = {}, actor = {}) => {

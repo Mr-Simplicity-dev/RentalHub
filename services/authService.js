@@ -4962,7 +4962,7 @@ exports.refreshToken = async (req, res) => {
     if (!isNativeAuthClient(req)) return res.json({success:true,data:await require('./webAuthSessions').getService().refresh(req,res)});
     // Browsers refresh from the HTTP-only cookie. Native clients do not reliably
     // retain that cookie, so they can send their secure device-stored session
-    // token when explicitly identified as a native RentalHub client.
+    // token when explicitly identified as a native Amana RentalHub client.
     const sessionToken =
       req.body?.session_token || req.headers?.['x-rentalhub-session-token'];
     if (!sessionToken) {

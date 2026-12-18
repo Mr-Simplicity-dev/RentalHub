@@ -35,7 +35,7 @@ function createKeywords({
     const seeds = Array.isArray(input.seeds) ? [...new Set(input.seeds.map(v => text(v, 200)).filter(Boolean))] : [];
     if (seeds.length > 20) fail(400, 'TOO_MANY_SEEDS', 'Use up to 20 seed keywords.');
     const url = input.url ? canonicalUrl(input.url) : null;
-    if (!seeds.length && !url) fail(400, 'KEYWORD_SEED_REQUIRED', 'Enter a seed keyword or a RentalHub landing page.');
+    if (!seeds.length && !url) fail(400, 'KEYWORD_SEED_REQUIRED', 'Enter a seed keyword or a Amana RentalHub landing page.');
     const language = input.language || 'languageConstants/1000';
     if (!/^languageConstants\/\d+$/.test(language)) fail(400, 'INVALID_ADS_LANGUAGE', 'Use a Google Ads language resource.');
     let geo = Array.isArray(input.geoTargets) ? input.geoTargets : [];

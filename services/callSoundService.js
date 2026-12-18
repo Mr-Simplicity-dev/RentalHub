@@ -21,7 +21,7 @@ async function notifyIncoming(call,receiver,{_retry=false,q=db,signAlert=(...arg
  const remaining=Math.ceil((Date.parse(expiresAt(call))-Date.now())/1000);if(remaining<=0)return;
  const prefs=await settings(receiver,q);
  const current=await q.query('SELECT status FROM call_sessions WHERE id=$1',[call.id]);if(current.rows[0]?.status!=='ringing')return;const sound=prefs.effectiveSound;
- const callerName=String(call.caller?.call_display_name||call.caller?.full_name||call.caller?.name||'RentalHub caller').slice(0,120);
+ const callerName=String(call.caller?.call_display_name||call.caller?.full_name||call.caller?.name||'Amana RentalHub caller').slice(0,120);
  const callerDetail=String(call.caller?.call_display_detail||'').slice(0,160);
  const receiverIsSuperAdmin=String(receiver.user_type||'').toLowerCase()==='super_admin';
  const result = await sendPush(receiver.id,{title:`Incoming call: ${callerName}`.slice(0,160),body:callerDetail||'Open Amana RentalHub to answer.',sound:sound==='silent'?null:sound==='greeting'?'call_greeting.wav':'call_normal.wav',channelId:'calls-'+sound+'-v1',ttl:Math.min(45,remaining),data:{type:'incoming_call',callId:call.id,receiverId:receiver.id,callerName,callerDetail,...(receiverIsSuperAdmin&&call.caller?.id!=null?{callerId:String(call.caller.id)}:{}),callType:call.callType||'audio',sound,expiresAt:expiresAt(call),alertToken:signAlert(call.id,receiver.id,expiresAt(call))}});

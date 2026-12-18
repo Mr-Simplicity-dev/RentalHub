@@ -1121,7 +1121,7 @@ exports.rejectRefundRequest = async (req, res) => {
               <div style="padding: 12px 16px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; font-size: 14px; color: #991b1b; margin: 16px 0;">
                 <strong>Reason provided:</strong> ${escapeHtml(landlord_note)}
               </div>
-              <p style="font-size: 13px; color: #64748b;">If you believe this decision is incorrect or requires resolution, you may open a dispute ticket with RentalHub Support.</p>
+              <p style="font-size: 13px; color: #64748b;">If you believe this decision is incorrect or requires resolution, you may open a dispute ticket with Amana RentalHub Support.</p>
               <p><a href="${FRONTEND_URL}/dashboard" style="background:#0284c7;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block;margin-top:8px;">Open Dashboard</a></p>
             </div>
           `,

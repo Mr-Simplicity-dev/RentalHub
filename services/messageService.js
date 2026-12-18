@@ -319,13 +319,13 @@ exports.sendMessage = async (req, res) => {
     void publishUnreadActivityChanged(receiver_id);
 
     void sendPushToUser(receiver_id, {
-      title: sender.full_name || 'New RentalHub message',
+      title: sender.full_name || 'New Amana RentalHub message',
       body: message_text,
       data: {
         type: 'message',
         screen: 'Messages',
         senderId: String(senderId),
-        senderName: sender.full_name || 'RentalHub user',
+        senderName: sender.full_name || 'Amana RentalHub user',
         messageId: String(message.id),
       },
       channelId: 'messages',

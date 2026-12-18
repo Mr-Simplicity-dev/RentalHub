@@ -110,7 +110,7 @@ function createIntelligence({
       const overlapping = (await store.query("SELECT query,COUNT(DISTINCT page)::int AS pages,SUM(impressions) AS impressions FROM seo_search_metrics WHERE property_url=$1 AND kind='detail' AND search_date BETWEEN $2 AND $3 GROUP BY query HAVING COUNT(DISTINCT page)>1 AND SUM(impressions)>=$4 ORDER BY SUM(impressions) DESC LIMIT 100", [c.property_url, period.start, period.end, min])).rows;
       for (const row of overlapping) add('shared_search_intent', {
         query: row.query,
-        reason: 'More than one RentalHub page appeared for the same returned query.',
+        reason: 'More than one Amana RentalHub page appeared for the same returned query.',
         action: 'Compare search intent and distinct page value. Multiple pages are not automatically a canonical error.',
         evidence: row
       });

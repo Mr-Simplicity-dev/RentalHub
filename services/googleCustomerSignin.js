@@ -32,7 +32,7 @@ const columns = `id,email,phone,full_name,user_type,email_verified,phone_verifie
  preferred_state_id,preferred_lga_name,approval_status,is_active,deleted_at,locked_until,token_version,
  is_recruitment_admin,google_subject,totp_enabled`;
 function eligible(user) {
-  if (!user) throw fail(404, 'Complete normal RentalHub registration first, then sign in with Google.', 'REGISTRATION_REQUIRED');
+  if (!user) throw fail(404, 'Complete normal Amana RentalHub registration first, then sign in with Google.', 'REGISTRATION_REQUIRED');
   if (!['tenant','landlord'].includes(user.user_type) || user.is_recruitment_admin || user.deleted_at || user.is_active !== true || (user.approval_status && user.approval_status !== 'approved')) throw fail(403, 'This account is not eligible for customer Google sign-in.');
   if (user.locked_until && new Date(user.locked_until) > new Date()) throw fail(423, 'Account temporarily locked. Please try again later.');
   if (!user.phone || !user.email_verified || (user.assisted_registration && !user.phone_verified)) throw fail(403, 'Complete your registration and account verification before using Google sign-in.');
@@ -61,13 +61,13 @@ async function finishSession(req,res,user,native) {
 }
 async function confirmMailbox(row,user,subject,code) {
   if (row.mailbox_verified && row.mailbox_user_id === user.id && row.mailbox_subject === subject) return;
-  const prompt = () => fail(403,'Enter the one-time code sent to your RentalHub email.','GOOGLE_EMAIL_REQUIRED');
+  const prompt = () => fail(403,'Enter the one-time code sent to your Amana RentalHub email.','GOOGLE_EMAIL_REQUIRED');
   const fingerprint = value => crypto.createHmac('sha256',process.env.JWT_SECRET).update(`${row.id}:${user.id}:${subject}:${value}`).digest('hex');
   if (!row.mailbox_hash) {
     const value = String(crypto.randomInt(100000,1000000));
     const result = await db.query('UPDATE google_signin_requests SET mailbox_user_id=$2,mailbox_subject=$3,mailbox_hash=$4 WHERE id=$1 AND mailbox_hash IS NULL AND expires_at>NOW() RETURNING id',[row.id,user.id,subject,fingerprint(value)]);
     if (result.rowCount) {
-      const sent = await require('../config/utils/mailer').sendEmail({to:user.email,subject:'Confirm Google sign-in for RentalHub',html:`<p>Your one-time code is <strong>${value}</strong>. Enter it only if you started Google sign-in for your RentalHub account.</p>`});
+      const sent = await require('../config/utils/mailer').sendEmail({to:user.email,subject:'Confirm Google sign-in for Amana RentalHub',html:`<p>Your one-time code is <strong>${value}</strong>. Enter it only if you started Google sign-in for your Amana RentalHub account.</p>`});
       if (!sent?.success) throw fail(503,'Unable to send the confirmation code. Start sign-in again.');
     }
     throw prompt();

@@ -179,7 +179,7 @@ exports.sendSurveyReminders = async (req, res) => {
       gatedUsers = pushed.rowCount || 0;
     }
     const payload = {
-      title: 'Finish your RentalHub survey',
+      title: 'Finish your Amana RentalHub survey',
       body: 'Please answer the next 5 survey questions to continue to your dashboard.',
       icon: '/rentalhub-mark.svg',
       url: '/survey',

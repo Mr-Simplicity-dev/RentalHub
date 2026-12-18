@@ -19,7 +19,7 @@ const createPropertyAlertDeliveryService=({db,sendEmail,sendWhatsAppTemplate,fro
  const processJob=async job=>{
   const payload=typeof job.payload==='string'?JSON.parse(job.payload):job.payload;
   if(job.channel==='email'){
-   try{const result=await sendEmail({to:job.email,subject:'Update on your RentalHub property request',html:'<p>Hello '+escapeHtml(job.full_name)+',</p><p>'+escapeHtml(payload.title)+'</p><p>'+escapeHtml(payload.location)+'</p><p>'+escapeHtml(payload.detail)+'</p><p>'+escapeHtml(payload.note)+'</p><p><a href="'+escapeHtml(payload.url)+'">View properties</a></p>'});if(result?.success!==true)throw Error('email_not_accepted');await finish(job,'accepted');}
+   try{const result=await sendEmail({to:job.email,subject:'Update on your Amana RentalHub property request',html:'<p>Hello '+escapeHtml(job.full_name)+',</p><p>'+escapeHtml(payload.title)+'</p><p>'+escapeHtml(payload.location)+'</p><p>'+escapeHtml(payload.detail)+'</p><p>'+escapeHtml(payload.note)+'</p><p><a href="'+escapeHtml(payload.url)+'">View properties</a></p>'});if(result?.success!==true)throw Error('email_not_accepted');await finish(job,'accepted');}
    catch(error){await finish(job,/timeout|timed out/i.test(error.message)?'uncertain':job.attempts<5?'retry':'failed','email_send_failed',null,Math.min(3600,60*2**job.attempts));}return;
   }
   if(job.whatsapp_opt_in!==true || !job.whatsapp_consented_at)return finish(job,'skipped','no_recorded_opt_in');

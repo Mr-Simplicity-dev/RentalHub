@@ -123,7 +123,7 @@ const getCallIdentity = (user = {}, recipient = {}) => {
   const recipientDepartment = getDepartmentInfo(recipientRole)?.department;
   const isAdmin = ALL_ADMIN_ROLES.includes(role);
   const isNationalAdmin = role.startsWith('super_') || role === 'financial_admin';
-  const name = String(user.full_name || user.name || 'RentalHub user').trim();
+  const name = String(user.full_name || user.name || 'Amana RentalHub user').trim();
   let callDisplayName = name;
 
   if (recipientRole !== 'super_admin') {
@@ -443,7 +443,7 @@ const canUserInitiateDirectCall = async (caller, receiver, db) => {
 
 const formatDirectoryUser = (row, relation, isUserOnline) => ({
   id: Number(row.id),
-  full_name: row.full_name || 'RentalHub User',
+  full_name: row.full_name || 'Amana RentalHub User',
   user_type: row.user_type,
   role_label: getRoleLabel(row.user_type),
   assigned_state: row.assigned_state || null,
