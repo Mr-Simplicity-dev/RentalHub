@@ -15,7 +15,7 @@
 7. Choose **Web** as the platform
 8. Fill in:
    - **Website URL:** rentalhub.com.ng
-   - **Stream name:** RentalHub Web
+   - **Stream name:** Amana RentalHub Web
 9. Click **Create stream**
 10. You'll see your **Measurement ID** — it looks like `G-XXXXXXXXXX`
 11. Copy that ID

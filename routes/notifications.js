@@ -195,7 +195,7 @@ router.post(
       const result = await sendPushToAll(
         {
           title: req.body?.title || 'Update available',
-          body: req.body?.body || 'A newer RentalHub app is ready. Open RentalHub to install the latest version.',
+          body: req.body?.body || 'A newer Amana RentalHub app is ready. Open Amana RentalHub to install the latest version.',
           channelId: 'general',
           data: {
             type: 'app_update',

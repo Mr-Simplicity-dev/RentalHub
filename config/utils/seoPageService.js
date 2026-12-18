@@ -47,7 +47,7 @@ const fetchAreaRows = async ({stateId=null,limit=1000,citySlug=null,areaSlug=nul
 };
 const contentFor = (label, stats) => ({
   overview: Number(stats.total_properties)>0 ? `Compare ${Number(stats.total_properties)} available verified listing(s) in ${label}. Check each listing for its rent period, features, photos and availability.` : `There are no available verified listings for ${label} at present. Browse another location or submit a property request.`,
-  marketSummary: 'Compare the full cost and the rent period. Read the property description and arrange a viewing through RentalHub before making a decision.',
+  marketSummary: 'Compare the full cost and the rent period. Read the property description and arrange a viewing through Amana RentalHub before making a decision.',
   strategy: 'Check whether a home meets your needs. Use the in-platform enquiry and support tools, and review the tenancy terms before applying.'
 });
 const faqFor = (label,stats) => [{ question:`Are there homes available in ${label}?`,answer:Number(stats.total_properties)>0?`This page currently has ${Number(stats.total_properties)} available verified listing(s). Availability can change; open a listing to check its latest details.`:'There are no available verified listings on this page right now.' },{question:'What does the asking-rent figure mean?',answer:`It uses ${Number(stats.sample_size)||0} positive yearly asking rent(s) from available verified listings on this page. It is not a quote, valuation or record of agreed rents. Different property types may have different costs.`}];

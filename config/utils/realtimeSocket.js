@@ -797,7 +797,7 @@ function conferenceInvitationPayload(call, entry, target) {
     .find(person => Number(person?.id) === entry.invitedBy);
   return {
     callId: call.id, callType: call.callType, status: 'ringing',
-    caller: { id: entry.invitedBy, full_name: host?.full_name || host?.name || 'RentalHub host',
+    caller: { id: entry.invitedBy, full_name: host?.full_name || host?.name || 'Amana RentalHub host',
       user_type: host?.user_type || host?.role },
     receiver: getPublicUser(target), roomInvite: true, expiresAt: entry.expiresAt,
   };
@@ -1265,7 +1265,7 @@ const configureRealtimeSocket = (io) => {
 
         io.to(toUserRoom(receiverId)).emit('message:typing', {
           user_id: user.id,
-          user_name: user.full_name || user.email || 'RentalHub user',
+          user_name: user.full_name || user.email || 'Amana RentalHub user',
           receiver_id: receiverId,
           is_typing: Boolean(payload.isTyping ?? payload.is_typing),
         });
@@ -1792,7 +1792,7 @@ const configureRealtimeSocket = (io) => {
     };
     const respondToConference = async (call, accept, callback) => {
       try {
-        if (!socket.data.callConference) throw Error('Refresh RentalHub or update your app before joining this call.');
+        if (!socket.data.callConference) throw Error('Refresh Amana RentalHub or update your app before joining this call.');
         if (accept) {
           const hostId = Number(call.hostUserId || call.caller?.id);
           const lookup = await db.query(`SELECT id, user_type, is_active, assigned_state, assigned_city, assigned_lga, assigned_zone
@@ -1818,7 +1818,7 @@ const configureRealtimeSocket = (io) => {
 
     socket.on('call:conference:ready', async (payload = {}, callback) => {
       try {
-        if (!socket.data.callConference) throw Error('Update RentalHub before joining.');
+        if (!socket.data.callConference) throw Error('Update Amana RentalHub before joining.');
         const { call } = await conference.ready(db, payload.callId, user);
         emitConference(call);
         callback?.({ success: true, data: conference.state(call) });
@@ -2161,8 +2161,8 @@ const configureRealtimeSocket = (io) => {
         callback?.({ success: true, expiresAt: invitation.expiresAt });
 
         void require('./pushNotificationService').sendPushToUser(invitedUser.id, {
-          title: 'RentalHub call invitation',
-          body: 'Open RentalHub to join before the invitation expires.',
+          title: 'Amana RentalHub call invitation',
+          body: 'Open Amana RentalHub to join before the invitation expires.',
           ttl: Math.max(1, Math.ceil(remaining / 1000)),
           data: { type: 'call_room_invitation', receiverId: invitedUser.id, screen: 'Notifications' },
         }).catch(() => logger.warn('Conference invitation push could not be sent'));

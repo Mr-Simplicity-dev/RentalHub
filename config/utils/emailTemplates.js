@@ -268,7 +268,7 @@ const buildEmail = ({ template, data, unsubscribeToken }) => {
 
   switch (template) {
     case 'newsletter':
-      title = data.title || 'RentalHub Newsletter';
+      title = data.title || 'Amana RentalHub Newsletter';
       previewText = data.previewText || 'Latest updates from Amana RentalHub NG';
       content = newsletterContent(data);
       break;

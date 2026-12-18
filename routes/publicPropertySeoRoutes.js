@@ -39,7 +39,7 @@ const renderPropertyPreview = async (req, res, next) => {
     if(shareView) {
       const video='/api/properties/'+property.id+'/marketing-video';
       const media=marketing?'<video controls playsinline preload="none" width="100%" poster="'+escapeHtml(image||getFrontendUrl()+'/og-preview.svg')+'" src="'+video+'"></video><p><a href="'+video+'?download=1">Download marketing video</a></p>':(image?'<img width="100%" alt="Property preview" src="'+escapeHtml(image)+'">':'');
-      body='<h1>Amana RentalHub NG</h1>'+media+body+'<p><a href="'+escapeHtml(canonical)+'">View listing and apply through RentalHub</a></p>';
+      body='<h1>Amana RentalHub NG</h1>'+media+body+'<p><a href="'+escapeHtml(canonical)+'">View listing and apply through Amana RentalHub</a></p>';
       res.set('Cache-Control','no-store');
     }
     const jsonLd = safeJson({

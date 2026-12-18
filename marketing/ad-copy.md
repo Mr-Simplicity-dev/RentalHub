@@ -1,4 +1,4 @@
-# RentalHub Complete Ad & Marketing Guide
+# Amana RentalHub Complete Ad & Marketing Guide
 
 ## Table of Contents
 1. [What Are Ads? (Simple Explanation)](#what-are-ads)
@@ -18,7 +18,7 @@
 
 Think of it like this:
 
-You want to put a big billboard on the road so people see "Download RentalHub." You'd pay the billboard owner money, right?
+You want to put a big billboard on the road so people see "Download Amana RentalHub." You'd pay the billboard owner money, right?
 
 **Ads on Facebook, Instagram, TikTok, Twitter are the same thing** — you pay them money, and they show your post to people who might want to rent houses.
 
@@ -67,7 +67,7 @@ You want to put a big billboard on the road so people see "Download RentalHub." 
 
 ### WhatsApp Status
 > Tired of fake listings and bad agents?
-> Find verified properties across Nigeria on RentalHub.
+> Find verified properties across Nigeria on Amana RentalHub.
 >
 > Tap to download: https://rentalhub.com.ng/download
 > Or chat with us: https://wa.me/2348030601238?text=Hi!%20I%20want%20to%20download%20RentalHub
@@ -75,7 +75,7 @@ You want to put a big billboard on the road so people see "Download RentalHub." 
 ### Facebook / Instagram Feed (Long)
 > Finding a home in Nigeria shouldn't feel like a gamble.
 >
-> RentalHub verifies every listing before it goes live. You see real photos, real reviews from past tenants, and real prices — no surprise fees.
+> Amana RentalHub verifies every listing before it goes live. You see real photos, real reviews from past tenants, and real prices — no surprise fees.
 >
 > Pay your rent and deposits directly through the app. Fully encrypted. Fully tracked.
 >
@@ -87,7 +87,7 @@ You want to put a big billboard on the road so people see "Download RentalHub." 
 ### Facebook / Instagram Ad (Short — for boosted post)
 > Verified properties. Secure payments. Zero scams.
 >
-> RentalHub is Nigeria's trusted rental platform — 10,000+ verified listings across 36 states.
+> Amana RentalHub is Nigeria's trusted rental platform — 10,000+ verified listings across 36 states.
 >
 > Download free: https://rentalhub.com.ng/download
 
@@ -99,19 +99,19 @@ You want to put a big billboard on the road so people see "Download RentalHub." 
 > "You find a listing online, pay agent fee, get to the house — it doesn't exist."
 >
 > [SOLUTION — 8 sec]
-> "RentalHub verifies every single property before it goes live. Real photos. Real reviews. Real tenants who've actually lived there."
+> "Amana RentalHub verifies every single property before it goes live. Real photos. Real reviews. Real tenants who've actually lived there."
 >
 > [FEATURES — 8 sec]
 > "Pay rent through the app. Chat with verified landlords. 36 states covered."
 >
 > [CTA — 6 sec]
-> "Download RentalHub free. Link in bio."
+> "Download Amana RentalHub free. Link in bio."
 >
 > [END CARD]
 > "rentalhub.com.ng/download"
 
 ### Twitter/X Post
-> Every RentalHub listing is inspected and verified before it goes live.
+> Every Amana RentalHub listing is inspected and verified before it goes live.
 >
 > No fake agents. No scam listings. No surprises.
 >
@@ -127,7 +127,7 @@ Facebook and Instagram ads both run through **Meta Ads Manager** (they are owned
 ### Step 1: Create a Meta Business Account
 1. Open your browser and go to **https://business.facebook.com**
 2. Click **"Create Account"**
-3. Enter your business name: **RentalHub**
+3. Enter your business name: **Amana RentalHub**
 4. Enter your name and business email
 5. Click **Submit**
 6. Facebook will send you a confirmation email — open it and click the link
@@ -145,7 +145,7 @@ Facebook and Instagram ads both run through **Meta Ads Manager** (they are owned
 2. Click the green **+ Create** button
 3. Choose your campaign objective → click **"Traffic"** (you want people to visit your download page)
 4. Click **Continue**
-5. Name your campaign: **"RentalHub App Launch"**
+5. Name your campaign: **"Amana RentalHub App Launch"**
 6. Click **Continue** again
 
 ### Step 4: Set Your Budget
@@ -165,17 +165,17 @@ Facebook and Instagram ads both run through **Meta Ads Manager** (they are owned
 4. Under **Placements**, choose **Advantage+ placements** (Facebook decides where to show it — Facebook Feed, Instagram Feed, Instagram Stories, etc.)
 
 ### Step 6: Create the Ad
-1. Under **Ad Name**, type something like "RentalHub Download Ad"
+1. Under **Ad Name**, type something like "Amana RentalHub Download Ad"
 2. Under **Identity**, connect your Facebook Page (create one called "Amana RentalHub NG" if you don't have one)
 3. Under **Ad Setup**, choose **"Single image"**
 4. Upload the `og-preview.png` image (your yellow banner)
 5. Under **Primary Text**, copy and paste this from the ad copy section above:
    > Verified properties. Secure payments. Zero scams.
    >
-   > RentalHub is Nigeria's trusted rental platform — 10,000+ verified listings across 36 states.
+   > Amana RentalHub is Nigeria's trusted rental platform — 10,000+ verified listings across 36 states.
    >
    > Download free: https://rentalhub.com.ng/download
-6. Under **Headline**, type: **"Download RentalHub Free"**
+6. Under **Headline**, type: **"Download Amana RentalHub Free"**
 7. Under **Website URL**, paste this link:
    ```
    https://rentalhub.com.ng/download?utm_source=facebook&utm_medium=paid_social&utm_campaign=app_launch_2026
@@ -206,7 +206,7 @@ Instagram ads run through the **same Meta Ads Manager** as Facebook.
 5. Create the ad the same way as Facebook:
    - Upload `og-preview.png`
    - Primary text: copy from "Facebook / Instagram Feed (Long)" in the ad copy section
-   - Headline: "Download RentalHub Free"
+   - Headline: "Download Amana RentalHub Free"
    - URL: `https://rentalhub.com.ng/download?utm_source=instagram&utm_medium=paid_social&utm_campaign=app_launch_2026`
 6. Click **Publish**
 
@@ -227,13 +227,13 @@ Instagram ads run through the **same Meta Ads Manager** as Facebook.
 2. Click **"Create Account"**
 3. Sign up with your email address
 4. Verify your email
-5. Enter your business info (Nigeria, RentalHub)
+5. Enter your business info (Nigeria, Amana RentalHub)
 
 ### Step 2: Create an Ad Campaign
 1. Click **"Campaign"** in the top menu
 2. Click **"Create"**
 3. Choose objective: **"Traffic"**
-4. Name it: **"RentalHub App Launch"**
+4. Name it: **"Amana RentalHub App Launch"**
 5. Click **Continue**
 
 ### Step 3: Set Budget
@@ -273,7 +273,7 @@ TikTok works better with **short videos**. To make one:
 
 ### Step 1: Create a Twitter Ads Account
 1. Go to **https://ads.twitter.com**
-2. Log in with your Twitter account (or create one for RentalHub)
+2. Log in with your Twitter account (or create one for Amana RentalHub)
 3. Click **"Get Started"**
 4. Enter your country and time zone
 
@@ -284,7 +284,7 @@ TikTok works better with **short videos**. To make one:
 ### Step 3: Create a Campaign
 1. Click **"Create Campaign"**
 2. Choose objective: **"Website visits"**
-3. Name: **"RentalHub Download"**
+3. Name: **"Amana RentalHub Download"**
 4. Click **Next**
 
 ### Step 4: Set Budget
@@ -345,8 +345,8 @@ When someone taps it, WhatsApp opens with the message pre-typed and your number 
 ### Set Up Google Analytics (GA4)
 1. Go to **https://analytics.google.com**
 2. Click **Start measuring**
-3. Account name: **RentalHub**
-4. Property name: **RentalHub Web**
+3. Account name: **Amana RentalHub**
+4. Property name: **Amana RentalHub Web**
 5. Time zone: **Africa/Lagos**
 6. Choose **Web** as the platform
 7. Website URL: **rentalhub.com.ng**

@@ -7,7 +7,7 @@ const publicPath = pathname => pathname === '/' || /^\/(?:properties(?:\/\d+)?|n
 const canonicalUrl = (value, origin = getFrontendUrl()) => {
   const base = new URL(origin);
   const url = new URL(String(value || ''), base);
-  if (!['http:', 'https:'].includes(url.protocol) || url.origin !== base.origin || url.username || url.password || !publicPath(url.pathname) || url.search || /%|\\/.test(url.pathname)) throw Object.assign(new Error('Choose a public RentalHub page.'), {
+  if (!['http:', 'https:'].includes(url.protocol) || url.origin !== base.origin || url.username || url.password || !publicPath(url.pathname) || url.search || /%|\\/.test(url.pathname)) throw Object.assign(new Error('Choose a public Amana RentalHub page.'), {
     status: 400,
     code: 'INVALID_PUBLIC_URL'
   });

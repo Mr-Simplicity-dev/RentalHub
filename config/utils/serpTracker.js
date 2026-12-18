@@ -33,7 +33,7 @@ const normalizeComparableUrl = (value) => {
 
 /**
  * Find the target site in Google's organic results.
- * Domain matching is the default because Google may rank a different RentalHub
+ * Domain matching is the default because Google may rank a different Amana RentalHub
  * landing page than the one originally expected for a keyword.
  */
 const findTargetResult = (organicResults, targetUrl, match = 'domain') => {

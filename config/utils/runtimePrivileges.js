@@ -20,7 +20,7 @@ function dropRuntimePrivileges(runtime = process) {
   }
 
   if (runtime.getuid() !== uid || runtime.getgid() !== gid || runtime.getgroups().includes(0)) {
-    throw new Error('RentalHub could not start with its restricted service identity.');
+    throw new Error('Amana RentalHub could not start with its restricted service identity.');
   }
 }
 

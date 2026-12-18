@@ -1,4 +1,4 @@
-# RentalHub Video Ad Scripts
+# Amana RentalHub Video Ad Scripts
 
 ## Table of Contents
 1. [Text-Only Video Ads](#text-only)
@@ -24,10 +24,10 @@ These are simple: text appears on screen with music. No people, no cartoons. Jus
 | 3-5 sec | "PAYING AGENTS" | Red | Slide from right |
 | 5-7 sec | "FOR HOUSES" | Red | Slide from right |
 | 7-9 sec | "THAT DON'T EXIST" | Red | Shake effect |
-| 9-12 sec | "Use RentalHub" | Blue (#0284c7) | Fade in |
+| 9-12 sec | "Use Amana RentalHub" | Blue (#0284c7) | Fade in |
 | 12-15 sec | "rentalhub.com.ng/download" | Blue | Fade in + pulse |
 
-**Music:** Intense beat drops at "Use RentalHub"
+**Music:** Intense beat drops at "Use Amana RentalHub"
 **Voiceover:** None (text only)
 
 ---
@@ -73,7 +73,7 @@ These are simple: text appears on screen with music. No people, no cartoons. Jus
 
 | Time | Text on Screen | Background | Animation |
 |---|---|---|---|
-| 0-4 sec | '"I found my apartment on RentalHub — exactly as described"' | Dark | Typewriter effect |
+| 0-4 sec | '"I found my apartment on Amana RentalHub — exactly as described"' | Dark | Typewriter effect |
 | 4-5 sec | "— Chidinma, Lagos" | Dark | Fade in small |
 | 5-9 sec | '"No fake agents. No surprises. Just my new home."' | Dark | Typewriter effect |
 | 9-10 sec | "— Emeka, Abuja" | Dark | Fade in small |
@@ -92,10 +92,10 @@ These are simple: text appears on screen with music. No people, no cartoons. Jus
 |---|---|---|---|
 | 0-3 sec | "73% of Nigerians" | Dark (#0f172a) | Fade in |
 | 3-6 sec | "have been scammed by a fake listing" | Red (#dc2626) | Fade in |
-| 6-9 sec | "RentalHub verifies every property" | Blue (#0284c7) | Slide up |
+| 6-9 sec | "Amana RentalHub verifies every property" | Blue (#0284c7) | Slide up |
 | 9-12 sec | "rentalhub.com.ng/download" | Blue | Fade in |
 
-**Music:** Tense beat → relief chord at "RentalHub"
+**Music:** Tense beat → relief chord at "Amana RentalHub"
 **Voiceover:** None
 
 ---
@@ -122,15 +122,15 @@ Cartoon characters act out a scene while a voiceover explains. These are great f
 | 4-8 sec | He meets the shady agent at a gate | "You pay the agent fee. ₦20,000 gone." | "₦20,000" |
 | 8-12 sec | He arrives at the house. It's a construction site. | "You get to the house... it doesn't exist." | "???" |
 | 12-16 sec | He looks frustrated, hands on head | "Sound familiar?" | — |
-| 16-22 sec | Phone screen shows RentalHub app | "RentalHub verifies every listing before it goes live. Real photos. Real reviews. No scams." | "✓ Verified" |
+| 16-22 sec | Phone screen shows Amana RentalHub app | "Amana RentalHub verifies every listing before it goes live. Real photos. Real reviews. No scams." | "✓ Verified" |
 | 22-26 sec | He's in a new apartment, happy | "Find your next home with confidence." | — |
-| 26-30 sec | RentalHub logo + download link | "Download RentalHub free. rentalhub.com.ng/download" | "rentalhub.com.ng/download" |
+| 26-30 sec | Amana RentalHub logo + download link | "Download Amana RentalHub free. rentalhub.com.ng/download" | "rentalhub.com.ng/download" |
 
 **Music:** Light Afrobeats, funny at the scam part, uplifting at the resolution
 
 ---
 
-### Cartoon Ad #2: "How RentalHub Works" (20 sec)
+### Cartoon Ad #2: "How Amana RentalHub Works" (20 sec)
 **Platform:** Facebook, Instagram Feed
 **Dimensions:** 1200 × 630
 
@@ -141,7 +141,7 @@ Cartoon characters act out a scene while a voiceover explains. These are great f
 
 | Time | Scene | Voiceover | On-Screen Text |
 |---|---|---|---|
-| 0-5 sec | Woman opens RentalHub on phone | "Search verified properties by location, price, and type." | "Step 1: Search" |
+| 0-5 sec | Woman opens Amana RentalHub on phone | "Search verified properties by location, price, and type." | "Step 1: Search" |
 | 5-10 sec | She reads reviews, sees 5-star ratings | "Read honest reviews from real tenants." | "Step 2: Verify" |
 | 10-15 sec | She taps "Pay" in the app, gets receipt | "Pay rent and deposits securely through the app." | "Step 3: Pay" |
 | 15-20 sec | She moves into apartment, opens door | "Move in. Simple." / "Amana RentalHub NG — Download Free" | "rentalhub.com.ng/download" |
@@ -157,9 +157,9 @@ Cartoon characters act out a scene while a voiceover explains. These are great f
 | Time | Scene | Voiceover | On-Screen Text |
 |---|---|---|---|
 | 0-4 sec | Map of Nigeria, dots appearing in different states | "From Lagos to Abuja. Rivers to Kano." | — |
-| 4-8 sec | Dots multiply across all 36 states | "RentalHub covers all 36 states." | "36 STATES" |
+| 4-8 sec | Dots multiply across all 36 states | "Amana RentalHub covers all 36 states." | "36 STATES" |
 | 8-12 sec | Phone appears over map showing app | "Find verified properties anywhere in Nigeria." | — |
-| 12-15 sec | RentalHub logo | "Download free. rentalhub.com.ng/download" | "rentalhub.com.ng/download" |
+| 12-15 sec | Amana RentalHub logo | "Download free. rentalhub.com.ng/download" | "rentalhub.com.ng/download" |
 
 **Music:** Energetic, building
 
@@ -181,13 +181,13 @@ A real-looking person talks directly to camera. Use HeyGen or Synthesia to gener
 
 > "Finding a house in Nigeria is stressful. You call an agent, pay money, get to the house — it's nothing like the photos.
 >
-> That's why I use RentalHub.
+> That's why I use Amana RentalHub.
 >
 > Every listing is verified before it goes live. You see real photos, real reviews from past tenants, and you can even pay your rent through the app.
 >
 > Over ten thousand verified properties across thirty-six states.
 >
-> Download RentalHub free. Link in the bio."
+> Download Amana RentalHub free. Link in the bio."
 
 **On-screen text overlays:**
 - 0-5 sec: "Tired of fake listings?"
@@ -208,17 +208,17 @@ A real-looking person talks directly to camera. Use HeyGen or Synthesia to gener
 
 > "I almost got scammed three times looking for an apartment in Lagos.
 >
-> Then someone told me about RentalHub.
+> Then someone told me about Amana RentalHub.
 >
 > Every property is inspected and verified. I could see reviews from people who actually lived there.
 >
 > I found my apartment in two days. No agents. No drama.
 >
-> Download RentalHub. It's free."
+> Download Amana RentalHub. It's free."
 
 **On-screen text overlays:**
 - 0-3 sec: "Almost scammed 3 times..."
-- 5-8 sec: "Then I found RentalHub"
+- 5-8 sec: "Then I found Amana RentalHub"
 - 12-15 sec: "Found my apartment in 2 days"
 - 17-20 sec: "rentalhub.com.ng/download"
 
@@ -234,9 +234,9 @@ A real-looking person talks directly to camera. Use HeyGen or Synthesia to gener
 
 > "As a landlord, I was tired of agents who brought unqualified tenants.
 >
-> RentalHub changed that. Only serious, verified tenants apply. I can see their profiles, reviews from other landlords, and even collect rent through the app.
+> Amana RentalHub changed that. Only serious, verified tenants apply. I can see their profiles, reviews from other landlords, and even collect rent through the app.
 >
-> If you own property in Nigeria, list it on RentalHub.
+> If you own property in Nigeria, list it on Amana RentalHub.
 >
 > Visit rentalhub.com.ng to get started."
 
@@ -257,7 +257,7 @@ A real-looking person talks directly to camera. Use HeyGen or Synthesia to gener
 
 **Script:**
 
-> "Omo, have you heard about RentalHub?
+> "Omo, have you heard about Amana RentalHub?
 >
 > You can find verified apartments, read reviews, even pay rent — all from your phone.
 >
@@ -307,7 +307,7 @@ A real-looking person talks directly to camera. Use HeyGen or Synthesia to gener
 **Alternative in Canva:**
 1. Search **"animated video"** in Canva templates
 2. Pick a template with characters
-3. Replace text with RentalHub ad copy
+3. Replace text with Amana RentalHub ad copy
 4. Export as MP4
 
 ---

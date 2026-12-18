@@ -690,7 +690,7 @@ app.get('/', (req, res) => {
 
   res.json({
     status: 'ok',
-    message: 'Rental Hub NG API is running',
+    message: 'Amana RentalHub NG API is running',
   });
 });
 
@@ -859,7 +859,7 @@ app.use('/api/tenancy-agreement-templates', adminLimiter, tenancyAgreementTempla
 app.use('/api/messages', generalOpsLimiter, messageRoutes);
 app.use('/api/calls', generalOpsLimiter, require('./routes/callDirectory'));
 app.use('/api/users', generalOpsLimiter, userRoutes);
-// Google's redirect carries OAuth state, not a RentalHub tab session token.
+// Google's redirect carries OAuth state, not a Amana RentalHub tab session token.
 // SEO routes enforce their own Super Admin authorization except the state-bound callback.
 app.use('/api/admin/seo', adminLimiter, adminSeoRoutes);
 app.use('/api/admin', adminLimiter, adminRoutes);

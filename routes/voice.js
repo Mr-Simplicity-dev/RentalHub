@@ -636,7 +636,7 @@ router.post('/incoming', twilioWebhookGuard, (req, res) => {
   // After-hours branch: no agent is expected to be online, so instead of the
   // live menu the caller gets a short message and one callback request option.
   if (!isSupportHoursActive()) {
-    twiml.say('Thank you for calling RentalHub. Our support team is currently offline.');
+    twiml.say('Thank you for calling Amana RentalHub. Our support team is currently offline.');
     const afterHoursGather = twiml.gather({
       action: `/voice/after-hours?source=${callSource}`,
       method: 'POST',
@@ -651,7 +651,7 @@ router.post('/incoming', twilioWebhookGuard, (req, res) => {
     return res.send(twiml.toString());
   }
 
-  twiml.say('Welcome to RentalHub. ' + MENU_PROMPT);
+  twiml.say('Welcome to Amana RentalHub. ' + MENU_PROMPT);
   buildMenuGather(twiml);
   // Reached only when the caller provides no digit before the timeout.
   twiml.say('We did not receive a selection. Goodbye.');
@@ -773,7 +773,7 @@ router.post('/menu', twilioWebhookGuard, (req, res) => {
   const twiml = new twilio.twiml.VoiceResponse();
 
   if (digits === '1') {
-    twiml.say('Connecting you to RentalHub support.');
+    twiml.say('Connecting you to Amana RentalHub support.');
     sayRecordingConsent(twiml);
     // The caller parks in their own conference room; the hold loop plays the
     // announcement/ad/music until the agent is dispatched into the room.
@@ -820,7 +820,7 @@ router.post('/dial-fallback', twilioWebhookGuard, (req, res) => {
   const dialStatus = String(req.body.DialCallStatus || '').trim();
 
   if (dialStatus === 'completed') {
-    twiml.say('Thank you for calling RentalHub. Goodbye.');
+    twiml.say('Thank you for calling Amana RentalHub. Goodbye.');
     twiml.hangup();
   } else {
     logger.info('Support dial not answered, offering fallback', webhookLogContext(req, { dialStatus }));
@@ -875,7 +875,7 @@ router.post('/dial-fallback-final', twilioWebhookGuard, (req, res) => {
   const dialStatus = String(req.body.DialCallStatus || '').trim();
 
   if (dialStatus === 'completed') {
-    twiml.say('Thank you for calling RentalHub. Goodbye.');
+    twiml.say('Thank you for calling Amana RentalHub. Goodbye.');
   } else {
     twiml.say('We were unable to complete your call. Please try again later. Goodbye.');
   }

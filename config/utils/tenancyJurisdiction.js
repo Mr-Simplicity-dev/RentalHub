@@ -7,7 +7,7 @@
  * changing application code.
  *
  * These values are CONFIGURATION, not legal advice, and must be reviewed and
- * approved by RentalHub's legal administrators before they are relied upon.
+ * approved by Amana RentalHub's legal administrators before they are relied upon.
  * The engine must never hard-code a single notice period or deposit rule for
  * every state.
  */
