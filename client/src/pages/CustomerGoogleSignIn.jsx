@@ -44,7 +44,7 @@ export default function CustomerGoogleSignIn({ mobile = false, onSignedIn }) {
     let active = true;
     challenge.current = null; pending.current = ''; setFactorType(''); setMessage(''); setRegister(false);
     (async () => {
-      if (mobile && !id) throw Error('Start Google sign-in from the RentalHub app.');
+      if (mobile && !id) throw Error('Start Google sign-in from the Amana RentalHub app.');
       const reply = mobile ? await api.get('/auth/google/mobile/' + encodeURIComponent(id), anonymous) : await api.post('/auth/google/start', {mode:'web'}, anonymous);
       if (!active) return;
       challenge.current = reply.data.data;
@@ -57,10 +57,10 @@ export default function CustomerGoogleSignIn({ mobile = false, onSignedIn }) {
     return () => {active = false; pending.current = '';};
   }, [mobile,id,attempt]);
   const contents = <div className="flex flex-col items-center gap-3 text-center">
-    {returnUrl ? <a className="rounded-xl bg-blue-900 px-5 py-3 font-semibold text-white" href={returnUrl}>Return to RentalHub app</a> : <>
+    {returnUrl ? <a className="rounded-xl bg-blue-900 px-5 py-3 font-semibold text-white" href={returnUrl}>Return to Amana RentalHub app</a> : <>
       <div ref={button} hidden={Boolean(factorType)} />
       {factorType && <form onSubmit={e => {e.preventDefault();latest.current(pending.current,factor,factorType);}} className="grid gap-2"><label>{factorType === 'email' ? 'Code sent to your registered email' : 'Authenticator or recovery code'}<input className="block w-full rounded border p-2" autoComplete="one-time-code" value={factor} onChange={e => setFactor(e.target.value.trim())} required maxLength={16} /></label><button disabled={busy} className="rounded bg-blue-900 p-2 text-white">Verify and continue</button></form>}
-      {message && <p role="status">{message}</p>}{register && <Link to="/register" className="font-semibold underline">Complete RentalHub registration</Link>}{message && !factorType && !register && <button type="button" onClick={() => setAttempt(n=>n+1)}>Retry Google sign-in</button>}
+      {message && <p role="status">{message}</p>}{register && <Link to="/register" className="font-semibold underline">Complete Amana RentalHub registration</Link>}{message && !factorType && !register && <button type="button" onClick={() => setAttempt(n=>n+1)}>Retry Google sign-in</button>}
     </>}
   </div>;
   return mobile ? <main className="account-flow account-form-card mx-auto mt-8 max-w-md rounded-2xl bg-white text-center shadow"><h1 className="text-xl font-bold">Sign in to Amana RentalHub NG</h1><p className="my-4">Choose the Google account for your registered tenant or landlord email, then return to the app.</p>{contents}</main> : contents;

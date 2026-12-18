@@ -808,7 +808,7 @@ function Layout({ children }) {
             <Link
               to="/"
               className="inline-flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-primary-700 sm:text-sm"
-              aria-label="Back to RentalHub home"
+              aria-label="Back to Amana RentalHub home"
             >
               <FaArrowLeft className="shrink-0 text-[11px] sm:text-xs" />
               <span className="truncate">Back to Home</span>

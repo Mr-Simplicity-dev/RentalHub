@@ -790,7 +790,7 @@ export const SocketProvider = ({ children }) => {
           return;
         }
 
-        toast.info('Invitation sent. They can join when they open RentalHub.');
+        toast.info('Invitation sent. They can join when they open Amana RentalHub.');
         resolve(response);
       });
     }),

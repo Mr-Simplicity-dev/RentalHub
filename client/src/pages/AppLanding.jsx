@@ -82,7 +82,7 @@ const testimonials = (t) => [
   {
     name: 'Chidinma O.',
     role: t('app_landing.testimonial_role_tenant_lagos', 'Tenant, Lagos'),
-    text: t('app_landing.testimonial_1', 'I found my current apartment through RentalHub. The verification badge gave me the confidence to pay — and it was exactly as described.'),
+    text: t('app_landing.testimonial_1', 'I found my current apartment through Amana RentalHub. The verification badge gave me the confidence to pay — and it was exactly as described.'),
   },
   {
     name: 'Emeka A.',
@@ -218,12 +218,12 @@ const AppLanding = () => {
       <section className="py-20 bg-gray-50">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
-            <span className="text-primary-600 font-semibold text-sm uppercase tracking-wider">{t('app_landing.why_rentalhub', 'Why RentalHub')}</span>
+            <span className="text-primary-600 font-semibold text-sm uppercase tracking-wider">{t('app_landing.why_rentalhub', 'Why Amana RentalHub')}</span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mt-3">
               {t('app_landing.why_heading', 'Everything you need to rent safely')}
             </h2>
             <p className="text-gray-500 mt-4 max-w-2xl mx-auto text-lg">
-              {t('app_landing.why_sub', 'We built RentalHub to solve the biggest problems Nigerians face when renting homes.')}
+              {t('app_landing.why_sub', 'We built Amana RentalHub to solve the biggest problems Nigerians face when renting homes.')}
             </p>
           </div>
 
@@ -313,7 +313,7 @@ const AppLanding = () => {
             {t('app_landing.cta_heading', 'Ready to find your next home?')}
           </h2>
           <p className="text-white/80 text-lg mb-10 max-w-xl mx-auto">
-            {t('app_landing.cta_sub', 'Join thousands of Nigerians who are already renting smarter with RentalHub.')}
+            {t('app_landing.cta_sub', 'Join thousands of Nigerians who are already renting smarter with Amana RentalHub.')}
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <a

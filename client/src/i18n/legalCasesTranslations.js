@@ -1,7 +1,7 @@
 export default {
   "en": {
     "title": "Resolved dispute cases",
-    "intro": "See anonymized tenancy dispute cases resolved through RentalHub.",
+    "intro": "See anonymized tenancy dispute cases resolved through Amana RentalHub.",
     "resolved": "Resolved cases",
     "tenant_cases": "Tenant cases",
     "landlord_cases": "Landlord cases",
@@ -25,7 +25,7 @@ export default {
   },
   "fr": {
     "title": "Litiges résolus",
-    "intro": "Consultez les litiges locatifs anonymisés résolus par RentalHub.",
+    "intro": "Consultez les litiges locatifs anonymisés résolus par Amana RentalHub.",
     "resolved": "Litiges résolus",
     "tenant_cases": "Dossiers de locataires",
     "landlord_cases": "Dossiers de propriétaires",
@@ -49,7 +49,7 @@ export default {
   },
   "ar": {
     "title": "قضايا النزاعات المحلولة",
-    "intro": "اطّلع على قضايا نزاعات الإيجار المحلولة عبر RentalHub دون كشف الهوية.",
+    "intro": "اطّلع على قضايا نزاعات الإيجار المحلولة عبر Amana RentalHub دون كشف الهوية.",
     "resolved": "قضايا محلولة",
     "tenant_cases": "قضايا المستأجرين",
     "landlord_cases": "قضايا الملاك",
@@ -73,7 +73,7 @@ export default {
   },
   "ru": {
     "title": "Разрешённые споры",
-    "intro": "Обезличенные арендные споры, разрешённые через RentalHub.",
+    "intro": "Обезличенные арендные споры, разрешённые через Amana RentalHub.",
     "resolved": "Разрешённые дела",
     "tenant_cases": "Дела арендаторов",
     "landlord_cases": "Дела арендодателей",
@@ -97,7 +97,7 @@ export default {
   },
   "zh": {
     "title": "已解决的纠纷案例",
-    "intro": "查看通过 RentalHub 解决的匿名租赁纠纷案例。",
+    "intro": "查看通过 Amana RentalHub 解决的匿名租赁纠纷案例。",
     "resolved": "已解决案例",
     "tenant_cases": "租客案例",
     "landlord_cases": "房东案例",
@@ -121,7 +121,7 @@ export default {
   },
   "ha": {
     "title": "Shari’o’in rikicin da aka warware",
-    "intro": "Duba rikicin haya da RentalHub ya warware ba tare da bayyana sunaye ba.",
+    "intro": "Duba rikicin haya da Amana RentalHub ya warware ba tare da bayyana sunaye ba.",
     "resolved": "Shari’o’in da aka warware",
     "tenant_cases": "Shari’o’in masu haya",
     "landlord_cases": "Shari’o’in masu gida",
@@ -145,7 +145,7 @@ export default {
   },
   "yo": {
     "title": "Àwọn ẹjọ́ àríyànjiyàn tí a yanjú",
-    "intro": "Wo àríyànjiyàn ilé tí RentalHub yanjú láìfi orúkọ hàn.",
+    "intro": "Wo àríyànjiyàn ilé tí Amana RentalHub yanjú láìfi orúkọ hàn.",
     "resolved": "Ẹjọ́ tí a yanjú",
     "tenant_cases": "Ẹjọ́ ayálégbé",
     "landlord_cases": "Ẹjọ́ onílé",
@@ -169,7 +169,7 @@ export default {
   },
   "ig": {
     "title": "Ikpe esemokwu a doziri",
-    "intro": "Lee esemokwu mgbazinye ụlọ RentalHub doziri na-enweghị igosi aha ndị mmadụ.",
+    "intro": "Lee esemokwu mgbazinye ụlọ Amana RentalHub doziri na-enweghị igosi aha ndị mmadụ.",
     "resolved": "Ikpe a doziri",
     "tenant_cases": "Ikpe ndị bi n’ụlọ mgbazinye",
     "landlord_cases": "Ikpe ndị nwe ụlọ",

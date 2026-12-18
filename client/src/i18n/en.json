@@ -93,7 +93,7 @@
       "property_secured": "Rate your Amana RentalHub NG rental experience",
       "property_listed": "Rate your property listing experience",
       "property_rented": "Rate your successful rental experience",
-      "legal_support": "Rate RentalHub Case Support",
+      "legal_support": "Rate Amana RentalHub Case Support",
       "fumigation_cleaning": "Rate Amana RentalHub NG fumigation/cleaning support",
       "transportation": "Rate Amana RentalHub NG transportation support",
       "virtual_tour": "Rate your Amana RentalHub NG virtual tour",
@@ -118,7 +118,7 @@
     "open_promo_studio": "Open Studio",
     "close_tour": "Close the tour",
     "watch_tour": "Watch the tour",
-    "tour_title": "See how RentalHub works",
+    "tour_title": "See how Amana RentalHub works",
     "hero_title": "Find your next home in Nigeria.",
     "hero_subtitle": "Explore verified rental homes across Nigeria.",
     "search_placeholder": "Search by location or property type",
@@ -399,7 +399,7 @@
     "captured_preview": "Captured passport preview",
     "preview_hint": "Your photo is saved automatically after capture.",
     "camera_guide": "Keep your face inside the guide and complete all checks.",
-    "face_gallery_consent": "I agree to private face matching and secure storage on RentalHub’s own server to verify my identity and prevent duplicate accounts. Without consent, staff will review my photo manually.",
+    "face_gallery_consent": "I agree to private face matching and secure storage on Amana RentalHub’s own server to verify my identity and prevent duplicate accounts. Without consent, staff will review my photo manually.",
     "photo_review_pending": "Photo saved. Identity verification is awaiting review.",
     "phone_verified_badge": "Verified",
     "phone_unverified_badge": "Not verified",
@@ -905,7 +905,7 @@
     "title": "Privacy Policy",
     "body": "Your data protection and privacy details go here.",
     "automated": {
-      "1": "RentalHub may use rules, scores or automated services to assist identity/liveness verification, duplicate detection, fraud and risk alerts, location or property recommendations, candidate filtering, condition or evidence analysis, and prioritisation of administrative work. These tools can use account, transaction, location, behaviour, verification or case information relevant to the task.",
+      "1": "Amana RentalHub may use rules, scores or automated services to assist identity/liveness verification, duplicate detection, fraud and risk alerts, location or property recommendations, candidate filtering, condition or evidence analysis, and prioritisation of administrative work. These tools can use account, transaction, location, behaviour, verification or case information relevant to the task.",
       "2": "Automated output is a signal, not permission to ignore fairness or accuracy. Where a decision is made solely by automated processing and has a legal or similarly significant effect, you may ask for meaningful information about the logic involved, express your view, contest the outcome and request human review, subject to applicable law.",
       "title": "Automated checks, rankings and recommendations"
     },
@@ -930,20 +930,20 @@
       "title": "Children’s privacy"
     },
     "contact": {
-      "call": "Call RentalHub",
-      "email": "Email RentalHub",
-      "intro": "Start with RentalHub so we can investigate and respond. Include enough information to locate your account or transaction, but avoid sending sensitive identifiers in an unsecured message.",
+      "call": "Call Amana RentalHub",
+      "email": "Email Amana RentalHub",
+      "intro": "Start with Amana RentalHub so we can investigate and respond. Include enough information to locate your account or transaction, but avoid sending sensitive identifiers in an unsecured message.",
       "ndpc": {
         "body": "If you believe your complaint has not been resolved, you may lodge a complaint with the NDPC through its official website.",
         "link": "Visit the NDPC website",
         "title": "Nigeria Data Protection Commission (NDPC)"
       },
-      "title": "Contact RentalHub or the regulator"
+      "title": "Contact Amana RentalHub or the regulator"
     },
     "cookies": {
       "1": "1",
       "analytics": {
-        "body": "When a Google Analytics identifier is configured, the website sends usage and device/browser events to Google to understand traffic and feature use. Mobile diagnostics and analytics can send app version, platform, session/screen, event and crash information to RentalHub’s API.",
+        "body": "When a Google Analytics identifier is configured, the website sends usage and device/browser events to Google to understand traffic and feature use. Mobile diagnostics and analytics can send app version, platform, session/screen, event and crash information to Amana RentalHub’s API.",
         "title": "Analytics"
       },
       "chat": {
@@ -954,7 +954,7 @@
         "body": "Google Maps/geocoding and hosted media receive the technical requests needed to display a map, locate a place or deliver an image/document. External links are governed by the destination’s policy.",
         "title": "Maps and external media"
       },
-      "note": "You can block or delete browser cookies through browser controls and manage mobile permissions in your device settings. Blocking essential storage can prevent login or other core functions. Where law requires a choice before non-essential tracking, RentalHub must obtain that choice at the relevant collection point.",
+      "note": "You can block or delete browser cookies through browser controls and manage mobile permissions in your device settings. Blocking essential storage can prevent login or other core functions. Where law requires a choice before non-essential tracking, Amana RentalHub must obtain that choice at the relevant collection point.",
       "permissions": {
         "body": "Camera, photo/media, microphone, notification and location access are requested only when a feature needs them. Device settings can revoke a permission, but the related upload, call, alert or location feature may then stop working.",
         "title": "Mobile permissions"
@@ -966,7 +966,7 @@
         "basis": "Contract and steps requested before a contract; legitimate interests in account security and service administration; consent where required.",
         "collect": "Name, email address, phone number, password hash, account type and role, profile photograph, preferred state/LGA, referral information, account settings, verification status and information about an agent or lawyer you nominate.",
         "retention": "While the account is active, then deleted, redacted or anonymised following a valid deletion request, except for records that must remain for legal, transaction, fraud, audit or dispute purposes.",
-        "share": "Authorised RentalHub personnel and service providers that support authentication, communications and hosting.",
+        "share": "Authorised Amana RentalHub personnel and service providers that support authentication, communications and hosting.",
         "source": "You, an authorised inviter or referrer, and account administrators.",
         "title": "Account, contact and profile data",
         "use": "Create and secure your account, authenticate you, personalise the service, connect the correct role and jurisdiction, communicate with you, provide customer support and—where permitted—send campaigns or offers. Some account and lead flows synchronise email/phone details to campaign lists."
@@ -985,7 +985,7 @@
         "collect": "IP address, browser/user agent, device platform, app version, route or screen, session identifier, push token, optional device identifier, notification preferences, security/audit events, analytics events, crash message, stack trace and diagnostic metadata.",
         "retention": "Only for as long as needed for security, troubleshooting, reliability and measurement. Push tokens remain until logout/unregistration, invalidation or account deletion; essential browser authentication and CSRF cookies default to a seven-day lifetime.",
         "share": "Expo for push delivery, Google Analytics when configured, hosting/monitoring providers and authorised technical personnel.",
-        "source": "Your browser or device, the RentalHub apps and configured analytics, crash-reporting and notification services.",
+        "source": "Your browser or device, the Amana RentalHub apps and configured analytics, crash-reporting and notification services.",
         "title": "Device, usage, diagnostics and notifications",
         "use": "Keep sessions working, deliver requested notifications, detect abuse, diagnose crashes, monitor reliability, measure feature use, protect accounts and improve performance."
       },
@@ -1037,7 +1037,7 @@
     },
     "data_map": {
       "category": "Category {number}",
-      "intro": "The cards below are the detailed data map for the current RentalHub product. “Retention” describes the period or decision criteria used because one universal period would be inaccurate for very different records.",
+      "intro": "The cards below are the detailed data map for the current Amana RentalHub product. “Retention” describes the period or decision criteria used because one universal period would be inaccurate for very different records.",
       "title": "What we collect, use, share and retain"
     },
     "effective": "Effective and last updated {date}",
@@ -1047,7 +1047,7 @@
     "hero_title": "Your data. Your rights.",
     "identity": {
       "app_access": {
-        "body": "the relevant landlord can review the applicant’s name, permitted contact and application details, nationality where relevant, identity-document type and verification status. RentalHub does not include the stored NIN or passport number in the landlord’s application response.",
+        "body": "the relevant landlord can review the applicant’s name, permitted contact and application details, nationality where relevant, identity-document type and verification status. Amana RentalHub does not include the stored NIN or passport number in the landlord’s application response.",
         "title": "Property-application access:"
       },
       "paystack": {
@@ -1072,12 +1072,12 @@
       "source": "Where it comes from",
       "use": "Why we use it"
     },
-    "language_notice": "This policy is currently published in English. It applies to the RentalHub website, mobile applications, support channels and services that link to it. A third-party website or app you open from RentalHub has its own privacy terms.",
+    "language_notice": "This policy is currently published in English. It applies to the Amana RentalHub website, mobile applications, support channels and services that link to it. A third-party website or app you open from Amana RentalHub has its own privacy terms.",
     "on_this_page": "On this page",
     "print_or_save": "Print or save",
     "recipients": {
       "ai": {
-        "detail": "When the condition-analysis feature is used, the submitted condition photograph is sent to Anthropic’s Claude service for a non-binding analysis. RentalHub stores the resulting assessment with the condition workflow.",
+        "detail": "When the condition-analysis feature is used, the submitted condition photograph is sent to Anthropic’s Claude service for a non-binding analysis. Amana RentalHub stores the resulting assessment with the condition workflow.",
         "title": "AI-assisted condition analysis"
       },
       "authorities": {
@@ -1085,7 +1085,7 @@
         "title": "Professional and public authorities"
       },
       "comms": {
-        "detail": "Configured email/SMTP or Resend services, Termii for SMS, Twilio for voice calls, Meta WhatsApp services, Google Maps and Google Analytics may process the information required to provide their feature. Support chat is provided in-house by RentalHub and stored in RentalHub’s own systems.",
+        "detail": "Configured email/SMTP or Resend services, Termii for SMS, Twilio for voice calls, Meta WhatsApp services, Google Maps and Google Analytics may process the information required to provide their feature. Support chat is provided in-house by Amana RentalHub and stored in Amana RentalHub’s own systems.",
         "title": "Communications and web services"
       },
       "infrastructure": {
@@ -1126,7 +1126,7 @@
       "5": "Withdraw consent at any time, without affecting processing already lawfully completed.",
       "6": "Request a portable copy of eligible data in a commonly used format.",
       "7": "Ask for human review of a significant decision made solely by automated means and explain your concerns.",
-      "8": "Complain to RentalHub and, if unresolved, to the Nigeria Data Protection Commission.",
+      "8": "Complain to Amana RentalHub and, if unresolved, to the Nigeria Data Protection Commission.",
       "how": {
         "body": "Body",
         "note": "A right may have lawful limits—for example, another person’s privacy, an active transaction or dispute, fraud prevention, legal privilege, or a record we must retain. If we cannot fulfil a request, we will explain the applicable reason and complaint route.",
@@ -1148,7 +1148,7 @@
       "4": "Authentication on protected uploads, file type/signature and size checks, evidence hashes and operational audit logs.",
       "5": "OS biometric gates and device credential storage for supported mobile secrets, alongside application storage needed for sessions and preferences.",
       "6": "Monitoring and diagnostic records used to investigate suspicious activity, errors and service failures.",
-      "intro": "RentalHub applies technical and organisational safeguards appropriate to the data and risk. The current application includes:",
+      "intro": "Amana RentalHub applies technical and organisational safeguards appropriate to the data and risk. The current application includes:",
       "note": "No website, app or transmission is completely secure. Keep your password and device private, use a screen lock, and report a suspected compromise promptly. We assess personal-data incidents and notify the Nigeria Data Protection Commission and affected people when applicable law requires it.",
       "title": "How we protect personal data"
     },
@@ -1172,14 +1172,14 @@
         "detail": "Payment and bank-resolution results, identity-verification results, map/geocoding information, communication delivery status and records supplied by an authority or professional where permitted.",
         "title": "From providers and lawful sources"
       },
-      "title": "How information reaches RentalHub",
+      "title": "How information reaches Amana RentalHub",
       "user": {
         "detail": "For example, an agent or lawyer invitation, a landlord reviewing an application, a service provider updating a booking, or another party supplying evidence in a dispute.",
         "title": "From another authorised user"
       }
     },
     "storage": {
-      "1": "RentalHub data is held in the application database, authenticated server file storage, configured cloud media storage and the systems of the processors identified above. Some mobile session, preference and cached information is also stored on your device. Data is not necessarily kept in one country.",
+      "1": "Amana RentalHub data is held in the application database, authenticated server file storage, configured cloud media storage and the systems of the processors identified above. Some mobile session, preference and cached information is also stored on your device. Data is not necessarily kept in one country.",
       "2": "2",
       "title": "Storage and international transfers"
     },
@@ -1205,7 +1205,7 @@
       "1": "We use personal data to provide property, rental, professional, support, recruitment, booking, payment and safety features—not simply because we have collected it.",
       "2": "Some features cannot work without required data. Optional permissions, marketing and certain sensitive processing depend on your choice or another lawful basis explained at the point of collection.",
       "3": "We disclose data to authorised participants and processors only when their role or the law requires it. Access is role- and workflow-based.",
-      "4": "The mobile biometric prompt unlocks a saved session through your phone’s operating system; RentalHub does not receive your fingerprint or Face ID template.",
+      "4": "The mobile biometric prompt unlocks a saved session through your phone’s operating system; Amana RentalHub does not receive your fingerprint or Face ID template.",
       "5": "You may exercise your rights through the available account controls or by contacting support. We may need to verify that the request is really yours.",
       "title": "Privacy at a glance"
     },
@@ -1235,7 +1235,7 @@
       "1": "Do not break the law, infringe rights, facilitate fraud, money laundering, unsafe housing or prohibited discrimination.",
       "2": "Do not bypass platform fees, payment safeguards, verification, access controls, rate limits, app signing, or a suspension.",
       "3": "Do not scrape, reverse engineer, probe, overload, automate abusive requests, introduce malicious code, or test security without written authorisation.",
-      "4": "Do not sell accounts, falsify reviews, impersonate RentalHub personnel, or use another person’s identity, bank account, documents or content without authority.",
+      "4": "Do not sell accounts, falsify reviews, impersonate Amana RentalHub personnel, or use another person’s identity, bank account, documents or content without authority.",
       "5": "Do not upload unlawful, deceptive, defamatory, obscene, dangerous or rights-infringing material.",
       "title": "Acceptable use and prohibited conduct"
     },
@@ -1261,7 +1261,7 @@
       "title": "Messages, calls, notifications and evidence"
     },
     "contact_heading": "Need help understanding a transaction?",
-    "contact_sub": "Contact RentalHub before sending sensitive identifiers or making a payment outside an approved workflow.",
+    "contact_sub": "Contact Amana RentalHub before sending sensitive identifiers or making a payment outside an approved workflow.",
     "content": {
       "1": "1",
       "2": "Amana RentalHub’s software, branding, designs, databases, text and other platform materials are protected by intellectual-property law. These Terms grant only a limited, revocable, non-transferable right to use the service for its intended purpose. They do not transfer ownership or permit use of Amana RentalHub marks without written permission.",
@@ -1302,7 +1302,7 @@
       },
       "title": "Prices, payments, wallets and payouts"
     },
-    "hero_sub": "The agreement governing RentalHub’s property, verification, payment, booking, professional, website and mobile-app services.",
+    "hero_sub": "The agreement governing Amana RentalHub’s property, verification, payment, booking, professional, website and mobile-app services.",
     "hero_tagline": "Clear rules. Fair treatment.",
     "listings": {
       "1": "Listings, applications, prices, photographs, ownership information and availability must be truthful and lawful. A user must not advertise a property without authority, conceal material defects, impersonate another person, discriminate unlawfully, or manipulate reviews or application decisions.",
@@ -2034,7 +2034,7 @@
     "platform_error": "Error processing platform lawyer invite",
     "generic_error": "Error processing lawyer invite",
     "alt_logo": "Amana RentalHub NG",
-    "brand_text": "Rental Hub NG",
+    "brand_text": "Amana RentalHub NG",
     "activate_lawyer": "Activate lawyer",
     "activate_platform": "Activate platform",
     "brand": "Brand",
@@ -5685,13 +5685,13 @@
     "saving": "Saving...",
     "submitting": "Submitting...",
     "finish_later": "Finish later from my dashboard",
-    "privacy_note": "Confidential and voluntary. Authorised RentalHub staff can see the contact details you provide.",
+    "privacy_note": "Confidential and voluntary. Authorised Amana RentalHub staff can see the contact details you provide.",
     "text_placeholder": "Write your answer here...",
     "pick_limit": "Choose up to {{count}}: {{picked}} chosen",
     "screened_out": "Thank you for your time — this survey does not apply to you. Your answer has been recorded.",
     "security_required": "Please complete the security check to submit.",
     "contact_step": "Step 1 of 2 — your contact details",
-    "contact_intro": "Confidential and voluntary. Authorised RentalHub staff can see the contact details you provide.",
+    "contact_intro": "Confidential and voluntary. Authorised Amana RentalHub staff can see the contact details you provide.",
     "contact_name": "Full name *",
     "contact_phone": "Phone number *",
     "contact_location": "Where do you currently live? (state, city) *",
@@ -5749,14 +5749,14 @@
   },
   "public_survey": {
     "title": "Amana RentalHub NG Research Survey",
-    "subtitle": "Help us understand how Nigerians find and pay for rental homes. Your answers are confidential. Authorised RentalHub staff can see the contact details you provide. Estimated time: 15–20 minutes.",
+    "subtitle": "Help us understand how Nigerians find and pay for rental homes. Your answers are confidential. Authorised Amana RentalHub staff can see the contact details you provide. Estimated time: 15–20 minutes.",
     "choose": "Who are you?",
     "agent_choose": "Conducting as an agent — who is the respondent?",
     "tenant": "Tenant / Rent Seeker",
     "tenant_desc": "Currently renting, looking for a home, or rented within the last 24 months.",
     "landlord": "Landlord / Property Owner",
     "landlord_desc": "Own or manage residential rental property in Nigeria.",
-    "privacy": "Confidential and voluntary. Authorised RentalHub staff can see the contact details you provide.",
+    "privacy": "Confidential and voluntary. Authorised Amana RentalHub staff can see the contact details you provide.",
     "thanks_title": "Thank you!",
     "thanks_body": "Your answers have been recorded. They will help improve rental services in Nigeria.",
     "draft_found": "You have an unfinished survey",
@@ -5883,7 +5883,7 @@
     "trust": "Trust & Safety",
     "question": "Tell me about Property Protection",
     "faq": "Property and Dispute Questions",
-    "rating": "Rate RentalHub Case Support",
+    "rating": "Rate Amana RentalHub Case Support",
     "ratingDetails": "Tell us about your case-support experience.",
     "used": "used case support",
     "visibility": "This case is shared only with approved participants and assigned staff.",
@@ -5928,7 +5928,7 @@
     "chat_on": "Chat on",
     "chat_on_whatsapp": "Chat on WhatsApp",
     "cta_heading": "Ready to find your next home?",
-    "cta_sub": "Join thousands of Nigerians who are already renting smarter with RentalHub.",
+    "cta_sub": "Join thousands of Nigerians who are already renting smarter with Amana RentalHub.",
     "download_on": "Download on the",
     "feature_dispute_desc": "Legal support and dispute resolution built right into the platform.",
     "feature_dispute_title": "Dispute Resolution",
@@ -5963,7 +5963,7 @@
     "step_search_desc": "Browse verified listings by location, price, and property type.",
     "step_verify": "Verify",
     "step_verify_desc": "Check tenant reviews, property details, and agent ratings.",
-    "testimonial_1": "I found my current apartment through RentalHub. The verification badge gave me the confidence to pay — and it was exactly as described.",
+    "testimonial_1": "I found my current apartment through Amana RentalHub. The verification badge gave me the confidence to pay — and it was exactly as described.",
     "testimonial_2": "As a landlord, I love that only serious tenants reach out. The platform filters out the noise and I get quality applications.",
     "testimonial_3": "The secure payment system means I never have to worry about handing cash to agents. Everything is tracked and receipts are generated automatically.",
     "testimonial_role_landlord_abuja": "Landlord, Abuja",
@@ -5973,8 +5973,8 @@
     "what_people_say": "What People Say",
     "whatsapp": "WhatsApp",
     "why_heading": "Everything you need to rent safely",
-    "why_rentalhub": "Why RentalHub",
-    "why_sub": "We built RentalHub to solve the biggest problems Nigerians face when renting homes."
+    "why_rentalhub": "Why Amana RentalHub",
+    "why_sub": "We built Amana RentalHub to solve the biggest problems Nigerians face when renting homes."
   },
   "dashboardUx": {
     "above_budget": "Above budget",
