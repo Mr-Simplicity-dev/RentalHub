@@ -451,6 +451,17 @@ exports.linkFieldCaptureToNewUser = async ({ newUserId, userType, phone, email }
       [mostRecent.id, newUserId]
     );
 
+    // The linked capture is completed; stamp the account too so the chunk
+    // push (which excludes completed users) and every other completed
+    // check agree, instead of relying on the response row alone.
+    await db.query(
+      `UPDATE users
+          SET survey_part_a_completed_at = COALESCE(survey_part_a_completed_at, CURRENT_TIMESTAMP),
+              survey_completed_at = COALESCE(survey_completed_at, CURRENT_TIMESTAMP)
+        WHERE id = $1`,
+      [newUserId]
+    );
+
     if (older.length) {
       await db.query(
         `UPDATE survey_responses
@@ -494,7 +505,12 @@ exports.getMySurveyStatus = async (req, res) => {
     const pushCount = Number(row.survey_chunk_push_count || 0);
     const requiredAnswered = Math.min(totalQuestions, pushCount * 5);
     const chunkGate = !exempt && !completed && pushCount > 0 && answeredCount < requiredAnswered;
-    const chunk = { push_count: pushCount, pushed_at: row.survey_chunk_pushed_at || null, chunk_size: 5, gate: chunkGate, answered_count: answeredCount, required_answered: requiredAnswered, total_questions: totalQuestions, next_keys: chunkGate ? missing.slice(0, Math.min(5, requiredAnswered - answeredCount)) : [], remaining_in_chunk: chunkGate ? Math.min(5, requiredAnswered - answeredCount) : 0 };
+    // next_keys/remaining_in_chunk are the chunk as presented (at most 5).
+    // remaining_to_ungate is the true shortfall: pushes are cumulative, so
+    // a user who was pushed again before finishing the previous chunk owes
+    // more than the 5 currently shown, presented 5 at a time.
+    const remainingToUngate = chunkGate ? requiredAnswered - answeredCount : 0;
+    const chunk = { push_count: pushCount, pushed_at: row.survey_chunk_pushed_at || null, chunk_size: 5, gate: chunkGate, answered_count: answeredCount, required_answered: requiredAnswered, total_questions: totalQuestions, next_keys: chunkGate ? missing.slice(0, Math.min(5, remainingToUngate)) : [], remaining_in_chunk: Math.min(5, remainingToUngate), remaining_to_ungate: remainingToUngate };
 
     return res.json({
       success: true,
@@ -758,6 +774,7 @@ exports.claimSurveyDraft = async (req, res) => {
 // Restart a survey: supersede the old record (never analysed again) and start fresh.
 exports.restartSurvey = async (req, res) => {
   try {
+    await ensureSchema();
     const { response_id } = req.body;
 
     const ownership = await db.query(
@@ -772,8 +789,17 @@ exports.restartSurvey = async (req, res) => {
       `UPDATE survey_responses SET superseded_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = $1`,
       [response_id]
     );
+    // Reset the chunk push count too: pushes were against the superseded
+    // record, and a fresh start must not inherit a gate of push_count * 5
+    // (which, after several pushes, can be the whole survey) before the
+    // super admin pushes again.
     await db.query(
-      `UPDATE users SET survey_part_a_completed_at = NULL, survey_completed_at = NULL WHERE id = $1`,
+      `UPDATE users
+          SET survey_part_a_completed_at = NULL,
+              survey_completed_at = NULL,
+              survey_chunk_push_count = 0,
+              survey_chunk_pushed_at = NULL
+        WHERE id = $1`,
       [req.user.id]
     );
 

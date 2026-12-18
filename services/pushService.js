@@ -106,6 +106,23 @@ exports.sendSurveyReminders = async (req, res) => {
   try {
     const target = String(req.query.target || 'drafts').toLowerCase();
 
+    // Only two modes exist. Anything else must not fall through to the
+    // chunk push below, which gates every eligible user on their next 5.
+    if (target !== 'drafts' && target !== 'test') {
+      return res.status(400).json({ success: false, message: 'Unknown reminder target' });
+    }
+
+    // Pushing the next compulsory 5 is a super-admin action. The survey
+    // panel itself is visible to wider financial/support roles, and they
+    // may still send themselves a test push, but they must not gate every
+    // tenant/landlord dashboard.
+    if (target !== 'test' && req.user?.user_type !== 'super_admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Only a super admin can push the next 5 survey questions',
+      });
+    }
+
     let subs;
     if (target === 'test') {
       // Send a test push to the requesting admin's own subscriptions.
@@ -128,9 +145,38 @@ exports.sendSurveyReminders = async (req, res) => {
       )).rows;
     }
 
+    // Compulsory chunk push: each push raises the required answered count
+    // by 5 (see getMySurveyStatus). Completed and exempt users are never
+    // gated, so they are never incremented either — including users whose
+    // completion is only recorded on their survey response (e.g. a linked
+    // field capture), not yet on the user row. Incrementing them would
+    // leave a stale count that gates them if they later restart.
+    let gatedUsers = 0;
     if (target !== 'test') {
-      await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS survey_chunk_push_count INTEGER NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS survey_chunk_pushed_at TIMESTAMP`);
-      await db.query(`UPDATE users SET survey_chunk_push_count = COALESCE(survey_chunk_push_count,0) + 1, survey_chunk_pushed_at = CURRENT_TIMESTAMP WHERE survey_completed_at IS NULL AND COALESCE(survey_exempt,FALSE) = FALSE AND user_type IN ('tenant','landlord','user')`);
+      const { SURVEY_VERSION } = require('../config/survey');
+      await db.query(`ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS survey_completed_at TIMESTAMP,
+        ADD COLUMN IF NOT EXISTS survey_exempt BOOLEAN NOT NULL DEFAULT FALSE,
+        ADD COLUMN IF NOT EXISTS survey_chunk_push_count INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS survey_chunk_pushed_at TIMESTAMP`);
+      const pushed = await db.query(
+        `UPDATE users u
+            SET survey_chunk_push_count = COALESCE(u.survey_chunk_push_count, 0) + 1,
+                survey_chunk_pushed_at = CURRENT_TIMESTAMP
+          WHERE u.survey_completed_at IS NULL
+            AND COALESCE(u.survey_exempt, FALSE) = FALSE
+            AND u.deleted_at IS NULL
+            AND u.user_type IN ('tenant', 'landlord', 'user')
+            AND NOT EXISTS (
+              SELECT 1 FROM survey_responses sr
+               WHERE sr.user_id = u.id
+                 AND sr.completed_at IS NOT NULL
+                 AND sr.superseded_at IS NULL
+                 AND sr.survey_version = $1
+            )`,
+        [SURVEY_VERSION]
+      );
+      gatedUsers = pushed.rowCount || 0;
     }
     const payload = {
       title: 'Finish your RentalHub survey',
@@ -149,8 +195,10 @@ exports.sendSurveyReminders = async (req, res) => {
 
     return res.json({
       success: true,
-      data: { sent, removed, total: subs.length },
-      message: `Push reminders: ${sent} sent, ${removed} stale subscriptions removed`,
+      data: { sent, removed, total: subs.length, gated_users: gatedUsers },
+      message: target === 'test'
+        ? `Test push: ${sent} sent, ${removed} stale subscriptions removed`
+        : `Next 5 survey questions pushed to ${gatedUsers} users; push reminders: ${sent} sent, ${removed} stale subscriptions removed`,
     });
   } catch (error) {
     req.logger.error('Push reminder error:', error);

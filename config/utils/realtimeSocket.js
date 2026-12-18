@@ -80,6 +80,176 @@ const guestSocketAuthCleanup = setInterval(() => {
 }, Math.min(GUEST_SOCKET_AUTH_WINDOW_MS, 60 * 1000));
 if (typeof guestSocketAuthCleanup.unref === 'function') guestSocketAuthCleanup.unref();
 
+// --- Call hardening: rate limits, signal caps, busy guard, scoped presence,
+// disconnect grace. Limits are generous for real clients (ICE trickle bursts,
+// ICE restarts) and only stop invite/signaling floods.
+const envInt = (name, fallback, min, max) => {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) ? Math.min(max, Math.max(min, Math.floor(value))) : fallback;
+};
+const CALL_RATE_LIMITS = {
+  invitePerMinute: envInt('CALL_INVITE_PER_MINUTE', 10, 1, 600),
+  invitePairPerMinute: envInt('CALL_INVITE_PAIR_PER_MINUTE', 5, 1, 600),
+  controlPerMinute: envInt('CALL_CONTROL_PER_MINUTE', 60, 1, 6000),
+  signalPerMinute: envInt('CALL_SIGNAL_PER_MINUTE', 120, 1, 6000),
+  icePerMinute: envInt('CALL_ICE_PER_MINUTE', 300, 1, 60000),
+  presenceCheckPerMinute: envInt('PRESENCE_CHECK_PER_MINUTE', 60, 1, 6000),
+};
+const CALL_DISCONNECT_GRACE_MS = envInt('CALL_DISCONNECT_GRACE_MS', 30000, 5000, 120000);
+const MAX_SDP_LENGTH = 65536;
+const MAX_ICE_CANDIDATE_LENGTH = 4096;
+const MAX_PRESENCE_CHECK_IDS = 100;
+const MAX_PRESENCE_WATCHED = 200;
+const PRESENCE_WATCH_TTL_MS = 10 * 60 * 1000;
+
+const callRateBuckets = new Map();
+const consumeCallRateLimit = (key, limit, windowMs = 60000, now = Date.now()) => {
+  const bucketKey = String(key);
+  let bucket = callRateBuckets.get(bucketKey);
+  if (!bucket || bucket.resetAt <= now) {
+    bucket = { count: 0, resetAt: now + windowMs };
+    callRateBuckets.set(bucketKey, bucket);
+  }
+  bucket.count += 1;
+  return bucket.count <= limit
+    ? { allowed: true, retryAfterMs: 0 }
+    : { allowed: false, retryAfterMs: Math.max(0, bucket.resetAt - now) };
+};
+const rateLimitError = (retryAfterMs) => {
+  const error = new Error('Too many call requests. Please wait a moment and try again.');
+  error.code = 'RATE_LIMITED';
+  error.retryAfterMs = retryAfterMs;
+  return error;
+};
+const checkCallRate = (key, limit) => {
+  const result = consumeCallRateLimit(key, limit);
+  if (!result.allowed) throw rateLimitError(result.retryAfterMs);
+};
+
+// Relay only the fields a peer connection needs, with the same caps the
+// conference path already used; extra client fields are dropped.
+const sanitizeSignalDescription = (description, expectedType) => {
+  if (!description || typeof description !== 'object') return null;
+  if (expectedType && description.type !== expectedType) return null;
+  if (!['offer', 'answer'].includes(description.type)) return null;
+  if (typeof description.sdp !== 'string' || !description.sdp.length
+    || description.sdp.length > MAX_SDP_LENGTH) return null;
+  return { type: description.type, sdp: description.sdp };
+};
+const sanitizeIceCandidate = (candidate) => {
+  if (!candidate || typeof candidate !== 'object') return null;
+  if (typeof candidate.candidate !== 'string'
+    || candidate.candidate.length > MAX_ICE_CANDIDATE_LENGTH) return null;
+  const sdpMid = candidate.sdpMid == null ? null : String(candidate.sdpMid).slice(0, 64);
+  const sdpMLineIndex = candidate.sdpMLineIndex == null ? null : Number(candidate.sdpMLineIndex);
+  if (sdpMLineIndex !== null
+    && (!Number.isInteger(sdpMLineIndex) || sdpMLineIndex < 0 || sdpMLineIndex > 64)) return null;
+  const clean = { candidate: candidate.candidate, sdpMid, sdpMLineIndex };
+  if (typeof candidate.usernameFragment === 'string' && candidate.usernameFragment.length <= 256) {
+    clean.usernameFragment = candidate.usernameFragment;
+  }
+  return clean;
+};
+
+// Busy = ringing/accepted as caller or receiver, or invited/joined as a
+// conference guest. Pending invite reservations close the race between two
+// invites that both pass their checks before either call is stored.
+const pendingCallUsers = new Set();
+const reserveCallUsers = (userIds) => {
+  const ids = [...new Set(userIds.map((id) => String(id)))];
+  if (ids.some((id) => pendingCallUsers.has(id))) return false;
+  ids.forEach((id) => pendingCallUsers.add(id));
+  return true;
+};
+const releaseCallUsers = (userIds) => {
+  userIds.forEach((id) => pendingCallUsers.delete(String(id)));
+};
+const isUserInCall = (call, userId) => {
+  if (!call || !['ringing', 'accepted'].includes(call.status)) return false;
+  const id = Number(userId);
+  if (Number(call.caller?.id) === id || Number(call.receiver?.id) === id) return true;
+  const guests = call.conference?.guests || [];
+  const invites = call.conference?.invites || [];
+  return guests.some((person) => Number(person.id) === id)
+    || invites.some((entry) => Number(entry.id) === id && entry.expiresAt > Date.now());
+};
+const findBusyCall = (calls, userId, excludeCallId = null) => {
+  for (const call of calls || []) {
+    if (excludeCallId && String(call.id) === String(excludeCallId)) continue;
+    if (isUserInCall(call, userId)) return call;
+  }
+  return null;
+};
+const busyError = (message) => {
+  const error = new Error(message);
+  error.code = 'BUSY';
+  return error;
+};
+
+// Scoped presence: a user only receives online/offline updates for people
+// they explicitly checked (presence:check), never the whole online list.
+const presenceWatching = new Map(); // watcherId -> Map(watchedId -> expiresAt)
+const presenceWatchedBy = new Map(); // watchedId -> Set(watcherId)
+const watchPresence = (watcherId, watchedIds, now = Date.now()) => {
+  const watcher = String(watcherId);
+  let watching = presenceWatching.get(watcher) || new Map();
+  for (const rawId of watchedIds || []) {
+    const watched = String(Number(rawId));
+    if (!Number(rawId) || watched === watcher) continue;
+    if (!watching.has(watched) && watching.size >= MAX_PRESENCE_WATCHED) {
+      const oldest = watching.keys().next().value;
+      watching.delete(oldest);
+      presenceWatchedBy.get(oldest)?.delete(watcher);
+    }
+    watching.set(watched, now + PRESENCE_WATCH_TTL_MS);
+    if (!presenceWatchedBy.has(watched)) presenceWatchedBy.set(watched, new Set());
+    presenceWatchedBy.get(watched).add(watcher);
+  }
+  presenceWatching.set(watcher, watching);
+  return watching.size;
+};
+const presenceWatchersFor = (userId) =>
+  Array.from(presenceWatchedBy.get(String(userId)) || []);
+const clearPresenceWatcher = (watcherId) => {
+  const watcher = String(watcherId);
+  for (const watched of presenceWatching.get(watcher)?.keys() || []) {
+    presenceWatchedBy.get(watched)?.delete(watcher);
+  }
+  presenceWatching.delete(watcher);
+};
+
+const deviceSockets = new Map(); // `${userId}:${deviceId}` -> Set(socketId)
+const deviceKey = (userId, deviceId) => `${userId}:${deviceId}`;
+const isDeviceOnline = (userId, deviceId) =>
+  (deviceSockets.get(deviceKey(userId, deviceId))?.size || 0) > 0;
+
+const disconnectGrace = new Map(); // `${callId}:${userId}` -> entry
+const clearDisconnectGrace = (callId, userId = null) => {
+  for (const [key, entry] of disconnectGrace) {
+    if (String(entry.callId) !== String(callId)) continue;
+    if (userId !== null && Number(entry.userId) !== Number(userId)) continue;
+    clearTimeout(entry.timer);
+    disconnectGrace.delete(key);
+  }
+};
+
+const hardeningCleanup = setInterval(() => {
+  const now = Date.now();
+  for (const [key, bucket] of callRateBuckets) {
+    if (bucket.resetAt <= now) callRateBuckets.delete(key);
+  }
+  for (const [watcher, watching] of presenceWatching) {
+    for (const [watched, expiresAt] of watching) {
+      if (expiresAt <= now) {
+        watching.delete(watched);
+        presenceWatchedBy.get(watched)?.delete(watcher);
+      }
+    }
+    if (!watching.size) presenceWatching.delete(watcher);
+  }
+}, 60 * 1000);
+if (typeof hardeningCleanup.unref === 'function') hardeningCleanup.unref();
+
 const toUserRoom = (userId) => `user:${userId}`;
 // Multi-device: every socket carries a stable deviceId (handshake auth, sent by
 // web/APK/iOS; legacy clients without one fall back to their socket id, which
@@ -138,6 +308,65 @@ const emitCallRecordUpdated = (io, call, status, endedAt) => {
   return record;
 };
 
+const emitToCallPeer = (io, call, fromUserId, eventName, payload = {}) => {
+  const peerId = Number(call.caller?.id) === Number(fromUserId) ? call.receiver?.id : call.caller?.id;
+  if (peerId) {
+    const owner = ownerDeviceFor(call, peerId);
+    io.to(owner ? toDeviceRoom(peerId, owner) : toUserRoom(peerId))
+      .emit(eventName, { callId: call.id, userId: Number(fromUserId), ...payload });
+  }
+  for (const guest of call.conference?.guests || []) {
+    if (Number(guest.id) !== Number(fromUserId)) {
+      io.to(toUserRoom(guest.id)).emit(eventName, { callId: call.id, userId: Number(fromUserId), ...payload });
+    }
+  }
+};
+
+// Accepted call whose owning device vanished: give it a grace window to
+// reconnect (clients already auto-reconnect and can ICE-restart with a fresh
+// offer, which the signal handlers accept while status stays 'accepted').
+// Only when the window expires with the device still gone is the call ended,
+// so a dropped connection no longer leaves a zombie 'accepted' call forever.
+const scheduleDisconnectGrace = (io, bridge, call, userId, deviceId) => {
+  const key = `${call.id}:${userId}`;
+  if (disconnectGrace.has(key)) return;
+  const expiresAt = Date.now() + CALL_DISCONNECT_GRACE_MS;
+  const timer = setTimeout(async () => {
+    disconnectGrace.delete(key);
+    const current = activeCalls.get(call.id);
+    if (!current || current.status !== 'accepted') return;
+    if (isDeviceOnline(userId, deviceId)) return;
+    try {
+      const stored = await bridge.load(call.id);
+      if (stored && stored.status !== 'accepted') return;
+    } catch { return; }
+    clearCallTimer(current);
+    clearDisconnectGrace(current.id);
+    current.status = 'ended';
+    activeCalls.delete(current.id);
+    multiPartyCallRooms.delete(String(current.id));
+    const endedAt = new Date().toISOString();
+    current.endedAt = endedAt;
+    current.durationSeconds = computeDurationSeconds(current.acceptedAt || current.answeredAt, endedAt);
+    for (const person of [...(current.conference?.guests || []), ...(current.conference?.invites || [])]) {
+      io.to(toUserRoom(person.id)).emit('call:ended', { callId: current.id, reason: 'peer_disconnected' });
+    }
+    await recordCallSession(current, 'ended', {
+      endedAt, startedAt: current.acceptedAt || null, durationSeconds: current.durationSeconds,
+    });
+    emitCallEvent(io, current, 'call:ended', {
+      endedAt, acceptedAt: current.acceptedAt || null,
+      durationSeconds: current.durationSeconds, reason: 'peer_disconnected',
+    });
+    emitCallRecordUpdated(io, current, 'ended', endedAt);
+  }, CALL_DISCONNECT_GRACE_MS);
+  if (typeof timer.unref === 'function') timer.unref();
+  disconnectGrace.set(key, { timer, callId: call.id, userId: Number(userId), deviceId, expiresAt });
+  emitToCallPeer(io, call, userId, 'call:peer-disconnected', {
+    graceMs: CALL_DISCONNECT_GRACE_MS, expiresAt,
+  });
+};
+
 const getPublicUser = (user) => ({
   id: user.id,
   full_name: user.full_name,
@@ -157,6 +386,10 @@ const addOnlineSocket = (socket) => {
   sockets.add(socket.id);
   onlineUsers.set(userId, sockets);
   socketUsers.set(socket.id, socket.user);
+  const key = deviceKey(userId, socketDeviceId(socket));
+  const deviceSet = deviceSockets.get(key) || new Set();
+  deviceSet.add(socket.id);
+  deviceSockets.set(key, deviceSet);
 
   return wasOffline;
 };
@@ -170,6 +403,12 @@ const removeOnlineSocket = (socket) => {
 
   sockets.delete(socket.id);
   socketUsers.delete(socket.id);
+  const key = deviceKey(userId, socketDeviceId(socket));
+  const deviceSet = deviceSockets.get(key);
+  if (deviceSet) {
+    deviceSet.delete(socket.id);
+    if (!deviceSet.size) deviceSockets.delete(key);
+  }
 
   if (sockets.size === 0) {
     onlineUsers.delete(userId);
@@ -182,14 +421,6 @@ const removeOnlineSocket = (socket) => {
 
 const isUserOnline = (userId) => onlineUsers.has(String(userId));
 
-const getOnlineUsersPayload = () =>
-  Array.from(onlineUsers.keys())
-    .map((userId) => {
-      const socketId = Array.from(onlineUsers.get(userId) || [])[0];
-      const user = socketUsers.get(socketId);
-      return user ? getPublicUser(user) : null;
-    })
-    .filter(Boolean);
 
 const fetchSocketUser = async (token, sessionId) => {
   const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
@@ -465,7 +696,7 @@ const validateCallRoomParticipantAccess = async ({ propertyId, userId, targetUse
 
   try {
     const propertyResult = await db.query(
-      `SELECT landlord_id FROM properties WHERE id = $1 LIMIT 1`,
+      `SELECT landlord_id, title FROM properties WHERE id = $1 LIMIT 1`,
       [normalizedPropertyId]
     );
     const property = propertyResult.rows[0];
@@ -477,11 +708,12 @@ const validateCallRoomParticipantAccess = async ({ propertyId, userId, targetUse
       };
     }
 
+    const propertyTitle = String(property.title || '').trim().slice(0, 200);
     if (
       Number(property.landlord_id) === normalizedUserId ||
       Number(property.landlord_id) === normalizedTargetUserId
     ) {
-      return { allowed: true, message: null };
+      return { allowed: true, message: null, propertyTitle };
     }
 
     const applicationResult = await db.query(
@@ -494,7 +726,7 @@ const validateCallRoomParticipantAccess = async ({ propertyId, userId, targetUse
     );
 
     if (applicationResult.rows.length) {
-      return { allowed: true, message: null };
+      return { allowed: true, message: null, propertyTitle };
     }
 
     const agreementResult = await db.query(
@@ -519,7 +751,7 @@ const validateCallRoomParticipantAccess = async ({ propertyId, userId, targetUse
     );
 
     if (agreementResult.rows.length) {
-      return { allowed: true, message: null };
+      return { allowed: true, message: null, propertyTitle };
     }
 
     return {
@@ -853,7 +1085,9 @@ const findAvailableSupportAgent = async (callerLoc) => {
   const chain = await resolveSupportChain(callerLoc);
   for (const tier of chain) {
     for (const userId of tier.userIds) {
-      if (supportAvailability.get(String(userId)) === true) {
+      if (supportAvailability.get(String(userId)) === true
+        && !pendingCallUsers.has(String(userId))
+        && !findBusyCall(activeCalls.values(), userId)) {
         return { tier: tier.name, userId };
       }
     }
@@ -862,7 +1096,7 @@ const findAvailableSupportAgent = async (callerLoc) => {
 };
 
 const configureRealtimeSocket = (io) => {
-  const bridge=require('../../services/callStateBridge').configure({db,logger,emit:require('./realtimeEmitter').emitToUser,onUpdate:state=>{const old=activeCalls.get(state.id);if(['ringing','accepted'].includes(state.status)){activeCalls.set(state.id,{...state,timeoutId:old?.timeoutId});multiPartyCallRooms.delete(state.id);}else{if(old)clearCallTimer(old);activeCalls.delete(state.id);multiPartyCallRooms.delete(state.id);}}});
+  const bridge=require('../../services/callStateBridge').configure({db,logger,emit:require('./realtimeEmitter').emitToUser,onUpdate:state=>{const old=activeCalls.get(state.id);if(['ringing','accepted'].includes(state.status)){activeCalls.set(state.id,{...state,timeoutId:old?.timeoutId});multiPartyCallRooms.delete(state.id);}else{if(old)clearCallTimer(old);clearDisconnectGrace(state.id);activeCalls.delete(state.id);multiPartyCallRooms.delete(state.id);}}});
   if(process.env.NODE_ENV==='production')void bridge.start();
   io.use(async (socket, next) => {
     try {
@@ -910,18 +1144,52 @@ const configureRealtimeSocket = (io) => {
     }
     socket.join(`role:${user.user_type}`);
 
+    // Scoped presence: only self here; other people's status comes from
+    // presence:check for specific ids, with live updates to watchers only.
     socket.emit('presence:state', {
-      users: getOnlineUsersPayload(),
+      users: [getPublicUser(user)],
     });
 
     if (wasOffline) {
-      socket.broadcast.emit('presence:online', {
-        user: getPublicUser(user),
-      });
+      for (const watcherId of presenceWatchersFor(user.id)) {
+        io.to(toUserRoom(watcherId)).emit('presence:online', { user: getPublicUser(user) });
+      }
+    }
+
+    // Reconnect inside the disconnect-grace window: cancel the pending end,
+    // reclaim ownership if this is a new device and the old one is still
+    // gone, and tell the peer so it can ICE-restart.
+    for (const entry of Array.from(disconnectGrace.values())) {
+      if (Number(entry.userId) !== Number(user.id)) continue;
+      const call = activeCalls.get(entry.callId);
+      if (!call || call.status !== 'accepted') { clearDisconnectGrace(entry.callId, user.id); continue; }
+      if (entry.deviceId !== socketDeviceId(socket) && isDeviceOnline(user.id, entry.deviceId)) continue;
+      clearDisconnectGrace(entry.callId, user.id);
+      if (Number(call.caller?.id) === Number(user.id)) call.callerDeviceId = socketDeviceId(socket);
+      if (Number(call.receiver?.id) === Number(user.id)) {
+        call.answeredByDeviceId = socketDeviceId(socket);
+        call.receiverDeviceId = socketDeviceId(socket);
+        call.answeredBySocketId = socket.id;
+      }
+      activeCalls.set(call.id, call);
+      void bridge.save(call).catch(() => {});
+      emitToCallPeer(io, call, user.id, 'call:peer-reconnected', {});
+      socket.emit('call:peer-reconnected', { callId: call.id, userId: Number(user.id), self: true });
     }
 
     socket.on('presence:check', (payload = {}, callback) => {
-      const userIds = Array.isArray(payload.userIds) ? payload.userIds : [];
+      const rate = consumeCallRateLimit(`presence:${user.id}`, CALL_RATE_LIMITS.presenceCheckPerMinute);
+      if (!rate.allowed) {
+        if (typeof callback === 'function') {
+          callback({ success: false, code: 'RATE_LIMITED', retryAfterMs: rate.retryAfterMs, statuses: {} });
+        }
+        return;
+      }
+      const userIds = [...new Set((Array.isArray(payload.userIds) ? payload.userIds : [])
+        .map((userId) => Number(userId))
+        .filter((userId) => Number.isInteger(userId) && userId > 0))]
+        .slice(0, MAX_PRESENCE_CHECK_IDS);
+      watchPresence(user.id, userIds);
       const statuses = Object.fromEntries(
         userIds.map((userId) => [String(userId), isUserOnline(userId)])
       );
@@ -1183,8 +1451,22 @@ const configureRealtimeSocket = (io) => {
     });
 
     socket.on('call:invite', async (payload = {}, callback) => {
+      const receiverId = Number(payload.receiverId || payload.receiver_id);
+      const reserved = Number.isInteger(receiverId) && receiverId > 0
+        && receiverId !== Number(user.id)
+        ? reserveCallUsers([user.id, receiverId])
+        : false;
+      if (Number.isInteger(receiverId) && receiverId > 0 && receiverId !== Number(user.id) && !reserved) {
+        if (typeof callback === 'function') {
+          callback({ success: false, code: 'BUSY', message: 'That person is already on another call. Please try again shortly.' });
+        }
+        return;
+      }
       try {
-        const receiverId = Number(payload.receiverId || payload.receiver_id);
+        checkCallRate(`invite:${user.id}`, CALL_RATE_LIMITS.invitePerMinute);
+        if (reserved) {
+          checkCallRate(`invite-pair:${user.id}:${receiverId}`, CALL_RATE_LIMITS.invitePairPerMinute);
+        }
         const caseContext=payload.disputeId?await require('../../services/propertyProtectionService').meeting(user.id,receiverId,Number(payload.disputeId)):null;
         const callType = CALL_TYPES.has(payload.callType)
           ? payload.callType
@@ -1216,15 +1498,28 @@ const configureRealtimeSocket = (io) => {
         }
 
         if(caseContext&&!['audio','video'].includes(callType))throw new Error('Case meetings use audio or video.');
-        if (payload.propertyId && !caseContext) {
+        if (findBusyCall(activeCalls.values(), user.id)) {
+          throw busyError('You are already on a call. End it before starting another.');
+        }
+        if (findBusyCall(activeCalls.values(), receiver.id)) {
+          throw busyError('That person is already on another call. Please try again shortly.');
+        }
+        const propertyId = payload.propertyId ? Number(payload.propertyId) : null;
+        if (payload.propertyId && (!Number.isInteger(propertyId) || propertyId <= 0)) {
+          throw new Error('Select a valid property for this call');
+        }
+        // Property title always comes from the server record, never the client.
+        let serverPropertyTitle = '';
+        if (propertyId && !caseContext) {
           const access = await validateCallRoomParticipantAccess({
-            propertyId: payload.propertyId,
+            propertyId,
             userId: user.id,
             targetUserId: receiver.id,
           });
           if (!access.allowed) {
             throw new Error(access.message || 'This user cannot be called for this property.');
           }
+          serverPropertyTitle = access.propertyTitle || '';
         }
 
         const call = {
@@ -1232,10 +1527,10 @@ const configureRealtimeSocket = (io) => {
           caller: getCallParticipant(user, receiver),
           receiver: getCallParticipant(receiver, user),
           callType,
-          propertyId: caseContext?caseContext.property_id:(payload.propertyId ? Number(payload.propertyId) : null),
+          propertyId: caseContext?caseContext.property_id:propertyId,
           disputeId:caseContext?.id||null,
           protectionPropertyId:caseContext?.protection_property_id||null,
-          propertyTitle: caseContext?.title||payload.propertyTitle || '',
+          propertyTitle: String(caseContext?.title || serverPropertyTitle || '').slice(0, 200),
           status: 'ringing',
           callerDeviceId: socketDeviceId(socket),
           createdAt: new Date().toISOString(),
@@ -1247,6 +1542,7 @@ const configureRealtimeSocket = (io) => {
           if (!currentCall || currentCall.status !== 'ringing') return;
 
           currentCall.status = 'missed';
+          clearDisconnectGrace(call.id);
           activeCalls.delete(call.id);
           const endedAt = new Date().toISOString();
           void recordCallSession(currentCall, 'missed', { endedAt });
@@ -1323,13 +1619,31 @@ const configureRealtimeSocket = (io) => {
         }
       } catch (error) {
         if (typeof callback === 'function') {
-          callback({ success: false, message: error.message });
+          callback({
+            success: false, message: error.message,
+            ...(error.code ? { code: error.code } : {}),
+            ...(error.retryAfterMs ? { retryAfterMs: error.retryAfterMs } : {}),
+          });
         }
+      } finally {
+        if (reserved) releaseCallUsers([user.id, receiverId]);
       }
     });
 
     socket.on('call:support', async (payload = {}, callback) => {
+      const reservedCaller = reserveCallUsers([user.id]);
+      let reservedAgentId = null;
+      if (!reservedCaller) {
+        if (typeof callback === 'function') {
+          callback({ success: false, code: 'BUSY', message: 'You are already on a call. End it before starting another.' });
+        }
+        return;
+      }
       try {
+        checkCallRate(`invite:${user.id}`, CALL_RATE_LIMITS.invitePerMinute);
+        if (findBusyCall(activeCalls.values(), user.id)) {
+          throw busyError('You are already on a call. End it before starting another.');
+        }
         if (!canSupportCall(user)) {
           throw new Error('Your role cannot initiate a customer support queue call');
         }
@@ -1348,6 +1662,17 @@ const configureRealtimeSocket = (io) => {
           return;
         }
 
+        if (!reserveCallUsers([target.userId])) {
+          if (typeof callback === 'function') {
+            callback({
+              success: false,
+              code: 'NO_AGENT',
+              message: 'No support agent is available right now. Please leave a message.',
+            });
+          }
+          return;
+        }
+        reservedAgentId = target.userId;
         const receiverResult = await db.query(
           `SELECT id, full_name, email, user_type, passport_photo_url, deleted_at, is_active
            FROM users
@@ -1380,6 +1705,7 @@ const configureRealtimeSocket = (io) => {
           if (!currentCall || currentCall.status !== 'ringing') return;
 
           currentCall.status = 'missed';
+          clearDisconnectGrace(call.id);
           activeCalls.delete(call.id);
           const endedAt = new Date().toISOString();
           void recordCallSession(currentCall, 'missed', { endedAt });
@@ -1436,8 +1762,15 @@ const configureRealtimeSocket = (io) => {
         }
       } catch (error) {
         if (typeof callback === 'function') {
-          callback({ success: false, message: error.message });
+          callback({
+            success: false, message: error.message,
+            ...(error.code ? { code: error.code } : {}),
+            ...(error.retryAfterMs ? { retryAfterMs: error.retryAfterMs } : {}),
+          });
         }
+      } finally {
+        releaseCallUsers([user.id]);
+        if (reservedAgentId) releaseCallUsers([reservedAgentId]);
       }
     });
 
@@ -1494,23 +1827,29 @@ const configureRealtimeSocket = (io) => {
     socket.on('call:conference:signal', (payload = {}, callback) => {
       const call = activeCalls.get(payload.callId);
       const { target, description, candidate } = payload;
-      const validDescription = description && ['offer', 'answer'].includes(description.type)
-        && typeof description.sdp === 'string' && description.sdp.length <= 65536;
-      const validCandidate = !description && candidate && typeof candidate.candidate === 'string'
-        && candidate.candidate.length <= 4096;
-      if (!conference.canRelay(call, user.id, target) || (!validDescription && !validCandidate)) {
-        callback?.({ success: false });
+      const cleanDescription = description ? sanitizeSignalDescription(description) : null;
+      const cleanCandidate = !description ? sanitizeIceCandidate(candidate) : null;
+      const rate = consumeCallRateLimit(
+        `${cleanCandidate ? 'ice' : 'signal'}:${user.id}:${payload.callId}`,
+        cleanCandidate ? CALL_RATE_LIMITS.icePerMinute : CALL_RATE_LIMITS.signalPerMinute
+      );
+      if (!rate.allowed || !conference.canRelay(call, user.id, target) || (!cleanDescription && !cleanCandidate)) {
+        callback?.({ success: false, ...(rate.allowed ? {} : { code: 'RATE_LIMITED', retryAfterMs: rate.retryAfterMs }) });
         return;
       }
       io.to(toUserRoom(Number(target))).emit('call:conference:signal', {
         callId: call.id, from: user.id,
-        ...(validDescription ? { description: { type: description.type, sdp: description.sdp } }
-          : { candidate: { candidate: candidate.candidate, sdpMid: candidate.sdpMid, sdpMLineIndex: candidate.sdpMLineIndex } }),
+        ...(cleanDescription ? { description: cleanDescription } : { candidate: cleanCandidate }),
       });
       callback?.({ success: true });
     });
 
     socket.on('call:accept', async (payload = {}, callback) => {
+      const controlRate = consumeCallRateLimit(`control:${user.id}`, CALL_RATE_LIMITS.controlPerMinute);
+      if (!controlRate.allowed) {
+        if (typeof callback === 'function') callback({ success: false, code: 'RATE_LIMITED', retryAfterMs: controlRate.retryAfterMs, message: 'Too many call requests. Please wait a moment and try again.' });
+        return;
+      }
       let call = activeCalls.get(payload.callId);
       if (call?.status === 'accepted' && !isCallParticipant(call, user.id)) {
         return respondToConference(call, true, callback);
@@ -1577,6 +1916,11 @@ const configureRealtimeSocket = (io) => {
     });
 
     socket.on('call:reject', async (payload = {}, callback) => {
+      const controlRate = consumeCallRateLimit(`control:${user.id}`, CALL_RATE_LIMITS.controlPerMinute);
+      if (!controlRate.allowed) {
+        if (typeof callback === 'function') callback({ success: false, code: 'RATE_LIMITED', retryAfterMs: controlRate.retryAfterMs, message: 'Too many call requests. Please wait a moment and try again.' });
+        return;
+      }
       let call = activeCalls.get(payload.callId);
       if (call?.status === 'accepted' && !isCallParticipant(call, user.id)) {
         return respondToConference(call, false, callback);
@@ -1607,6 +1951,7 @@ const configureRealtimeSocket = (io) => {
         return;
       }
       clearCallTimer(call);
+      clearDisconnectGrace(call.id);
       activeCalls.delete(call.id);
       await logVirtualTourAudit(call, 'VIRTUAL_TOUR_REJECTED', user.id);
       const declineMessage = String(payload?.message || '').trim().slice(0, 200);
@@ -1622,6 +1967,11 @@ const configureRealtimeSocket = (io) => {
     });
 
     socket.on('call:end', async (payload = {}, callback) => {
+      const controlRate = consumeCallRateLimit(`control:${user.id}`, CALL_RATE_LIMITS.controlPerMinute);
+      if (!controlRate.allowed) {
+        if (typeof callback === 'function') callback({ success: false, code: 'RATE_LIMITED', retryAfterMs: controlRate.retryAfterMs, message: 'Too many call requests. Please wait a moment and try again.' });
+        return;
+      }
       const call = activeCalls.get(payload.callId);
       if (!call) {
         if (typeof callback === 'function') {
@@ -1657,6 +2007,7 @@ const configureRealtimeSocket = (io) => {
         return;
       }
       clearCallTimer(call);
+      clearDisconnectGrace(call.id);
       const wasUnanswered = call.status === 'ringing' && !call.acceptedAt;
       const finalStatus = wasUnanswered ? 'missed' : 'ended';
       call.status = finalStatus;
@@ -1767,6 +2118,7 @@ const configureRealtimeSocket = (io) => {
 
     socket.on('call:room:add-participant', async (payload = {}, callback) => {
       try {
+        checkCallRate(`invite:${user.id}`, CALL_RATE_LIMITS.invitePerMinute);
         const call = activeCalls.get(payload.callId);
         if (!call || call.status !== 'accepted') {
           throw new Error('This call room is not active');
@@ -1795,6 +2147,9 @@ const configureRealtimeSocket = (io) => {
         if (!await participantPicker.allowedTarget({ ...participantPolicy(call), target: invitedUser })) {
           throw new Error('That user is not allowed to join this call.');
         }
+        if (findBusyCall(activeCalls.values(), invitedUser.id, call.id)) {
+          throw busyError('That person is already on another call. Please try again shortly.');
+        }
 
         const targetRoom = conferenceRoom(invitedUser.id);
         const { call: invitedCall, result: invitation } = await conference.invite(db, call.id, user, invitedUser);
@@ -1813,7 +2168,11 @@ const configureRealtimeSocket = (io) => {
         }).catch(() => logger.warn('Conference invitation push could not be sent'));
       } catch (error) {
         if (typeof callback === 'function') {
-          callback({ success: false, message: error.message });
+          callback({
+            success: false, message: error.message,
+            ...(error.code ? { code: error.code } : {}),
+            ...(error.retryAfterMs ? { retryAfterMs: error.retryAfterMs } : {}),
+          });
         }
       }
     });
@@ -2011,7 +2370,8 @@ const configureRealtimeSocket = (io) => {
     socket.on('call:signal:media-state', (payload = {}, callback) => {
       const call = activeCalls.get(payload.callId);
       const targetUserId = getOtherParticipantId(call, user.id);
-      if (!call || call.status !== 'accepted' || !targetUserId || !isOwnerSocket(call, socket) || !['camera', 'screen', 'off', 'hold'].includes(payload.mode)) {
+      const rate = consumeCallRateLimit(`signal:${user.id}:${payload.callId}`, CALL_RATE_LIMITS.signalPerMinute);
+      if (!rate.allowed || !call || call.status !== 'accepted' || !targetUserId || !isOwnerSocket(call, socket) || !['camera', 'screen', 'off', 'hold'].includes(payload.mode)) {
         if (typeof callback === 'function') callback({ success: false, message: 'Cannot relay media state for this call' });
         return;
       }
@@ -2023,8 +2383,10 @@ const configureRealtimeSocket = (io) => {
     socket.on('call:signal:offer', (payload = {}, callback) => {
       const call = activeCalls.get(payload.callId);
       const targetUserId = getOtherParticipantId(call, user.id);
+      const description = sanitizeSignalDescription(payload.description, 'offer');
+      const rate = consumeCallRateLimit(`signal:${user.id}:${payload.callId}`, CALL_RATE_LIMITS.signalPerMinute);
 
-      if (!call || call.status !== 'accepted' || !targetUserId || !isOwnerSocket(call, socket) || !payload.description) {
+      if (!rate.allowed || !call || call.status !== 'accepted' || !targetUserId || !isOwnerSocket(call, socket) || !description) {
         if (typeof callback === 'function') {
           callback({ success: false, message: 'Cannot relay offer for this call' });
         }
@@ -2033,7 +2395,7 @@ const configureRealtimeSocket = (io) => {
 
       io.to(ownerDeviceFor(call, targetUserId) ? toDeviceRoom(targetUserId, ownerDeviceFor(call, targetUserId)) : toUserRoom(targetUserId)).emit(
         'call:signal:offer',
-        buildSignalPayload(call, user.id, { description: payload.description })
+        buildSignalPayload(call, user.id, { description })
       );
 
       if (typeof callback === 'function') {
@@ -2044,8 +2406,10 @@ const configureRealtimeSocket = (io) => {
     socket.on('call:signal:answer', (payload = {}, callback) => {
       const call = activeCalls.get(payload.callId);
       const targetUserId = getOtherParticipantId(call, user.id);
+      const description = sanitizeSignalDescription(payload.description, 'answer');
+      const rate = consumeCallRateLimit(`signal:${user.id}:${payload.callId}`, CALL_RATE_LIMITS.signalPerMinute);
 
-      if (!call || call.status !== 'accepted' || !targetUserId || !isOwnerSocket(call, socket) || !payload.description) {
+      if (!rate.allowed || !call || call.status !== 'accepted' || !targetUserId || !isOwnerSocket(call, socket) || !description) {
         if (typeof callback === 'function') {
           callback({ success: false, message: 'Cannot relay answer for this call' });
         }
@@ -2054,7 +2418,7 @@ const configureRealtimeSocket = (io) => {
 
       io.to(ownerDeviceFor(call, targetUserId) ? toDeviceRoom(targetUserId, ownerDeviceFor(call, targetUserId)) : toUserRoom(targetUserId)).emit(
         'call:signal:answer',
-        buildSignalPayload(call, user.id, { description: payload.description })
+        buildSignalPayload(call, user.id, { description })
       );
 
       if (typeof callback === 'function') {
@@ -2065,8 +2429,10 @@ const configureRealtimeSocket = (io) => {
     socket.on('call:signal:ice-candidate', (payload = {}, callback) => {
       const call = activeCalls.get(payload.callId);
       const targetUserId = getOtherParticipantId(call, user.id);
+      const candidate = sanitizeIceCandidate(payload.candidate);
+      const rate = consumeCallRateLimit(`ice:${user.id}:${payload.callId}`, CALL_RATE_LIMITS.icePerMinute);
 
-      if (!call || !isCallParticipant(call, user.id) || !targetUserId || !isOwnerSocket(call, socket) || !payload.candidate) {
+      if (!rate.allowed || !call || !isCallParticipant(call, user.id) || !targetUserId || !isOwnerSocket(call, socket) || !candidate) {
         if (typeof callback === 'function') {
           callback({ success: false, message: 'Cannot relay ICE candidate for this call' });
         }
@@ -2075,7 +2441,7 @@ const configureRealtimeSocket = (io) => {
 
       io.to(ownerDeviceFor(call, targetUserId) ? toDeviceRoom(targetUserId, ownerDeviceFor(call, targetUserId)) : toUserRoom(targetUserId)).emit(
         'call:signal:ice-candidate',
-        buildSignalPayload(call, user.id, { candidate: payload.candidate })
+        buildSignalPayload(call, user.id, { candidate })
       );
 
       if (typeof callback === 'function') {
@@ -2085,11 +2451,22 @@ const configureRealtimeSocket = (io) => {
 
     socket.on('disconnect', () => {
       const wentOffline = removeOnlineSocket(socket);
-      supportAvailability.delete(String(user.id));
       if (wentOffline) {
-        socket.broadcast.emit('presence:offline', {
-          userId: user.id,
-        });
+        supportAvailability.delete(String(user.id));
+        for (const watcherId of presenceWatchersFor(user.id)) {
+          io.to(toUserRoom(watcherId)).emit('presence:offline', { userId: user.id });
+        }
+        clearPresenceWatcher(user.id);
+      }
+      // Owning device of an accepted call vanished and no other socket for
+      // that device remains: start the reconnect grace window instead of
+      // leaving the call 'accepted' forever.
+      if (!isDeviceOnline(user.id, socketDeviceId(socket))) {
+        for (const call of activeCalls.values()) {
+          if (call.status !== 'accepted' || !isCallParticipant(call, user.id)) continue;
+          if (ownerDeviceFor(call, user.id) !== socketDeviceId(socket)) continue;
+          scheduleDisconnectGrace(io, bridge, call, user.id, socketDeviceId(socket));
+        }
       }
     });
   });
@@ -2193,4 +2570,18 @@ module.exports = Object.assign(configureRealtimeSocket, {
   buildCallRoomEvent,
   normalizeRoomParticipants,
   MULTI_PARTY_CALL_LIMIT,
+  CALL_RATE_LIMITS,
+  CALL_DISCONNECT_GRACE_MS,
+  MAX_SDP_LENGTH,
+  MAX_ICE_CANDIDATE_LENGTH,
+  consumeCallRateLimit,
+  sanitizeSignalDescription,
+  sanitizeIceCandidate,
+  findBusyCall,
+  isUserInCall,
+  reserveCallUsers,
+  releaseCallUsers,
+  watchPresence,
+  presenceWatchersFor,
+  clearPresenceWatcher,
 });
