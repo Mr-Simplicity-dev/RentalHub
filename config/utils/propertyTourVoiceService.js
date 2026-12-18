@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const axios = require('axios');
+const axios = require('./ssrfGuard');
 const logger = require('./logger');
 const { computeNarrationHash } = require('./propertyTourNarration');
 

@@ -7,7 +7,7 @@
  * available providers agree (fail-open on disagreement).
  */
 
-const axios = require('axios');
+const axios = require('./ssrfGuard');
 
 const getClientIp = (req) =>
   String(req.headers['x-forwarded-for'] || req.ip || '')

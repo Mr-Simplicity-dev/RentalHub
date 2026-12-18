@@ -1,5 +1,5 @@
 const logger = require('./logger');
-const axios = require('axios');
+const axios = require('./ssrfGuard');
 const crypto = require('crypto');
 const db = require('../middleware/database');
 

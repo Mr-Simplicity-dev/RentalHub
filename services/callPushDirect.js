@@ -6,7 +6,7 @@
 // falls back to Expo.
 const crypto = require('crypto');
 const http2 = require('http2');
-const axios = require('axios');
+const axios = require('../config/utils/ssrfGuard');
 const logger = require('../config/utils/logger');
 let fcmToken = null, fcmExpiry = 0, apnsJwt = null, apnsJwtAt = 0;
 const b64url = (input) => Buffer.from(input).toString('base64url');

@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const axios = require('axios');
+const axios = require('./ssrfGuard');
 const cloudinary = require('cloudinary').v2;
 const db = require('../middleware/database');
 const logger = require('./logger');
@@ -91,7 +91,7 @@ const downloadMedia = async (url, destinationPath, index) => {
   const response = await axios.get(url, {
     responseType: 'arraybuffer',
     timeout: DOWNLOAD_TIMEOUT_MS,
-    maxContentLength: 120 * 1024 * 1024,
+    maxContentLength: 120 * 1024 * 1024, ssrfAllowPublicHost: true,
   });
 
   fs.writeFileSync(destinationPath, Buffer.from(response.data));
@@ -102,7 +102,7 @@ const downloadPhoto = async (url, destinationBase, index) => {
   const response = await axios.get(url, {
     responseType: 'arraybuffer',
     timeout: DOWNLOAD_TIMEOUT_MS,
-    maxContentLength: 25 * 1024 * 1024,
+    maxContentLength: 25 * 1024 * 1024, ssrfAllowPublicHost: true,
   });
 
   const filePath = `${destinationBase}_${index}${extensionFor(url)}`;

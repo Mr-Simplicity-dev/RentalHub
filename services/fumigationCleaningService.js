@@ -192,7 +192,7 @@ const PaymentService = {
     }
 
     try {
-      const axios = require('axios');
+      const axios = require('../config/utils/ssrfGuard');
       const response = await axios.post(
         `${PAYSTACK_BASE_URL}/transaction/initialize`,
         {
@@ -244,7 +244,7 @@ const PaymentService = {
     }
 
     try {
-      const axios = require('axios');
+      const axios = require('../config/utils/ssrfGuard');
       const response = await axios.get(
         `${PAYSTACK_BASE_URL}/transaction/verify/${encodeURIComponent(reference)}`,
         {

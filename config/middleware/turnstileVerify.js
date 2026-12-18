@@ -45,6 +45,7 @@ const verifyTurnstileToken = async (token, remoteIp = '', expectedAction = '') =
       const req = https.request(
         {
           hostname: 'challenges.cloudflare.com',
+          agent: require('../utils/ssrfGuard').guardedAgents().httpsAgent,
           path: '/turnstile/v0/siteverify',
           method: 'POST',
           headers: {

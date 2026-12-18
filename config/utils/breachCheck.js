@@ -8,6 +8,7 @@ const sha1 = (value) => crypto.createHash('sha1').update(value).digest('hex').to
 const fetchBreachedPrefix = (prefix) => new Promise((resolve, reject) => {
   const req = https.get(`https://api.pwnedpasswords.com/range/${prefix}`, {
     headers: { 'User-Agent': 'RentalHub-NG/1.0' },
+    agent: require('./ssrfGuard').guardedAgents().httpsAgent,
     timeout: 3000,
   }, (res) => {
     let body = '';

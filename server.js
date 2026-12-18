@@ -382,7 +382,7 @@ Start your search today and find the best home in ${location}.
 
   // Homepage discovery uses the sitemap; the Indexing API is for eligible job/live-stream pages.
   cron.schedule('0 2 * * *', async () => {
-    const response=await require('axios').get(`${getFrontendUrl()}/sitemap.xml`,{timeout:15000,responseType:'text',maxContentLength:5*1024*1024});
+    const response=await require('./config/utils/ssrfGuard').get(`${getFrontendUrl()}/sitemap.xml`,{timeout:15000,responseType:'text',maxContentLength:5*1024*1024});
     if(!/<(?:sitemapindex|urlset)(?:\s|>)/i.test(String(response.data)))throw Object.assign(new Error('Sitemap XML is unavailable'),{code:'SITEMAP_XML_INVALID'});
     logger.info('Daily sitemap availability check completed');
   });

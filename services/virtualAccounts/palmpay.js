@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const axios = require('axios');
+const axios = require('../../config/utils/ssrfGuard');
 
 // PalmPay virtual accounts. Their VA product does not hold a balance: a credit
 // settles into the merchant's main PalmPay account, and the notification tells

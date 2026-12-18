@@ -1,4 +1,4 @@
-const axios = require('axios');
+const axios = require('../config/utils/ssrfGuard');
 const crypto = require('crypto');
 const sharp = require('sharp');
 const fs = require('fs');

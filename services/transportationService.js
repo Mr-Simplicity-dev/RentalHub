@@ -333,7 +333,7 @@ class TransportationController {
       }
       
             // Initialize payment with Paystack
-      const axios = require('axios');
+      const axios = require('../config/utils/ssrfGuard');
       const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY;
       const PAYSTACK_BASE_URL = 'https://api.paystack.co';
       const reference = buildReference('TRANSPORT', Date.now(), bookingId);
@@ -521,7 +521,7 @@ class TransportationController {
       }
       
             // Verify payment with Paystack
-      const axios = require('axios');
+      const axios = require('../config/utils/ssrfGuard');
       const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY;
       const PAYSTACK_BASE_URL = 'https://api.paystack.co';
 

@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const axios = require('axios');
+const axios = require('../../config/utils/ssrfGuard');
 
 // Monnify (Moniepoint group) reserved accounts. A reserved account is a real
 // Moniepoint/Wema/Sterling NUBAN that belongs to one customer, which is why the

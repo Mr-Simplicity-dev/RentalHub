@@ -22,8 +22,8 @@ async function metaAction(row,action,answer){
   if(row.messaging_account_id)body.messaging_account_id=row.messaging_account_id;
   if(answer)body.session={sdp_type:'answer',sdp:answer};
   try{
-    const response=await fetch('https://graph.facebook.com/v27.0/'+row.business_phone_id+'/calls',{
-      method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),
+    const response=await require('../config/utils/ssrfGuard').safeFetch('https://graph.facebook.com/v27.0/'+encodeURIComponent(row.business_phone_id)+'/calls',{
+      method:'POST',timeout:5000,
       headers:{Authorization:'Bearer '+env.WHATSAPP_META_TOKEN,'Content-Type':'application/json'},body:JSON.stringify(body)
     });
     const result=await response.json();

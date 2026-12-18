@@ -1,4 +1,4 @@
-const axios = require('axios');
+const axios = require('../config/utils/ssrfGuard');
 const db = require('../config/middleware/database');
 const wallet = require('./walletLedgerService');
 const logger = require('../config/utils/logger');

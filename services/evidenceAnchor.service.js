@@ -1,5 +1,5 @@
 const logger = require('../config/utils/logger');
-const axios = require('axios');
+const axios = require('../config/utils/ssrfGuard');
 const db = require('../config/middleware/database');
 
 exports.anchorEvidence = async (disputeId, merkleRoot) => {

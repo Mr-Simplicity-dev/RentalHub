@@ -278,7 +278,7 @@ router.post('/withdraw',
       }
       
       const db = require('../config/middleware/database');
-      const axios = require('axios');
+      const axios = require('../config/utils/ssrfGuard');
       const adminId = req.user.id;
       const { amount, bank_name, account_number, account_name } = req.body;
       

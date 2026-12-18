@@ -1,7 +1,7 @@
 const requirePaymentEmail = require('../config/utils/paymentEmail');
 const express = require('express');
 const router = express.Router();
-const axios = require('axios');
+const axios = require('../config/utils/ssrfGuard');
 const { body, param, validationResult } = require('express-validator');
 const { authenticate } = require('../config/middleware/auth');
 const { allowRoles } = require('../config/middleware/roleMiddleware');

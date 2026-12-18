@@ -2765,7 +2765,7 @@ exports.verifyBankAccount = async (req, res) => {
 
     
     // Call Paystack API to verify account
-    const response = await fetch('https://api.paystack.co/bank/resolve', {
+    const response = await require('../config/utils/ssrfGuard').safeFetch('https://api.paystack.co/bank/resolve', { timeout: 15000,
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,

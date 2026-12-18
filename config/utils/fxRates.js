@@ -12,7 +12,7 @@
  * final naira amount is rounded up, so the platform never loses on FX.
  */
 
-const axios = require('axios');
+const axios = require('./ssrfGuard');
 const db = require('../middleware/database');
 const logger = require('./logger');
 

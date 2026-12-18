@@ -1,6 +1,6 @@
 const requirePaymentEmail = require('../config/utils/paymentEmail');
 const bcrypt = require('bcryptjs');
-const axios = require('axios');
+const axios = require('../config/utils/ssrfGuard');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { validationResult } = require('express-validator');

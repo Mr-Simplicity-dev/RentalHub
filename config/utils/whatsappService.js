@@ -1,4 +1,4 @@
-const axios = require('axios');
+const axios = require('./ssrfGuard');
 
 const graphVersion = () => /^v\d+\.\d+$/.test(process.env.WHATSAPP_GRAPH_API_VERSION || '') ? process.env.WHATSAPP_GRAPH_API_VERSION : 'v20.0';
 

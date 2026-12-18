@@ -1,4 +1,4 @@
-const axios = require('axios');
+const axios = require('./ssrfGuard');
 
 const SERP_API_URL = 'https://serpapi.com/search.json';
 

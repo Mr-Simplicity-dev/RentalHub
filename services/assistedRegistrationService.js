@@ -1,7 +1,7 @@
 const db = require('../config/middleware/database');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
-const axios = require('axios');
+const axios = require('../config/utils/ssrfGuard');
 const {
   getFeatureFlagsMap
 } = require('../config/middleware/featureFlags');

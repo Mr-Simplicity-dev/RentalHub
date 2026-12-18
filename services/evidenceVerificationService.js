@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const requirePaymentEmail = require('../config/utils/paymentEmail');
-const axios = require('axios');
+const axios = require('../config/utils/ssrfGuard');
 const db = require('../config/middleware/database');
 const { getFrontendUrl } = require('../config/utils/frontendUrl');
 const { buildReference } = require('../config/utils/referenceGenerator');

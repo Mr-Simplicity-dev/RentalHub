@@ -3,7 +3,7 @@ const express = require('express'),
   crypto = require('crypto'),
   path = require('path'),
   fs = require('fs'),
-  axios = require('axios');
+  axios = require('../config/utils/ssrfGuard');
 const router = express.Router(),
   db = require('../config/middleware/database');
 const {

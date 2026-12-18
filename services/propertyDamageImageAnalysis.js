@@ -1,4 +1,4 @@
-const axios = require('axios');
+const axios = require('../config/utils/ssrfGuard');
 const logger = require('../config/utils/logger');
 
 const DEFAULT_MODEL = 'claude-sonnet-5-5';

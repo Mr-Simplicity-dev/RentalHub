@@ -1,6 +1,6 @@
 const {interval:setInterval,timeout:setTimeout}=require('./backgroundJobRuntime');
 const db = require('../config/middleware/database'),
-  axios = require('axios');
+  axios = require('../config/utils/ssrfGuard');
 const {
   logAction
 } = require('../config/utils/auditLogger');

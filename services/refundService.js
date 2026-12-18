@@ -11,7 +11,7 @@
 // =====================================================
 
 const db = require('../config/middleware/database');
-const axios = require('axios');
+const axios = require('../config/utils/ssrfGuard');
 const crypto = require('crypto');
 const logger = require('../config/utils/logger');
 const { raiseSecurityAlert } = require('../config/utils/securityAlert');

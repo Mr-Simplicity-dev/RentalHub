@@ -1,4 +1,4 @@
-const axios = require('axios');
+const axios = require('../../config/utils/ssrfGuard');
 const {
   parseDocument
 } = require('htmlparser2');

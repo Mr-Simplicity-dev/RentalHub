@@ -1,4 +1,4 @@
-const axios = require('axios');
+const axios = require('../config/utils/ssrfGuard');
 const crypto = require('crypto');
 
 const PAYSTACK_BASE_URL = 'https://api.paystack.co';
