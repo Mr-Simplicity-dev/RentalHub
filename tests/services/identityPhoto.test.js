@@ -172,7 +172,7 @@ async function fixture(options = {}) {
       }
     },
     __dirname: path.dirname(require.resolve('../../services/identityPhotoService')),
-    require: name => name === './localFaceService' ? local : name === 'fs' && options.legalImages ? {...fs,promises:{...fs.promises,readFile:async filename=>String(filename).includes('passport_5_')?image:await sharp({create:{width:500,height:500,channels:3,background:'#abcdef'}}).jpeg().toBuffer()}} : name === 'axios' ? axios : name === '../config/middleware/database' ? db : name === '../config/utils/ninEncryption' ? {
+    require: name => name === './localFaceService' ? local : name === 'fs' && options.legalImages ? {...fs,promises:{...fs.promises,readFile:async filename=>String(filename).includes('passport_5_')?image:await sharp({create:{width:500,height:500,channels:3,background:'#abcdef'}}).jpeg().toBuffer()}} : name === 'axios' || name === '../config/utils/ssrfGuard' ? axios : name === '../config/middleware/database' ? db : name === '../config/utils/ninEncryption' ? {
       encryptNIN: v => v,
       decryptNIN: v => v === 'encrypted-template' ? JSON.stringify(vector) : v === 'encrypted-nin' ? '12345678901' : 'data:image/jpeg;base64,' + image.toString('base64')
     } : name === '../config/utils/notificationService' ? {
