@@ -137,7 +137,7 @@ const Terms = () => {
         t('terms.acceptable_use.1', 'Do not break the law, infringe rights, facilitate fraud, money laundering, unsafe housing or prohibited discrimination.'),
         t('terms.acceptable_use.2', 'Do not bypass platform fees, payment safeguards, verification, access controls, rate limits, app signing, or a suspension.'),
         t('terms.acceptable_use.3', 'Do not scrape, reverse engineer, probe, overload, automate abusive requests, introduce malicious code, or test security without written authorisation.'),
-        t('terms.acceptable_use.4', 'Do not sell accounts, falsify reviews, impersonate RentalHub personnel, or use another person’s identity, bank account, documents or content without authority.'),
+        t('terms.acceptable_use.4', 'Do not sell accounts, falsify reviews, impersonate Amana RentalHub personnel, or use another person’s identity, bank account, documents or content without authority.'),
         t('terms.acceptable_use.5', 'Do not upload unlawful, deceptive, defamatory, obscene, dangerous or rights-infringing material.'),
       ],
     },
@@ -241,7 +241,7 @@ const Terms = () => {
             <p className="mt-6 text-xs font-black uppercase tracking-[0.25em] text-amber-300">{t('terms.hero_tagline', 'Clear rules. Fair treatment.')}</p>
             <h1 className="mt-4 text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl">{t('terms.title', 'Terms of Service')}</h1>
             <p className="mx-auto mt-5 max-w-3xl text-base leading-7 text-slate-200 sm:text-lg">
-              {t('terms.hero_sub', 'The agreement governing RentalHub’s property, verification, payment, booking, professional, website and mobile-app services.')}
+              {t('terms.hero_sub', 'The agreement governing Amana RentalHub’s property, verification, payment, booking, professional, website and mobile-app services.')}
             </p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3 text-sm">
               <span className="rounded-full border border-white/20 bg-white/10 px-4 py-2 font-semibold">{t('terms.effective', 'Effective {date}', { date: LAST_UPDATED })}</span>
@@ -350,7 +350,7 @@ const Terms = () => {
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-300 text-slate-950"><FaEnvelope /></div>
                   <div>
                     <h2 className="text-xl font-black">{t('terms.contact_heading', 'Need help understanding a transaction?')}</h2>
-                    <p className="mt-2 text-sm leading-6 text-slate-300">{t('terms.contact_sub', 'Contact RentalHub before sending sensitive identifiers or making a payment outside an approved workflow.')}</p>
+                    <p className="mt-2 text-sm leading-6 text-slate-300">{t('terms.contact_sub', 'Contact Amana RentalHub before sending sensitive identifiers or making a payment outside an approved workflow.')}</p>
                     <div className="mt-4 flex flex-wrap gap-3 text-sm font-bold">
                       <a className="rounded-full bg-white px-4 py-2 text-slate-950" href="mailto:support@rentalhub.com.ng">support@rentalhub.com.ng</a>
                       <a className="rounded-full border border-white/20 px-4 py-2" href="tel:+2348030601238">+234 803 060 1238</a>

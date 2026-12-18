@@ -275,7 +275,7 @@ exports.sendWelcomeEmail = async (email, fullName, userType) => {
   try {
     await sendEmail({
       to: email,
-      subject: 'Welcome to Rental Hub NG',
+      subject: 'Welcome to Amana RentalHub NG',
       html: `
         <div style="font-family: sans-serif; line-height: 1.6;">
           <h2>Welcome ${esc(fullName)}!</h2>
@@ -299,11 +299,11 @@ exports.sendLawyerInviteEmail = async ({
   try {
     await sendEmail({
       to: email,
-      subject: 'Lawyer Invitation - Rental Hub NG',
+      subject: 'Lawyer Invitation - Amana RentalHub NG',
       html: `
         <div style="font-family: sans-serif; line-height: 1.6;">
           <h2>You have been invited as a lawyer</h2>
-          <p><strong>${clientName}</strong> (${clientRole}) invited you to represent them at Rental Hub NG, A Platform that connects landlords to tenants on property renting.</p>
+          <p><strong>${clientName}</strong> (${clientRole}) invited you to represent them at Amana RentalHub NG, A Platform that connects landlords to tenants on property renting.</p>
           <p>
             <a href="${inviteUrl}" style="background:#0284c7;color:#fff;padding:12px 18px;border-radius:6px;text-decoration:none;">
               Set Password & Activate Lawyer Access

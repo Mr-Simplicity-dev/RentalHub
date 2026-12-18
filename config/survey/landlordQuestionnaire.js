@@ -556,7 +556,7 @@ L.push(q('L9.5', 'L9', 'B', 'single', 'Which charging model would you consider m
   ['subscription', 'Monthly/annual landlord subscription'],
   ['promoted', 'Pay for promoted/featured listings'],
   ['ads', 'Advertising-supported/free'],
-  ['never', 'I would not pay RentalHub'],
+  ['never', 'I would not pay Amana RentalHub'],
   ['not_sure', 'Not sure'],
 ], { analysis: 'fee' }));
 
@@ -592,8 +592,8 @@ L.push(q('L10.2', 'L10', 'B', 'text', 'Tell us about the worst agent-related pro
 L.push(q('L10.3', 'L10', 'B', 'text', 'What currently wastes the most time or money when you are trying to rent out a property?', null, { analysis: 'open' }));
 L.push(q('L10.4', 'L10', 'B', 'text', 'What information about a prospective tenant would be genuinely useful — and what would be unnecessary or intrusive?', null, { analysis: 'open' }));
 L.push(q('L10.5', 'L10', 'B', 'text', 'What would make you choose an online platform over your present agent/referral method?', null, { analysis: 'open' }));
-L.push(q('L10.6', 'L10', 'B', 'text', 'What should RentalHub NEVER do to landlords or tenants?', null, { analysis: 'open' }));
+L.push(q('L10.6', 'L10', 'B', 'text', 'What should Amana RentalHub NEVER do to landlords or tenants?', null, { analysis: 'open' }));
 L.push(q('L10.7', 'L10', 'B', 'text', 'If you could change one thing about the Nigerian rental market, what would it be?', null, { analysis: 'open' }));
-L.push(q('L10.8', 'L10', 'B', 'text', 'Any other comment you want the RentalHub team to hear?', null, { analysis: 'open' }));
+L.push(q('L10.8', 'L10', 'B', 'text', 'Any other comment you want the Amana RentalHub team to hear?', null, { analysis: 'open' }));
 
 module.exports = { type: 'landlord', sections: ['L0', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'], questions: L };

@@ -1192,7 +1192,7 @@ function SuperAdminDashboardContent() {
 
         <DashboardKit
           title={heroTitle}
-          subtitle="Manage the entire RentalHub ecosystem from one powerful dashboard."
+          subtitle="Manage the entire Amana RentalHub ecosystem from one powerful dashboard."
           scope="National Admin Control Center"
           activeValue={tab}
           heroStats={heroStats}

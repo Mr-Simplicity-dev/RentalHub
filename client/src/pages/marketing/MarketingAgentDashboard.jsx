@@ -123,8 +123,8 @@ const MarketingAgentDashboard = () => {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'Join RentalHub Nigeria',
-          text: `Register on RentalHub with my agent referral code ${invite.referral_code || ''}`,
+          title: 'Join Amana RentalHub Nigeria',
+          text: `Register on Amana RentalHub with my agent referral code ${invite.referral_code || ''}`,
           url: invite.invite_url,
         });
         return;

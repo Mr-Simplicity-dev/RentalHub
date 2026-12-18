@@ -607,7 +607,7 @@ T.push(q('T8.6', 'T8', 'B', 'single', 'Which charging model would you find most 
   ['percentage', 'Percentage of completed transaction'],
   ['subscription', 'Subscription'],
   ['ads', 'Advertising-supported/free'],
-  ['never', 'I would not pay RentalHub'],
+  ['never', 'I would not pay Amana RentalHub'],
   ['not_sure', 'Not sure'],
 ], { analysis: 'fee' }));
 
@@ -629,11 +629,11 @@ T.push(q('T8.8', 'T8', 'B', 'single', 'Would you pay for a clearly disclosed ver
   ['depends', 'Depends on amount'],
 ], { analysis: 'fee' }));
 
-T.push(q('T8.9', 'T8', 'B', 'single', 'How likely are you to recommend RentalHub to another renter IF it consistently solved the problems you rated most important? (0 = not at all likely; 10 = extremely likely)', SCALE_0_10, {
+T.push(q('T8.9', 'T8', 'B', 'single', 'How likely are you to recommend Amana RentalHub to another renter IF it consistently solved the problems you rated most important? (0 = not at all likely; 10 = extremely likely)', SCALE_0_10, {
   analysis: 'nps',
 }));
 
-T.push(q('T8.10', 'T8', 'B', 'text', 'What single failure would make you stop trusting RentalHub immediately?', null, { analysis: 'open' }));
+T.push(q('T8.10', 'T8', 'B', 'text', 'What single failure would make you stop trusting Amana RentalHub immediately?', null, { analysis: 'open' }));
 
 // ── T9 Open-ended ─────────────────────────────────────────────────────────
 T.push(q('T9.1', 'T9', 'B', 'text', 'Tell us about the worst rental-search experience you have had in Nigeria.', null, { analysis: 'open' }));

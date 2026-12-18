@@ -107,7 +107,7 @@ const Privacy = () => {
       source: t('privacy.data.account.source', 'You, an authorised inviter or referrer, and account administrators.'),
       use: t('privacy.data.account.use', 'Create and secure your account, authenticate you, personalise the service, connect the correct role and jurisdiction, communicate with you, provide customer support and—where permitted—send campaigns or offers. Some account and lead flows synchronise email/phone details to campaign lists.'),
       basis: t('privacy.data.account.basis', 'Contract and steps requested before a contract; legitimate interests in account security and service administration; consent where required.'),
-      share: t('privacy.data.account.share', 'Authorised RentalHub personnel and service providers that support authentication, communications and hosting.'),
+      share: t('privacy.data.account.share', 'Authorised Amana RentalHub personnel and service providers that support authentication, communications and hosting.'),
       retention: t('privacy.data.account.retention', 'While the account is active, then deleted, redacted or anonymised following a valid deletion request, except for records that must remain for legal, transaction, fraud, audit or dispute purposes.'),
     },
     {
@@ -174,7 +174,7 @@ const Privacy = () => {
       title: t('privacy.data.device.title', 'Device, usage, diagnostics and notifications'),
       icon: FaMobileAlt,
       collect: t('privacy.data.device.collect', 'IP address, browser/user agent, device platform, app version, route or screen, session identifier, push token, optional device identifier, notification preferences, security/audit events, analytics events, crash message, stack trace and diagnostic metadata.'),
-      source: t('privacy.data.device.source', 'Your browser or device, the RentalHub apps and configured analytics, crash-reporting and notification services.'),
+      source: t('privacy.data.device.source', 'Your browser or device, the Amana RentalHub apps and configured analytics, crash-reporting and notification services.'),
       use: t('privacy.data.device.use', 'Keep sessions working, deliver requested notifications, detect abuse, diagnose crashes, monitor reliability, measure feature use, protect accounts and improve performance.'),
       basis: t('privacy.data.device.basis', 'Contract for essential service operation; legitimate interests in security, reliability and product improvement; consent where required for non-essential analytics or notifications.'),
       share: t('privacy.data.device.share', 'Expo for push delivery, Google Analytics when configured, hosting/monitoring providers and authorised technical personnel.'),
@@ -197,11 +197,11 @@ const Privacy = () => {
     },
     {
       name: t('privacy.recipients.comms.title', 'Communications and web services'),
-      detail: t('privacy.recipients.comms.detail', 'Configured email/SMTP or Resend services, Termii for SMS, Twilio for voice calls, Meta WhatsApp services, Google Maps and Google Analytics may process the information required to provide their feature. Support chat is provided in-house by RentalHub and stored in RentalHub’s own systems.'),
+      detail: t('privacy.recipients.comms.detail', 'Configured email/SMTP or Resend services, Termii for SMS, Twilio for voice calls, Meta WhatsApp services, Google Maps and Google Analytics may process the information required to provide their feature. Support chat is provided in-house by Amana RentalHub and stored in Amana RentalHub’s own systems.'),
     },
     {
       name: t('privacy.recipients.ai.title', 'AI-assisted condition analysis'),
-      detail: t('privacy.recipients.ai.detail', 'When the condition-analysis feature is used, the submitted condition photograph is sent to Anthropic’s Claude service for a non-binding analysis. RentalHub stores the resulting assessment with the condition workflow.'),
+      detail: t('privacy.recipients.ai.detail', 'When the condition-analysis feature is used, the submitted condition photograph is sent to Anthropic’s Claude service for a non-binding analysis. Amana RentalHub stores the resulting assessment with the condition workflow.'),
     },
     {
       name: t('privacy.recipients.authorities.title', 'Professional and public authorities'),
@@ -221,7 +221,7 @@ const Privacy = () => {
     t('privacy.rights.5', 'Withdraw consent at any time, without affecting processing already lawfully completed.'),
     t('privacy.rights.6', 'Request a portable copy of eligible data in a commonly used format.'),
     t('privacy.rights.7', 'Ask for human review of a significant decision made solely by automated means and explain your concerns.'),
-    t('privacy.rights.8', 'Complain to RentalHub and, if unresolved, to the Nigeria Data Protection Commission.'),
+    t('privacy.rights.8', 'Complain to Amana RentalHub and, if unresolved, to the Nigeria Data Protection Commission.'),
   ];
 
   useEffect(() => {
@@ -319,7 +319,7 @@ const Privacy = () => {
             <div className="flex items-start gap-3">
               <FaExclamationTriangle className="mt-1 shrink-0 text-amber-600" aria-hidden="true" />
               <p>
-                {t('privacy.language_notice', 'This policy is currently published in English. It applies to the RentalHub website, mobile applications, support channels and services that link to it. A third-party website or app you open from RentalHub has its own privacy terms.')}
+                {t('privacy.language_notice', 'This policy is currently published in English. It applies to the Amana RentalHub website, mobile applications, support channels and services that link to it. A third-party website or app you open from Amana RentalHub has its own privacy terms.')}
               </p>
             </div>
           </div>
@@ -351,7 +351,7 @@ const Privacy = () => {
             <div className="privacy-policy-stack min-w-0 space-y-7">
               <PolicySection id="scope" eyebrow="01 · Controller" title={t('privacy.scope.title', 'Who we are and what this policy covers')} icon={FaShieldAlt}>
                 <p>
-                  {t('privacy.scope.1', 'Amana RentalHub NG (“RentalHub”, “we”, “us” or “our”) operates rentalhub.com.ng and the Mobile Applications from Nigeria. RentalHub is the controller of personal data it decides how and why to process. Where a landlord, agent, lawyer, employer, service provider or other user independently decides how to use information they receive, that person may also have their own responsibilities under data-protection law.')}
+                  {t('privacy.scope.1', 'Amana RentalHub NG (“Amana RentalHub”, “we”, “us” or “our”) operates rentalhub.com.ng and the Mobile Applications from Nigeria. Amana RentalHub is the controller of personal data it decides how and why to process. Where a landlord, agent, lawyer, employer, service provider or other user independently decides how to use information they receive, that person may also have their own responsibilities under data-protection law.')}
                 </p>
                 <div className="mt-5 grid gap-3 sm:grid-cols-3">
                   <a href="mailto:support@rentalhub.com.ng" className="rounded-xl bg-slate-50 p-4 transition hover:bg-primary-50">
@@ -375,7 +375,7 @@ const Privacy = () => {
                     t('privacy.summary_section.1', 'We use personal data to provide property, rental, professional, support, recruitment, booking, payment and safety features—not simply because we have collected it.'),
                     t('privacy.summary_section.2', 'Some features cannot work without required data. Optional permissions, marketing and certain sensitive processing depend on your choice or another lawful basis explained at the point of collection.'),
                     t('privacy.summary_section.3', 'We disclose data to authorised participants and processors only when their role or the law requires it. Access is role- and workflow-based.'),
-                    t('privacy.summary_section.4', 'The mobile biometric prompt unlocks a saved session through your phone’s operating system; RentalHub does not receive your fingerprint or Face ID template.'),
+                    t('privacy.summary_section.4', 'The mobile biometric prompt unlocks a saved session through your phone’s operating system; Amana RentalHub does not receive your fingerprint or Face ID template.'),
                     t('privacy.summary_section.5', 'You may exercise your rights through the available account controls or by contacting support. We may need to verify that the request is really yours.'),
                   ]}
                 />
@@ -383,7 +383,7 @@ const Privacy = () => {
 
               <PolicySection id="data-map" eyebrow="03 · Data map" title={t('privacy.data_map.title', 'What we collect, use, share and retain')} icon={FaDatabase}>
                 <p className="mb-6">
-                  {t('privacy.data_map.intro', 'The cards below are the detailed data map for the current RentalHub product. “Retention” describes the period or decision criteria used because one universal period would be inaccurate for very different records.')}
+                  {t('privacy.data_map.intro', 'The cards below are the detailed data map for the current Amana RentalHub product. “Retention” describes the period or decision criteria used because one universal period would be inaccurate for very different records.')}
                 </p>
                 <div className="space-y-4">
                   {dataGroups.map(({ title, icon: Icon, collect, source, use, basis, share, retention }, index) => (
@@ -410,7 +410,7 @@ const Privacy = () => {
                 </div>
               </PolicySection>
 
-              <PolicySection id="sources" eyebrow="04 · Collection" title={t('privacy.sources.title', 'How information reaches RentalHub')} icon={FaDatabase}>
+              <PolicySection id="sources" eyebrow="04 · Collection" title={t('privacy.sources.title', 'How information reaches Amana RentalHub')} icon={FaDatabase}>
                 <div className="grid gap-5 sm:grid-cols-2">
                   {[
                     [t('privacy.sources.direct.title', 'Directly from you'), t('privacy.sources.direct.detail', 'When you register, verify identity, create a listing, apply, book, pay, message, upload a file, contact support, apply for a role, change settings or exercise a right.')],
@@ -438,7 +438,7 @@ const Privacy = () => {
                     {t('privacy.bases.legal.body', 'To keep required financial and audit records, respond to lawful authorities, manage legal claims and meet identity, fraud, court, regulatory or data-protection duties that apply to a transaction.')}
                   </Detail>
                   <Detail label={t('privacy.bases.legitimate', 'Legitimate interests')}>
-                    {t('privacy.bases.legitimate.body', 'To secure accounts, prevent fraud and abuse, improve reliability, administer the marketplace, investigate complaints, reconcile transactions and protect RentalHub and its users. We must balance those interests against your rights and reasonable expectations.')}
+                    {t('privacy.bases.legitimate.body', 'To secure accounts, prevent fraud and abuse, improve reliability, administer the marketplace, investigate complaints, reconcile transactions and protect Amana RentalHub and its users. We must balance those interests against your rights and reasonable expectations.')}
                   </Detail>
                   <Detail label={t('privacy.bases.consent', 'Consent')}>
                     {t('privacy.bases.consent.body', 'For optional device permissions, direct marketing, public profile/photo choices, sensitive identity or liveness processing and non-essential tracking where consent is legally required. You may withdraw consent, but that does not invalidate processing already completed lawfully.')}
@@ -477,23 +477,23 @@ const Privacy = () => {
                   <div>
                     <h3 className="text-lg font-extrabold text-slate-950">{t('privacy.identity.verification.title', 'Identity verification and face/liveness checks')}</h3>
                     <p className="mt-2">
-                      {t('privacy.identity.verification.body', 'Current Prembly validation sends NIN, name and date of birth for a Nigerian identity check, or passport number, name, nationality and date of birth for a passport check. RentalHub may separately collect an identity/passport photograph. If a face/liveness feature is enabled and presented to you, the notice at that step will explain any face image sent for liveness processing. Within RentalHub, NIN values are protected using authenticated encryption and a separate one-way lookup hash used to detect duplicates. A verification result can be used to approve, reject, revalidate or investigate an account, subject to the rights below.')}
+                      {t('privacy.identity.verification.body', 'Current Prembly validation sends NIN, name and date of birth for a Nigerian identity check, or passport number, name, nationality and date of birth for a passport check. Amana RentalHub may separately collect an identity/passport photograph. If a face/liveness feature is enabled and presented to you, the notice at that step will explain any face image sent for liveness processing. Within Amana RentalHub, NIN values are protected using authenticated encryption and a separate one-way lookup hash used to detect duplicates. A verification result can be used to approve, reject, revalidate or investigate an account, subject to the rights below.')}
                     </p>
                     <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-950">
                       <strong>{t('privacy.identity.app_access.title', 'Property-application access:')}</strong>{' '}
-                      {t('privacy.identity.app_access.body', 'the relevant landlord can review the applicant’s name, permitted contact and application details, nationality where relevant, identity-document type and verification status. RentalHub does not include the stored NIN or passport number in the landlord’s application response.')}
+                      {t('privacy.identity.app_access.body', 'the relevant landlord can review the applicant’s name, permitted contact and application details, nationality where relevant, identity-document type and verification status. Amana RentalHub does not include the stored NIN or passport number in the landlord’s application response.')}
                     </div>
                   </div>
                   <div>
                     <h3 className="text-lg font-extrabold text-slate-950">{t('privacy.identity.phone_biometrics.title', 'Phone biometrics')}</h3>
                     <p className="mt-2">
-                      {t('privacy.identity.phone_biometrics.body', 'Fingerprint or Face ID sign-in is different from identity liveness. The mobile app asks Android or iOS to confirm a biometric match before unlocking a locally saved session. RentalHub does not receive or store the fingerprint/Face ID template; your operating system manages it. The app also keeps session and account information in device application storage, using device-protected credential storage for supported secrets. Protect your phone with a screen lock and sign out on a shared device.')}
+                      {t('privacy.identity.phone_biometrics.body', 'Fingerprint or Face ID sign-in is different from identity liveness. The mobile app asks Android or iOS to confirm a biometric match before unlocking a locally saved session. Amana RentalHub does not receive or store the fingerprint/Face ID template; your operating system manages it. The app also keeps session and account information in device application storage, using device-protected credential storage for supported secrets. Protect your phone with a screen lock and sign out on a shared device.')}
                     </p>
                   </div>
                   <div>
                     <h3 className="text-lg font-extrabold text-slate-950">{t('privacy.identity.paystack.title', 'Paystack checkout and bank details')}</h3>
                     <p className="mt-2">
-                      {t('privacy.identity.paystack.body', 'Card, bank or USSD checkout is handled through Paystack. RentalHub’s application does not collect or store your full card number or CVV. We do store transaction references, amount, status, purpose and related records needed to provide and reconcile the purchase. For a refund, withdrawal, settlement or payout, RentalHub may store the bank name/code, account number and resolved account name and send them to Paystack or a participating bank.')}
+                      {t('privacy.identity.paystack.body', 'Card, bank or USSD checkout is handled through Paystack. Amana RentalHub’s application does not collect or store your full card number or CVV. We do store transaction references, amount, status, purpose and related records needed to provide and reconcile the purchase. For a refund, withdrawal, settlement or payout, Amana RentalHub may store the bank name/code, account number and resolved account name and send them to Paystack or a participating bank.')}
                     </p>
                   </div>
                 </div>
@@ -501,11 +501,11 @@ const Privacy = () => {
 
               <PolicySection id="cookies" eyebrow="08 · Web and device storage" title={t('privacy.cookies.title', 'Cookies, analytics, chat and permissions')} icon={FaCookieBite}>
                 <p>
-                  {t('privacy.cookies.1', 'RentalHub uses essential browser cookies and local/device storage to keep you signed in, prevent cross-site request forgery, remember preferences and operate app sessions. Production authentication cookies are configured with HttpOnly, Secure and SameSite protections; the separate CSRF cookie must be readable by the web app to submit its protection token. Their default lifetime is seven days, although logout, expiry or security actions can end a session earlier.')}
+                  {t('privacy.cookies.1', 'Amana RentalHub uses essential browser cookies and local/device storage to keep you signed in, prevent cross-site request forgery, remember preferences and operate app sessions. Production authentication cookies are configured with HttpOnly, Secure and SameSite protections; the separate CSRF cookie must be readable by the web app to submit its protection token. Their default lifetime is seven days, although logout, expiry or security actions can end a session earlier.')}
                 </p>
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
                   <Detail label={t('privacy.cookies.analytics.title', 'Analytics')}>
-                    {t('privacy.cookies.analytics.body', 'When a Google Analytics identifier is configured, the website sends usage and device/browser events to Google to understand traffic and feature use. Mobile diagnostics and analytics can send app version, platform, session/screen, event and crash information to RentalHub’s API.')}
+                    {t('privacy.cookies.analytics.body', 'When a Google Analytics identifier is configured, the website sends usage and device/browser events to Google to understand traffic and feature use. Mobile diagnostics and analytics can send app version, platform, session/screen, event and crash information to Amana RentalHub’s API.')}
                   </Detail>
                   <Detail label={t('privacy.cookies.chat.title', 'Live chat')}>
                     {t('privacy.cookies.chat.body', 'The Home page can load HubSpot Conversations to provide live chat. HubSpot may set its own cookies or receive browser and chat information under its own privacy terms.')}
@@ -518,16 +518,16 @@ const Privacy = () => {
                   </Detail>
                 </div>
                 <p className="mt-5">
-                  {t('privacy.cookies.note', 'You can block or delete browser cookies through browser controls and manage mobile permissions in your device settings. Blocking essential storage can prevent login or other core functions. Where law requires a choice before non-essential tracking, RentalHub must obtain that choice at the relevant collection point.')}
+                  {t('privacy.cookies.note', 'You can block or delete browser cookies through browser controls and manage mobile permissions in your device settings. Blocking essential storage can prevent login or other core functions. Where law requires a choice before non-essential tracking, Amana RentalHub must obtain that choice at the relevant collection point.')}
                 </p>
               </PolicySection>
 
               <PolicySection id="storage-transfers" eyebrow="09 · Location of processing" title={t('privacy.storage.title', 'Storage and international transfers')} icon={FaGlobeAfrica}>
                 <p>
-                  {t('privacy.storage.1', 'RentalHub data is held in the application database, authenticated server file storage, configured cloud media storage and the systems of the processors identified above. Some mobile session, preference and cached information is also stored on your device. Data is not necessarily kept in one country.')}
+                  {t('privacy.storage.1', 'Amana RentalHub data is held in the application database, authenticated server file storage, configured cloud media storage and the systems of the processors identified above. Some mobile session, preference and cached information is also stored on your device. Data is not necessarily kept in one country.')}
                 </p>
                 <p className="mt-4">
-                  {t('privacy.storage.2', 'Paystack, Prembly, Cloudinary, Expo, Google, HubSpot, Meta and communications or hosting providers may operate infrastructure or support teams in more than one country. Before making a restricted international transfer, RentalHub must use a transfer permitted by applicable law—for example an adequacy decision, approved contractual safeguards, another authorised mechanism, or a specific exception—and assess the protection available at the destination. Contact us for information about the safeguard relevant to your data.')}
+                  {t('privacy.storage.2', 'Paystack, Prembly, Cloudinary, Expo, Google, HubSpot, Meta and communications or hosting providers may operate infrastructure or support teams in more than one country. Before making a restricted international transfer, Amana RentalHub must use a transfer permitted by applicable law—for example an adequacy decision, approved contractual safeguards, another authorised mechanism, or a specific exception—and assess the protection available at the destination. Contact us for information about the safeguard relevant to your data.')}
                 </p>
               </PolicySection>
 
@@ -556,7 +556,7 @@ const Privacy = () => {
 
               <PolicySection id="security" eyebrow="11 · Safeguards" title={t('privacy.security.title', 'How we protect personal data')} icon={FaLock}>
                 <p>
-                  {t('privacy.security.intro', 'RentalHub applies technical and organisational safeguards appropriate to the data and risk. The current application includes:')}
+                  {t('privacy.security.intro', 'Amana RentalHub applies technical and organisational safeguards appropriate to the data and risk. The current application includes:')}
                 </p>
                 <div className="mt-5">
                   <CheckList
@@ -577,7 +577,7 @@ const Privacy = () => {
 
               <PolicySection id="automated-tools" eyebrow="12 · Fairness" title={t('privacy.automated.title', 'Automated checks, rankings and recommendations')} icon={FaBalanceScale}>
                 <p>
-                  {t('privacy.automated.1', 'RentalHub may use rules, scores or automated services to assist identity/liveness verification, duplicate detection, fraud and risk alerts, location or property recommendations, candidate filtering, condition or evidence analysis, and prioritisation of administrative work. These tools can use account, transaction, location, behaviour, verification or case information relevant to the task.')}
+                  {t('privacy.automated.1', 'Amana RentalHub may use rules, scores or automated services to assist identity/liveness verification, duplicate detection, fraud and risk alerts, location or property recommendations, candidate filtering, condition or evidence analysis, and prioritisation of administrative work. These tools can use account, transaction, location, behaviour, verification or case information relevant to the task.')}
                 </p>
                 <p className="mt-4">
                   {t('privacy.automated.2', 'Automated output is a signal, not permission to ignore fairness or accuracy. Where a decision is made solely by automated processing and has a legal or similarly significant effect, you may ask for meaningful information about the logic involved, express your view, contest the outcome and request human review, subject to applicable law.')}
@@ -599,7 +599,7 @@ const Privacy = () => {
 
               <PolicySection id="children" eyebrow="14 · Age" title={t('privacy.children.title', 'Children’s privacy')} icon={FaUsers}>
                 <p>
-                  {t('privacy.children.body', 'RentalHub’s property, payment and professional services are designed for adults who can enter binding transactions. The current registration code does not provide a comprehensive age-verification gate. A parent or guardian who believes a child under 18 supplied personal data without appropriate authority should contact us so we can investigate, restrict the account and delete data where the law permits.')}
+                  {t('privacy.children.body', 'Amana RentalHub’s property, payment and professional services are designed for adults who can enter binding transactions. The current registration code does not provide a comprehensive age-verification gate. A parent or guardian who believes a child under 18 supplied personal data without appropriate authority should contact us so we can investigate, restrict the account and delete data where the law permits.')}
                 </p>
               </PolicySection>
 
@@ -609,9 +609,9 @@ const Privacy = () => {
                 </p>
               </PolicySection>
 
-              <PolicySection id="contact" eyebrow="16 · Help and complaints" title={t('privacy.contact.title', 'Contact RentalHub or the regulator')} icon={FaEnvelope}>
+              <PolicySection id="contact" eyebrow="16 · Help and complaints" title={t('privacy.contact.title', 'Contact Amana RentalHub or the regulator')} icon={FaEnvelope}>
                 <p>
-                  {t('privacy.contact.intro', 'Start with RentalHub so we can investigate and respond. Include enough information to locate your account or transaction, but avoid sending sensitive identifiers in an unsecured message.')}
+                  {t('privacy.contact.intro', 'Start with Amana RentalHub so we can investigate and respond. Include enough information to locate your account or transaction, but avoid sending sensitive identifiers in an unsecured message.')}
                 </p>
                 <div className="mt-6 grid gap-4 sm:grid-cols-2">
                   <a
@@ -619,7 +619,7 @@ const Privacy = () => {
                     className="group rounded-2xl border border-primary-100 bg-primary-50 p-5 transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-4 focus:ring-primary-200"
                   >
                     <FaEnvelope className="text-xl text-primary-700" aria-hidden="true" />
-                    <span className="mt-3 block text-xs font-bold uppercase tracking-wider text-primary-600">{t('privacy.contact.email', 'Email RentalHub')}</span>
+                    <span className="mt-3 block text-xs font-bold uppercase tracking-wider text-primary-600">{t('privacy.contact.email', 'Email Amana RentalHub')}</span>
                     <span className="mt-1 block break-all font-extrabold text-slate-950">support@rentalhub.com.ng</span>
                   </a>
                   <a
@@ -627,7 +627,7 @@ const Privacy = () => {
                     className="group rounded-2xl border border-primary-100 bg-primary-50 p-5 transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-4 focus:ring-primary-200"
                   >
                     <FaPhoneAlt className="text-xl text-primary-700" aria-hidden="true" />
-                    <span className="mt-3 block text-xs font-bold uppercase tracking-wider text-primary-600">{t('privacy.contact.call', 'Call RentalHub')}</span>
+                    <span className="mt-3 block text-xs font-bold uppercase tracking-wider text-primary-600">{t('privacy.contact.call', 'Call Amana RentalHub')}</span>
                     <span className="mt-1 block font-extrabold text-slate-950">+234 803 060 1238</span>
                   </a>
                 </div>

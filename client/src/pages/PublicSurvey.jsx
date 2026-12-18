@@ -515,7 +515,7 @@ const [surveyEnabled, setSurveyEnabled] = useState(null); // null = loading
   useEffect(() => {
     if (hasDraft && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       try {
-        new Notification(t('public_survey.notif_title', 'Finish your RentalHub survey'), {
+        new Notification(t('public_survey.notif_title', 'Finish your Amana RentalHub survey'), {
           body: t('public_survey.notif_body', 'You have an unfinished survey. Continue where you left off.'),
           icon: '/rentalhub-mark.svg',
         });
@@ -866,7 +866,7 @@ const [surveyEnabled, setSurveyEnabled] = useState(null); // null = loading
             {t('public_survey.title', 'Amana RentalHub NG Research Survey')}
           </h1>
           <p className="mt-2 text-sm text-gray-600">
-            {t('public_survey.subtitle', 'Help us understand how Nigerians find and pay for rental homes. Your answers are confidential. Authorised RentalHub staff can see the contact details you provide. Estimated time: 15–20 minutes.')}
+            {t('public_survey.subtitle', 'Help us understand how Nigerians find and pay for rental homes. Your answers are confidential. Authorised Amana RentalHub staff can see the contact details you provide. Estimated time: 15–20 minutes.')}
           </p>
 
           {hasDraft && (
@@ -933,7 +933,7 @@ const [surveyEnabled, setSurveyEnabled] = useState(null); // null = loading
           )}
 
           <p className="mt-6 text-xs text-gray-400">
-            {t('public_survey.privacy', 'Confidential and voluntary. Authorised RentalHub staff can see the contact details you provide.')}
+            {t('public_survey.privacy', 'Confidential and voluntary. Authorised Amana RentalHub staff can see the contact details you provide.')}
           </p>
         </div>
       </div>

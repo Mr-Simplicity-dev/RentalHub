@@ -65,7 +65,7 @@ test('featured homes come before the tour and preserve the request and resolved 
   });
   await mount();
   const featured = screen.getByRole('heading', { name: 'Featured homes' });
-  const tour = screen.getByRole('heading', { name: 'See how RentalHub works' });
+  const tour = screen.getByRole('heading', { name: 'See how Amana RentalHub works' });
   expect(featured.compareDocumentPosition(tour) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const hero = within(screen.getByRole('region', { name: 'Find your next home in Nigeria.' }));
   expect(hero.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([

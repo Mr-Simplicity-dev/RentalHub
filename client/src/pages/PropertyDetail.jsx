@@ -397,8 +397,8 @@ const PropertyDetail = () => {
       )}`
     : property.title;
   const propertySeoDescription = propertyLocation
-    ? `Browse verified details for ${property.title} in ${propertyLocation}. See rent, property features, photos, and in-platform enquiries on RentalHub.`
-    : `Browse verified details for ${property.title} on RentalHub.`;
+    ? `Browse verified details for ${property.title} in ${propertyLocation}. See rent, property features, photos, and in-platform enquiries on Amana RentalHub.`
+    : `Browse verified details for ${property.title} on Amana RentalHub.`;
   const propertyCanonical = `https://rentalhub.com.ng/properties/${property.id}`;
   const propertyShareImageRaw =
     property.photos?.[0] ||

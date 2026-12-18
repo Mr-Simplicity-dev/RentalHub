@@ -3178,7 +3178,7 @@ const LandlordPropertyFeeModal = ({
                 {title}
               </h2>
               <p className="mt-1 text-sm text-gray-600">
-                These charges keep your posted landlord properties active and maintained on RentalHub.
+                These charges keep your posted landlord properties active and maintained on Amana RentalHub.
               </p>
             </div>
           </div>
