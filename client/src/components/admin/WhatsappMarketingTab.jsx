@@ -728,7 +728,7 @@ const WhatsappMarketingTab = () => {
             value={stats.daily_quota?.sent_today ?? '—'}
             tone="warning"
             icon={<FaWhatsapp />}
-            hint={stats.daily_quota?.limit == null ? undefined : `RentalHub campaign cap: ${stats.daily_quota.limit} per day`}
+            hint={stats.daily_quota?.limit == null ? undefined : `Amana RentalHub campaign cap: ${stats.daily_quota.limit} per day`}
           />
         </StatGrid>
       ) : null}

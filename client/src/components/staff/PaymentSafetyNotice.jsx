@@ -3,7 +3,7 @@ import { FaExclamationTriangle } from 'react-icons/fa';
 
 export const PAYMENT_SAFETY_PARAGRAPHS = [
   'Verifying an Amana staff member does not automatically authorise that person to collect rent, deposits, service fees or other payments on behalf of Amana.',
-  "Always make payments through Amana's officially approved payment channels within the RentalHub platform.",
+  "Always make payments through Amana's officially approved payment channels within the Amana RentalHub platform.",
   "Never transfer money to a staff member's personal bank account or wallet based solely on their staff identity or verbal instructions.",
   'If anyone requests payment outside the official platform, stop and contact Amana through its official support channels.',
 ];

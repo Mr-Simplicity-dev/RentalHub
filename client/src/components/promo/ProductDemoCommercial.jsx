@@ -456,7 +456,7 @@ function AuthenticScreenView({ sceneId }) {
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-slate-900">Unlock Full Property Details</p>
               <p className="mt-1 text-xs leading-relaxed text-slate-700">
-                Use an eligible property unlock or active tenant subscription to see full property details and the inspection video. Keep conversations in RentalHub.
+                Use an eligible property unlock or active tenant subscription to see full property details and the inspection video. Keep conversations in Amana RentalHub.
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <span className="rounded-lg bg-[#071A3D] px-3 py-1.5 text-xs font-semibold text-white">

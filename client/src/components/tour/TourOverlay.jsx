@@ -857,7 +857,7 @@ const TourOverlay = ({
                         className="text-[11px] font-semibold uppercase tracking-[0.16em]"
                         style={{ color: BRAND.goldSoft }}
                       >
-                        {t('tour.ui.eyebrow', 'RentalHub guided tour')}
+                        {t('tour.ui.eyebrow', 'Amana RentalHub guided tour')}
                       </p>
                     </div>
                     <h2

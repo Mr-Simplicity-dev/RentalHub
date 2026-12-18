@@ -44,7 +44,7 @@ export const WORKFLOW_TOURS = {
         target: '[data-tour-id="messages-conversations-workflow"]',
         route: '/messages',
         title: 'Keep conversations in one place',
-        description: 'Select a conversation to review messages with landlords and the RentalHub team.',
+        description: 'Select a conversation to review messages with landlords and the Amana RentalHub team.',
         placement: 'right',
         advanceOn: 'click',
         actionHint: 'Open a conversation to continue automatically.',
@@ -183,7 +183,7 @@ export const WORKFLOW_TOURS = {
         target: '[data-tour-id="messages-compose-workflow"]',
         route: '/messages',
         title: 'Coordinate through messages',
-        description: 'Contact allowed participants and keep the operational record inside RentalHub.',
+        description: 'Contact allowed participants and keep the operational record inside Amana RentalHub.',
         placement: 'left',
       },
       {

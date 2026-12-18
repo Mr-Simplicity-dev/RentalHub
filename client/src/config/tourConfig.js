@@ -1,5 +1,5 @@
 /**
- * Tour Configuration for all RentalHub Dashboards
+ * Tour Configuration for all Amana RentalHub Dashboards
  * Each dashboard has its own tour steps with descriptions
  */
 

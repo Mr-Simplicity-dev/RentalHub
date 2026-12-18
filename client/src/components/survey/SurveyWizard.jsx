@@ -420,7 +420,7 @@ export default function SurveyWizard({
     return (
       <div className="mt-6 space-y-4">
         <div className="rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          {t('survey.agent_intro', 'You are conducting this survey as a RentalHub marketing agent. Your name and phone are recorded from your account — just tell us where this interview is happening.')}
+          {t('survey.agent_intro', 'You are conducting this survey as a Amana RentalHub marketing agent. Your name and phone are recorded from your account — just tell us where this interview is happening.')}
         </div>
         <label className="block text-sm">
           <span className="mb-1 block font-medium text-gray-700">
@@ -488,7 +488,7 @@ export default function SurveyWizard({
     return (
       <div className="mt-6 space-y-4">
         <div className="rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-3 text-sm text-indigo-800">
-          {t('survey.contact_intro', 'Confidential and voluntary. Authorised RentalHub staff can see the contact details you provide.')}
+          {t('survey.contact_intro', 'Confidential and voluntary. Authorised Amana RentalHub staff can see the contact details you provide.')}
         </div>
         <label className="block text-sm">
           <span className="mb-1 block font-medium text-gray-700">{t('survey.contact_name', 'Full name *')}</span>
@@ -903,7 +903,7 @@ export default function SurveyWizard({
 
       <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-[11px] text-gray-400">
         <FaShieldAlt className="text-gray-400" />
-        {t('survey.privacy_note', 'Confidential and voluntary. Authorised RentalHub staff can see the contact details you provide.')}
+        {t('survey.privacy_note', 'Confidential and voluntary. Authorised Amana RentalHub staff can see the contact details you provide.')}
       </p>
     </div>
   );

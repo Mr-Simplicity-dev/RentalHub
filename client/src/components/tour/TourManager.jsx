@@ -133,7 +133,7 @@ const TourManager = () => {
         onSkip={skipTour}
         onActionComplete={completeStepAction}
         onTargetUnavailable={reportStepAvailability}
-        dashboardTitle={t('tour.ui.dashboard_title', 'RentalHub dashboard')}
+        dashboardTitle={t('tour.ui.dashboard_title', 'Amana RentalHub dashboard')}
       />
     </>
   );

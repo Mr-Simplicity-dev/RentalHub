@@ -82,7 +82,7 @@ const EDITIONS = [
         startSec: 20,
         time: '0:20 – 0:30',
         title: 'Identity-Verified Enquiries & Unlock',
-        desc: 'Verified users can unlock eligible property details and keep conversations inside RentalHub.',
+        desc: 'Verified users can unlock eligible property details and keep conversations inside Amana RentalHub.',
       },
       {
         startSec: 30,

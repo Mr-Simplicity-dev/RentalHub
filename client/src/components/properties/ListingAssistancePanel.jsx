@@ -180,7 +180,7 @@ const ListingAssistancePanel = ({
     <section className="space-y-4 rounded-2xl border border-sky-200 bg-sky-50 p-5" aria-labelledby="listing-assistance-title">
       <div>
         <h2 id="listing-assistance-title" className="text-lg font-semibold text-sky-950">
-          Request RentalHub listing assistance
+          Request Amana RentalHub listing assistance
         </h2>
         <p className="mt-1 text-sm text-sky-800">
           Landlords who paid for agent access during sign-up will not be charged again. Other landlords must pay the current fee before their request is sent for assignment.

@@ -7,10 +7,10 @@ export default function CallSoundSettings({admin=false}){
  const load=()=>loadCallSounds().then(setData).catch(()=>setError('Could not load call sounds. Please try again.'));
  useEffect(()=>{alive.current=true;void load();return()=>{alive.current=false;stop();};},[]);
  const save=async(path,body)=>{setBusy(true);setError('');try{setData((await api.patch('/voice/call-sounds/'+path,body)).data.data);}catch{setError('Could not save call sounds. Please try again.');}finally{setBusy(false);}};
- const listen=async sound=>{stop();const version=generation.current;setError('');try{const player=await playCallSound(sound,false);if(!alive.current||version!==generation.current){player.stop();return;}preview.current=player;timer.current=setTimeout(stop,10000);}catch{setError('Your browser blocked sound. Allow sound for RentalHub and try again.');}};
+ const listen=async sound=>{stop();const version=generation.current;setError('');try{const player=await playCallSound(sound,false);if(!alive.current||version!==generation.current){player.stop();return;}preview.current=player;timer.current=setTimeout(stop,10000);}catch{setError('Your browser blocked sound. Allow sound for Amana RentalHub and try again.');}};
  return <section className='my-5 rounded-2xl border border-gray-200 bg-white p-5 text-gray-900' aria-label='Call sound settings'>
  <h2 className='text-xl font-semibold'>{admin?'Call Settings':'Call sounds'}</h2>
- <p className='mt-2 text-sm text-gray-600'>Choose how RentalHub alerts you to incoming calls. No religion information is collected.</p>
+ <p className='mt-2 text-sm text-gray-600'>Choose how Amana RentalHub alerts you to incoming calls. No religion information is collected.</p>
  {error&&<p role='alert' className='my-2 text-sm text-red-700'>{error}</p>}
  {!data?<button type='button' onClick={load} className='mt-3 rounded-lg border p-3'>Load call settings</button>:<>
  {admin&&<fieldset disabled={busy} className='my-4 space-y-3'><legend className='font-semibold'>Platform controls</legend>{Object.entries({enabled:'Allow incoming call sounds',greetingEnabled:'Allow optional spoken greeting',ringbackEnabled:'Allow ringing sound for callers'}).map(([key,label])=><label key={key} className='flex items-center gap-3'><input type='checkbox' checked={data.policy[key]} onChange={e=>save('admin',{policy:{[key]:e.target.checked}})}/>{label}</label>)}</fieldset>}

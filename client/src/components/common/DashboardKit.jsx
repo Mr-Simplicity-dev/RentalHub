@@ -35,7 +35,7 @@ import {
  *   recent-activity list beside the chart; hidden when items empty.
  * dateLine: string override, or false to hide; default is today's date.
  * Only the overview/status area is navy. Everything below it keeps the
- * original existing RentalHub colours/design: mint card, blue actions,
+ * original existing Amana RentalHub colours/design: mint card, blue actions,
  * green GO/accent, gold alert, navy text. No purple, no letter circles.
  *
  * actions / services: [{ label, to | onClick | scrollTo, icon?, value?,

@@ -54,7 +54,7 @@
 
   <text x="420" y="194" font-family="'AmanaScript', 'Segoe Script', 'Brush Script MT', cursive" font-size="58" font-weight="400" fill="#a12a40" letter-spacing="0.5" filter="url(#textGlow)">Amana</text>
 
-  <text x="420" y="270" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="76" font-weight="800" fill="#ffffff" letter-spacing="-1.5" filter="url(#textGlow)">RentalHub</text>
+  <text x="420" y="270" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="76" font-weight="800" fill="#ffffff" letter-spacing="-1.5" filter="url(#textGlow)">Amana RentalHub</text>
   <text x="800" y="270" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="76" font-weight="300" fill="#facc15" letter-spacing="-1.5" filter="url(#textGlow)">&#160;NG</text>
 
   <rect x="420" y="294" width="64" height="4" rx="2" fill="#22c55e"/>

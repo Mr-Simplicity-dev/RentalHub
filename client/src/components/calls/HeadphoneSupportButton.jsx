@@ -996,7 +996,7 @@ const HeadphoneSupportButton = ({ compact = false, className = '' }) => {
                   </h2>
                   <p className="text-xs text-slate-500">
                     {policy?.mode === 'platform_all'
-                      ? 'Call any Tenant, Landlord, Agent, Lawyer, or Admin on RentalHub'
+                      ? 'Call any Tenant, Landlord, Agent, Lawyer, or Admin on Amana RentalHub'
                       : 'Call admins and team members below you in your command chain'}
                   </p>
                 </div>

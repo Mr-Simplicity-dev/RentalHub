@@ -15,7 +15,7 @@ const ROLE_TABS = [
   { id: "tenant", label: "Tenants" },
 ];
 
-// Real RentalHub user types, labelled as what they are. Types outside the
+// Real Amana RentalHub user types, labelled as what they are. Types outside the
 // tabs (e.g. lawyer) still appear under All Users with their real label.
 const roleGroup = (u) => {
   const t = String(u?.user_type || "").toLowerCase();
@@ -358,7 +358,7 @@ const UsersTab = ({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[28px] font-bold leading-tight text-[#0a2540]">Users</h2>
-          <p className="mt-0.5 text-sm text-slate-500">Manage team members and their access across RentalHub.</p>
+          <p className="mt-0.5 text-sm text-slate-500">Manage team members and their access across Amana RentalHub.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={exportUsersCsv} disabled={!filteredUsers.length}

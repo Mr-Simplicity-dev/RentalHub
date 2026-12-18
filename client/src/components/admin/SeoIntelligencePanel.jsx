@@ -122,7 +122,7 @@ export default function SeoIntelligencePanel() {
               await call('/google/' + connection.provider + '/disconnect', {});
               load();
             }
-          })}</div>{connection.property_url && <p className="text-sm break-all">Selected property: {connection.property_url}</p>}</article>)}{button('Find verified RentalHub properties', async () => {
+          })}</div>{connection.property_url && <p className="text-sm break-all">Selected property: {connection.property_url}</p>}</article>)}{button('Find verified Amana RentalHub properties', async () => {
         const r = await call('/search-console/sites', undefined, 'get');
         setResult(r);
       })}{Array.isArray(result) && result.map(site => <div key={site.siteUrl}>{button('Select ' + site.siteUrl, async () => {
@@ -221,7 +221,7 @@ export default function SeoIntelligencePanel() {
         })}{button('Assign group and page', async () => {
           const group = window.prompt('Keyword group', k.group_name || '');
           if (group === null) return;
-          const url = window.prompt('Clean public RentalHub target URL (blank removes it)', k.target_url || '');
+          const url = window.prompt('Clean public Amana RentalHub target URL (blank removes it)', k.target_url || '');
           if (url === null) return;
           await call('/keywords', {
             ...k,
@@ -367,7 +367,7 @@ export default function SeoIntelligencePanel() {
             load();
           }
         })}</article>)}</div>}
- {tab === 'Technical checks' && <div className="space-y-4">{field('Clean public RentalHub URL', input, setInput)}<label className="grid gap-1 text-sm">Optional HTML audit batch (one public URL per line, maximum ten)<textarea rows="3" className="border rounded-lg p-3" value={auditUrls} onChange={event=>setAuditUrls(event.target.value)}/></label><div className="flex flex-wrap gap-2">{button('Audit returned HTML', () => call('/technical-audit', {
+ {tab === 'Technical checks' && <div className="space-y-4">{field('Clean public Amana RentalHub URL', input, setInput)}<label className="grid gap-1 text-sm">Optional HTML audit batch (one public URL per line, maximum ten)<textarea rows="3" className="border rounded-lg p-3" value={auditUrls} onChange={event=>setAuditUrls(event.target.value)}/></label><div className="flex flex-wrap gap-2">{button('Audit returned HTML', () => call('/technical-audit', {
           urls: auditUrls.trim() ? auditUrls.split(/\r?\n/).map(url=>url.trim()).filter(Boolean) : [input]
         }))}{button('Inspect Google indexed version', () => call('/search-console/inspect', {
           url: input
