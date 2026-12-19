@@ -6,8 +6,13 @@ const SupportLanguages = React.lazy(() => import('./admin/SupportLanguages'));
 const AdminConduct = React.lazy(() => import('./admin/AdminConduct'));
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from 'react-query';
-import { ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { toast } from 'react-toastify';
+import InformationMessages, { installInformationMessages } from '../components/common/InformationMessages';
+
+// Route every existing toast.* call through the approved Amana RentalHub
+// information-message presentation (important modal / success card /
+// persistent closable card). No second toast system is rendered.
+installInformationMessages(toast);
 import './AccountJourney.css';
 import { FaArrowLeft, FaChevronDown } from 'react-icons/fa';
 
@@ -1223,7 +1228,7 @@ function App() {
 
             <MfaCodeModal />
 
-            <ToastContainer position="top-right" autoClose={3000} />
+            <InformationMessages />
           </SocketProvider>
         </Router>
       </TourProvider>

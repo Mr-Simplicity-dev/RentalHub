@@ -115,7 +115,7 @@ const Login = () => {
     setLoading(true);
 
     if (!turnstileToken && process.env.REACT_APP_TURNSTILE_SITE_KEY) {
-      toast.error('Please complete the security check.');
+      toast.error('Please complete the security check.', { importance: 'important' });
       setLoading(false);
       return;
     }
