@@ -478,7 +478,9 @@ export default function DashboardKit({ title, subtitle, scope, dateLine, actions
     .slice(0, 4);
   // Explicit heroStats are the dashboard's chosen hero figures (Super Admin
   // standard) and always show; only derived stats are deduped vs cards.
-  const explicitStats = heroStats?.filter((s) => s && s.value != null && s.value !== '') || [];
+  const normStat = (v) => String(v || '').toLowerCase().replace(/^total /, '').trim();
+  const explicitStats = (heroStats?.filter((s) => s && s.value != null && s.value !== '') || [])
+    .filter((s) => !statCards.some((c) => c && normStat(c.label) === normStat(s.label) && String(c.value) === String(s.value)));
   const statsRight = (explicitStats.length
     ? explicitStats
     : derivedStats.filter((s) => {
